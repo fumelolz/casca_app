@@ -77,11 +77,12 @@ class _CloseShiftPageState extends ConsumerState<CloseShiftPage> {
   ShiftCount _countOf(CurrentShiftModel shift) {
     final summary = shift.summary;
     return ShiftCount(
+      blind: shift.isBlind,
       expected: {
-        CountMethod.cash: summary.expectedCash,
-        CountMethod.creditCard: summary.creditCardSales,
-        CountMethod.debitCard: summary.debitCardSales,
-        CountMethod.transfer: summary.transferSales,
+        CountMethod.cash: ?summary.expectedCash,
+        CountMethod.creditCard: ?summary.creditCardSales,
+        CountMethod.debitCard: ?summary.debitCardSales,
+        CountMethod.transfer: ?summary.transferSales,
       },
       counted: {
         for (final entry in _counts.entries)

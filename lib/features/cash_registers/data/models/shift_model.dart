@@ -30,7 +30,7 @@ class ShiftListItemModel {
       initialAmount: _amount(json['initialAmount']),
       openedAt: DateTime.parse(json['openedAt'] as String),
       closedAt: _optionalDate(json['closedAt']),
-      totalSales: _amount(json['totalSales']),
+      totalSales: _optionalAmount(json['totalSales']),
       difference: _optionalAmount(json['difference']),
     );
   }
@@ -42,7 +42,7 @@ class ShiftListItemModel {
   final double initialAmount;
   final DateTime openedAt;
   final DateTime? closedAt;
-  final double totalSales;
+  final double? totalSales;
   final double? difference;
 }
 
@@ -116,19 +116,19 @@ class ShiftSummaryModel {
 
   factory ShiftSummaryModel.fromJson(Map<String, dynamic> json) {
     return ShiftSummaryModel(
-      cashSales: _amount(json['cashSales']),
-      nonCashSales: _amount(json['nonCashSales']),
+      cashSales: _optionalAmount(json['cashSales']),
+      nonCashSales: _optionalAmount(json['nonCashSales']),
       cashIn: _amount(json['cashIn']),
       cashOut: _amount(json['cashOut']),
-      totalSales: _amount(json['totalSales']),
+      totalSales: _optionalAmount(json['totalSales']),
     );
   }
 
-  final double cashSales;
-  final double nonCashSales;
+  final double? cashSales;
+  final double? nonCashSales;
   final double cashIn;
   final double cashOut;
-  final double totalSales;
+  final double? totalSales;
 }
 
 class ShiftMovementModel {
@@ -184,7 +184,7 @@ class ShiftSaleModel {
     return ShiftSaleModel(
       id: json['saleId'] as String,
       saleNumber: '${json['saleNumber']}',
-      total: _amount(json['total']),
+      total: _optionalAmount(json['total']),
       createdAt: DateTime.parse(json['createdAt'] as String),
       payments: [
         for (final item
@@ -196,7 +196,7 @@ class ShiftSaleModel {
 
   final String id;
   final String saleNumber;
-  final double total;
+  final double? total;
   final DateTime createdAt;
   final List<ShiftSalePaymentModel> payments;
 }
@@ -228,6 +228,7 @@ class ShiftDetailModel {
     required this.movements,
     required this.sales,
     this.paymentCounts = const [],
+    this.isBlind = false,
   });
 
   factory ShiftDetailModel.fromJson(Map<String, dynamic> json) {
@@ -244,6 +245,7 @@ class ShiftDetailModel {
         json['sales'] as Map<String, dynamic>,
         ShiftSaleModel.fromJson,
       ),
+      isBlind: json['isBlind'] as bool? ?? false,
       paymentCounts: [
         for (final item in json['paymentCounts'] as List<Object?>? ?? const [])
           ShiftPaymentCountModel.fromJson(item as Map<String, dynamic>),
@@ -252,6 +254,7 @@ class ShiftDetailModel {
   }
 
   final ShiftInfoModel shift;
+  final bool isBlind;
   final ShiftSummaryModel summary;
   final PagedResponse<ShiftMovementModel> movements;
   final PagedResponse<ShiftSaleModel> sales;

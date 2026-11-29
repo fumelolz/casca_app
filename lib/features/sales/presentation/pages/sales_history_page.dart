@@ -1,3 +1,4 @@
+import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
@@ -155,6 +156,11 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
     final page = sales.value;
     final error = sales.error;
     final sort = query.sort;
+    final seesEverySale = ref.watch(
+      authControllerProvider.select(
+        (s) => s.session?.hasPermission('sale.viewothers') ?? false,
+      ),
+    );
 
     return SingleChildScrollView(
       padding: pagePadding(context),
@@ -162,9 +168,11 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CascaSpacing.space4,
         children: [
-          const CascaPageHeader(
+          CascaPageHeader(
             title: 'Ventas realizadas',
-            subtitle: 'Consulta las ventas de tu tienda y su detalle.',
+            subtitle: seesEverySale
+                ? 'Consulta las ventas de tu tienda y su detalle.'
+                : 'Ves tus ventas. Para otra, busca su número exacto.',
           ),
           CascaInput(
             controller: _search,

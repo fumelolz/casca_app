@@ -33,15 +33,16 @@ String movementLabel(String type) {
   };
 }
 
-double expectedCash(ShiftDetailModel detail) {
+double? expectedCash(ShiftDetailModel detail) {
+  final expected = detail.shift.expectedCash;
+  if (expected != null) return expected;
+
   final summary = detail.summary;
-  return detail.shift.expectedCash ??
-      roundMoney(
-        detail.shift.initialAmount +
-            summary.cashSales +
-            summary.cashIn -
-            summary.cashOut,
-      );
+  final cashSales = summary.cashSales;
+  if (cashSales == null) return null;
+  return roundMoney(
+    detail.shift.initialAmount + cashSales + summary.cashIn - summary.cashOut,
+  );
 }
 
 class ShiftCountRow {

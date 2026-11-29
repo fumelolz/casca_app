@@ -8,6 +8,7 @@ import 'package:casca_app/features/cash_registers/data/current_shift_repository.
 import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
 import 'package:casca_app/features/cash_registers/presentation/providers/current_shift_providers.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/cash_movement_modal.dart';
+import 'package:casca_app/features/cash_registers/presentation/widgets/current_shift_activity.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/current_shift_cards.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/current_shift_skeleton.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/open_shift_modal.dart';
@@ -21,6 +22,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _wideBreakpoint = 900;
+const double _compactBreakpoint = 640;
+const double _contentMaxWidth = 1200;
 
 class CurrentShiftPage extends ConsumerWidget {
   const CurrentShiftPage({super.key});
@@ -79,12 +82,84 @@ class CurrentShiftPage extends ConsumerWidget {
       shift: shift,
       canOperate: session?.hasPermission('cashregister.operate') ?? false,
       canClose: session?.hasPermission('cashregister.close') ?? false,
+      canSeeActivity:
+          session?.hasPermission('cashregister.shifts.view') ?? false,
+      canSeeSales: session?.hasPermission('sale.view') ?? false,
     );
   }
 }
 
 class _OpenShift extends StatelessWidget {
   const _OpenShift({
+    required this.shift,
+    required this.canOperate,
+    required this.canClose,
+    required this.canSeeActivity,
+    required this.canSeeSales,
+  });
+
+  final CurrentShiftModel shift;
+  final bool canOperate;
+  final bool canClose;
+  final bool canSeeActivity;
+  final bool canSeeSales;
+
+  @override
+  Widget build(BuildContext context) {
+    final cash = CurrentCashCard(shift: shift);
+    final sales = shift.isBlind
+        ? null
+        : CurrentSalesCard(summary: shift.summary);
+
+    return SingleChildScrollView(
+      padding: pagePadding(context),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CascaSpacing.space5,
+            children: [
+              _Header(shift: shift, canOperate: canOperate, canClose: canClose),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < _wideBreakpoint) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: CascaSpacing.space4,
+                      children: [cash, ?sales],
+                    );
+                  }
+                  if (sales == null) return cash;
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: CascaSpacing.space4,
+                      children: [
+                        Expanded(child: cash),
+                        Expanded(child: sales),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              if (canSeeActivity)
+                CurrentShiftActivity(
+                  shiftId: shift.shiftId,
+                  canSeeSales: canSeeSales,
+                  showAmounts: !shift.isBlind,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
     required this.shift,
     required this.canOperate,
     required this.canClose,
@@ -106,86 +181,81 @@ class _OpenShift extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
-    final cash = CurrentCashCard(
-      shift: shift,
-      onDeposit: canOperate
-          ? () => _move(context, CashMovementType.deposit)
-          : null,
-      onWithdraw: canOperate
-          ? () => _move(context, CashMovementType.withdrawal)
-          : null,
+    final title = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: CascaSpacing.space1,
+      children: [
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: CascaSpacing.space3,
+          runSpacing: CascaSpacing.space1,
+          children: [
+            Text(shift.cashRegisterName, style: textTheme.headlineMedium),
+            const CascaStatusChip(
+              label: 'Turno abierto',
+              tone: CascaChipTone.success,
+            ),
+          ],
+        ),
+        Text(
+          'Desde ${formatDateTime(shift.openedAt)}',
+          style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
+        ),
+      ],
     );
-    final sales = CurrentSalesCard(summary: shift.summary);
+    final movements = [
+      if (canOperate) ...[
+        CascaButton(
+          label: 'Ingresar',
+          variant: CascaButtonVariant.secondary,
+          fullWidth: true,
+          onPressed: () => _move(context, CashMovementType.deposit),
+        ),
+        CascaButton(
+          label: 'Retirar',
+          variant: CascaButtonVariant.secondary,
+          fullWidth: true,
+          onPressed: () => _move(context, CashMovementType.withdrawal),
+        ),
+      ],
+    ];
     final close = canClose
         ? CascaButton(
             label: 'Corte de caja',
-            size: CascaButtonSize.lg,
             fullWidth: true,
             onPressed: () => context.go(AppRoutes.closeShift),
           )
         : null;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space5,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < _compactBreakpoint) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CascaSpacing.space3,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  spacing: CascaSpacing.space1,
+              title,
+              ?close,
+              if (movements.isNotEmpty)
+                Row(
+                  spacing: CascaSpacing.space3,
                   children: [
-                    Text(
-                      shift.cashRegisterName,
-                      style: textTheme.headlineMedium,
-                    ),
-                    Text(
-                      'Desde ${formatDateTime(shift.openedAt)}',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.textMuted,
-                      ),
-                    ),
+                    for (final button in movements) Expanded(child: button),
                   ],
                 ),
-              ),
-              const CascaStatusChip(
-                label: 'Turno abierto',
-                tone: CascaChipTone.success,
-              ),
             ],
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < _wideBreakpoint) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  spacing: CascaSpacing.space4,
-                  children: [cash, sales, ?close],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: CascaSpacing.space5,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      spacing: CascaSpacing.space4,
-                      children: [cash, ?close],
-                    ),
-                  ),
-                  Expanded(child: sales),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
+          );
+        }
+        return Row(
+          spacing: CascaSpacing.space3,
+          children: [
+            Expanded(child: title),
+            for (final button in [...movements, ?close])
+              IntrinsicWidth(child: button),
+          ],
+        );
+      },
     );
   }
 }

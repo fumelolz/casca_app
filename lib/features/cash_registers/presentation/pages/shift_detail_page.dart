@@ -76,7 +76,9 @@ class ShiftDetailPage extends ConsumerWidget {
     }
 
     final counts = closedShiftCounts(detail);
-    final sales = ShiftSalesCard(summary: detail.summary);
+    final sales = detail.isBlind
+        ? null
+        : ShiftSalesCard(summary: detail.summary);
     final cash = ShiftCashCard(detail: detail);
 
     return SingleChildScrollView(
@@ -101,9 +103,10 @@ class ShiftDetailPage extends ConsumerWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   spacing: CascaSpacing.space4,
-                  children: [sales, cash],
+                  children: [?sales, cash],
                 );
               }
+              if (sales == null) return cash;
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 spacing: CascaSpacing.space4,
@@ -126,6 +129,7 @@ class ShiftDetailPage extends ConsumerWidget {
             sales: detail.sales.items,
             page: pages.sales,
             totalItems: detail.sales.totalCount,
+            showAmounts: !detail.isBlind,
             loading: state.isLoading,
             onPageChanged: controller.setSales,
             onSaleTap: canSeeSales

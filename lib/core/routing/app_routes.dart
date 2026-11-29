@@ -29,6 +29,7 @@ abstract final class AppRoutes {
   static const printerTabParameter = 'tipo';
   static const labelPrinters = '$printers?$printerTabParameter=etiquetas';
   static const cashRegisters = '/cash-register/registers';
+  static const cashSettings = '/cash-settings';
 
   static const quotes = '/quotes';
   static const quoteNew = '/quotes/new';

@@ -10,6 +10,7 @@ import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/appearance/presentation/pages/appearance_page.dart';
 import 'package:casca_app/features/businesses/presentation/pages/business_list_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/cash_register_list_page.dart';
+import 'package:casca_app/features/cash_registers/presentation/pages/cash_settings_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/close_shift_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/current_shift_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/shift_detail_page.dart';
@@ -72,6 +73,7 @@ final _placeholderRoutes = allNavigationRoutes
           item.route != AppRoutes.employees &&
           item.route != AppRoutes.roles &&
           item.route != AppRoutes.cashRegisters &&
+          item.route != AppRoutes.cashSettings &&
           item.route != AppRoutes.productCategories,
     )
     .toList();
@@ -245,6 +247,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.cashRegisters,
             pageBuilder: (context, state) =>
                 shellPage(state, const CashRegisterListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.cashSettings,
+            pageBuilder: (context, state) =>
+                shellPage(state, const CashSettingsPage()),
           ),
           GoRoute(
             path: AppRoutes.stores,

@@ -34,6 +34,10 @@ CascaTableColumn<ShiftListItemModel> _text(
   );
 }
 
+String _money(double? amount) {
+  return amount == null ? _emptyValue : formatMoney(amount);
+}
+
 CascaStatusChip _status(ShiftListItemModel shift) {
   return CascaStatusChip(
     label: shift.isClosed ? 'Cerrado' : 'Abierto',
@@ -72,7 +76,7 @@ final _wideColumns = <CascaTableColumn<ShiftListItemModel>>[
   _text(
     'sales',
     'Ventas',
-    (shift) => formatMoney(shift.totalSales),
+    (shift) => _money(shift.totalSales),
     align: CascaTableAlign.end,
   ),
   CascaTableColumn(
@@ -121,10 +125,11 @@ final _compactColumns = <CascaTableColumn<ShiftListItemModel>>[
       mainAxisSize: MainAxisSize.min,
       spacing: CascaSpacing.space1,
       children: [
-        Text(
-          formatMoney(shift.totalSales),
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
+        if (shift.totalSales case final total?)
+          Text(
+            formatMoney(total),
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
         _status(shift),
         if (shift.difference != null) ShiftDifference(shift.difference),
       ],

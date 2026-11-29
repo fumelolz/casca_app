@@ -39,7 +39,9 @@ class CloseCountStep extends StatelessWidget {
       spacing: CascaSpacing.space4,
       children: [
         Text(
-          'Cuenta el efectivo y los demás cobros, y compáralos con lo registrado.',
+          count.blind
+              ? 'Corte ciego: captura lo que cuentas en cada forma de pago. Si no hubo cobros, escribe 0.'
+              : 'Cuenta el efectivo y los demás cobros, y compáralos con lo registrado.',
           style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         CascaCard(
@@ -50,7 +52,7 @@ class CloseCountStep extends StatelessWidget {
               for (final method in CountMethod.values)
                 _CountField(
                   method: method,
-                  expected: count.expectedOf(method),
+                  expected: count.blind ? null : count.expectedOf(method),
                   difference: count.differenceOf(method),
                   required: count.isRequired(method),
                   controller: controllers[method]!,
@@ -59,7 +61,8 @@ class CloseCountStep extends StatelessWidget {
               Divider(color: colors.border, height: CascaSpacing.space1),
               Column(
                 children: [
-                  ShiftAmountRow('Total esperado', count.expectedTotal),
+                  if (!count.blind)
+                    ShiftAmountRow('Total esperado', count.expectedTotal),
                   ShiftAmountRow(
                     'Total contado',
                     count.countedTotal,
@@ -97,7 +100,7 @@ class _CountField extends StatelessWidget {
   });
 
   final CountMethod method;
-  final double expected;
+  final double? expected;
   final double? difference;
   final bool required;
   final TextEditingController controller;
@@ -118,10 +121,13 @@ class _CountField extends StatelessWidget {
           spacing: CascaSpacing.space3,
           children: [
             Text(method.label, style: textTheme.titleSmall),
-            Text(
-              'Esperado ${formatMoney(expected)}',
-              style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
-            ),
+            if (expected case final expected?)
+              Text(
+                'Esperado ${formatMoney(expected)}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colors.textSecondary,
+                ),
+              ),
           ],
         ),
         Semantics(
@@ -228,25 +234,27 @@ class CloseResultView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ShiftAmountRow('Total vendido', result.totalSales),
+              if (result.totalSales case final total?)
+                ShiftAmountRow('Total vendido', total),
               ShiftAmountRow('Efectivo contado', result.countedCash),
               ShiftAmountRow('Retirado al cerrar', result.withdrawnAtClose),
               ShiftAmountRow('Dejado en caja', result.leftInCash, strong: true),
-              Padding(
-                padding: const EdgeInsets.only(top: CascaSpacing.space3),
-                child: Row(
-                  spacing: CascaSpacing.space3,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Diferencia de efectivo',
-                        style: textTheme.bodyMedium,
+              if (result.difference case final difference?)
+                Padding(
+                  padding: const EdgeInsets.only(top: CascaSpacing.space3),
+                  child: Row(
+                    spacing: CascaSpacing.space3,
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Diferencia de efectivo',
+                          style: textTheme.bodyMedium,
+                        ),
                       ),
-                    ),
-                    ShiftDifference(result.difference),
-                  ],
+                      ShiftDifference(difference),
+                    ],
+                  ),
                 ),
-              ),
             ],
           ),
         ),

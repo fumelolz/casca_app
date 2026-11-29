@@ -9,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 CascaTableColumn<T> _amountColumn<T>(
   String header,
-  double Function(T row) amount,
+  double? Function(T row) amount,
 ) {
   return CascaTableColumn(
     id: 'amount',
@@ -17,10 +17,10 @@ CascaTableColumn<T> _amountColumn<T>(
     flex: 2,
     align: CascaTableAlign.end,
     showOnCompact: true,
-    cellBuilder: (context, row) => Text(
-      formatMoney(amount(row)),
-      style: Theme.of(context).textTheme.bodyMedium,
-    ),
+    cellBuilder: (context, row) => Text(switch (amount(row)) {
+      final value? => formatMoney(value),
+      null => '—',
+    }, style: Theme.of(context).textTheme.bodyMedium),
   );
 }
 
@@ -114,7 +114,13 @@ class ShiftSalesTable extends StatelessWidget {
     required this.loading,
     required this.onPageChanged,
     this.onSaleTap,
+    this.title = 'Ventas del turno',
+    this.showAmounts = true,
   });
+
+  final bool showAmounts;
+
+  final String title;
 
   final List<ShiftSaleModel> sales;
   final int page;
@@ -126,7 +132,7 @@ class ShiftSalesTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Section(
-      title: 'Ventas del turno',
+      title: title,
       child: CascaTable<ShiftSaleModel>(
         columns: [
           CascaTableColumn(
@@ -139,21 +145,22 @@ class ShiftSalesTable extends StatelessWidget {
               subtitle: formatDateTime(sale.createdAt),
             ),
           ),
-          CascaTableColumn(
-            id: 'payments',
-            header: 'Método de pago',
-            flex: 3,
-            showOnCompact: true,
-            cellBuilder: (context, sale) => Text(
-              [
-                for (final payment in sale.payments)
-                  '${paymentMethodLabel(payment.method)}: '
-                      '${formatMoney(payment.amount)}',
-              ].join('\n'),
-              style: Theme.of(context).textTheme.bodySmall,
+          if (showAmounts)
+            CascaTableColumn(
+              id: 'payments',
+              header: 'Método de pago',
+              flex: 3,
+              showOnCompact: true,
+              cellBuilder: (context, sale) => Text(
+                [
+                  for (final payment in sale.payments)
+                    '${paymentMethodLabel(payment.method)}: '
+                        '${formatMoney(payment.amount)}',
+                ].join('\n'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ),
-          ),
-          _amountColumn('Total', (sale) => sale.total),
+          if (showAmounts) _amountColumn('Total', (sale) => sale.total),
         ],
         rows: sales,
         rowKey: (sale) => sale.id,

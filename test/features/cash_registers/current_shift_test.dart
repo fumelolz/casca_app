@@ -31,7 +31,19 @@ class _Server {
   bool open;
   final int registers;
   String? failure;
+  bool blind = false;
+  int detailRequests = 0;
   final posts = <RequestOptions>[];
+
+  Map<String, Object?> _page(List<Object> items) => {
+    'items': items,
+    'page': 1,
+    'pageSize': 20,
+    'totalCount': items.length,
+    'totalPages': 1,
+    'hasNextPage': false,
+    'hasPreviousPage': false,
+  };
 
   Future<ResponseBody> handle(RequestOptions options) async {
     if (options.method == 'POST') {
@@ -55,6 +67,37 @@ class _Server {
       return jsonResponse({'data': null}, 200);
     }
 
+    if (options.path.endsWith('/shifts/t1')) {
+      detailRequests++;
+      return jsonResponse({
+        'data': {
+          'shift': {
+            'cashRegisterName': 'Caja principal',
+            'openedAt': '2026-11-24T15:00:00Z',
+            'initialAmount': 500,
+          },
+          'summary': <String, Object?>{},
+          'movements': _page([
+            {
+              'type': 'Deposit',
+              'amount': 100,
+              'createdAt': '2026-11-24T16:00:00Z',
+              'userName': 'Daniel',
+              'notes': 'Cambio para clientes',
+            },
+          ]),
+          'sales': _page([
+            {
+              'saleId': 's7',
+              'saleNumber': 'V0000000007',
+              'total': 350,
+              'createdAt': '2026-11-24T17:00:00Z',
+            },
+          ]),
+        },
+      }, 200);
+    }
+
     if (options.path.endsWith('/available')) {
       return jsonResponse({
         'data': [
@@ -74,6 +117,19 @@ class _Server {
           {'code': 'CashRegister.NoActiveShift', 'description': 'Sin turno.'},
         ],
       }, 400);
+    }
+
+    if (blind) {
+      return jsonResponse({
+        'data': {
+          'cashRegisterShiftId': 't1',
+          'cashRegisterName': 'Caja principal',
+          'openedAt': '2026-11-24T15:00:00Z',
+          'initialAmount': 500,
+          'isBlind': true,
+          'summary': {'cashIn': 0, 'cashOut': 0},
+        },
+      }, 200);
     }
 
     return jsonResponse({
@@ -209,17 +265,60 @@ void main() {
     expect(_button('Abrir turno'), findsNothing);
   });
 
-  testWidgets('muestra el efectivo esperado y despliega su cálculo', (
+  testWidgets('muestra el efectivo esperado, su cálculo y la actividad', (
     tester,
   ) async {
     await _pump(tester, _Server());
 
     expect(find.text('\$1,400.00'), findsOneWidget);
-    expect(find.text('Fondo inicial'), findsNothing);
-
-    await _tap(tester, find.text('Cómo se calcula'));
-
     expect(find.text('Fondo inicial'), findsOneWidget);
+    expect(find.text('Ventas registradas'), findsOneWidget);
+    expect(find.text('V0000000007'), findsOneWidget);
+    expect(find.text('Cambio para clientes'), findsOneWidget);
+  });
+
+  testWidgets('sin permiso para ver turnos no muestra la actividad', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(
+      tester,
+      server,
+      permissions: ['cashregister.operate', 'cashregister.close'],
+    );
+
+    expect(find.text('Ventas registradas'), findsNothing);
+    expect(find.text('Movimientos de efectivo'), findsNothing);
+    expect(server.detailRequests, 0);
+  });
+
+  testWidgets('en teléfono el turno no desborda', (tester) async {
+    await _pump(tester, _Server(), width: 360);
+
+    expect(tester.takeException(), isNull);
+    expect(_button('Corte de caja'), findsOneWidget);
+  });
+
+  testWidgets('con corte ciego no muestra importes de venta', (tester) async {
+    await _pump(tester, _Server()..blind = true);
+
+    expect(find.textContaining('Corte ciego'), findsOneWidget);
+    expect(find.text('Efectivo esperado en caja'), findsNothing);
+    expect(find.text('Ventas por forma de pago'), findsNothing);
+    expect(find.text('Total'), findsNothing);
+    expect(find.text('Fondo inicial'), findsOneWidget);
+  });
+
+  testWidgets('el corte ciego exige contar cada forma de pago', (tester) async {
+    final server = _Server()..blind = true;
+    await _pump(tester, server, location: AppRoutes.closeShift);
+
+    expect(find.textContaining('Esperado'), findsNothing);
+    await _type(tester, 0, '800');
+    await _tap(tester, _button('Continuar'));
+
+    expect(find.text('Captura lo que contaste'), findsNWidgets(3));
+    expect(server.posts, isEmpty);
   });
 
   testWidgets('las acciones dependen de los permisos', (tester) async {

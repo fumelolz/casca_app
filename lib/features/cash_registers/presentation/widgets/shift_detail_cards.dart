@@ -68,10 +68,14 @@ class ShiftSalesCard extends StatelessWidget {
       title: 'Ventas registradas',
       child: Column(
         children: [
-          ShiftAmountRow('Efectivo', summary.cashSales),
-          ShiftAmountRow('No efectivo', summary.nonCashSales),
+          ShiftAmountRow('Efectivo', summary.cashSales ?? 0),
+          ShiftAmountRow('No efectivo', summary.nonCashSales ?? 0),
           Divider(color: context.casca.border),
-          ShiftAmountRow('Total vendido', summary.totalSales, strong: true),
+          ShiftAmountRow(
+            'Total vendido',
+            summary.totalSales ?? 0,
+            strong: true,
+          ),
         ],
       ),
     );
@@ -112,15 +116,13 @@ class ShiftCashCard extends StatelessWidget {
           ShiftAmountRow('Fondo inicial', shift.initialAmount),
           if (opening != null && opening != 0)
             ShiftAmountRow(_openingLabel(shift), opening),
-          ShiftAmountRow('Ventas en efectivo', summary.cashSales),
+          if (summary.cashSales case final cashSales?)
+            ShiftAmountRow('Ventas en efectivo', cashSales),
           ShiftAmountRow('Ingresos de efectivo', summary.cashIn),
           ShiftAmountRow('Retiros de efectivo', summary.cashOut),
           Divider(color: context.casca.border),
-          ShiftAmountRow(
-            'Efectivo esperado',
-            expectedCash(detail),
-            strong: true,
-          ),
+          if (expectedCash(detail) case final expected?)
+            ShiftAmountRow('Efectivo esperado', expected, strong: true),
           if (counted != null) ShiftAmountRow('Efectivo contado', counted),
           if (withdrawn != null)
             ShiftAmountRow('Retirado al cerrar', withdrawn),

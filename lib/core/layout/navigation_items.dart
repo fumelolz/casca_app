@@ -110,6 +110,13 @@ const preferenceModules = [
     permission: 'cashregister.view',
   ),
   NavigationItem(
+    id: 'cash-settings',
+    label: 'Corte de caja',
+    icon: CascaIcons.wallet,
+    route: AppRoutes.cashSettings,
+    permission: 'cashregister.settings',
+  ),
+  NavigationItem(
     id: 'price-lists',
     label: 'Listas de precios',
     icon: CascaIcons.tags,

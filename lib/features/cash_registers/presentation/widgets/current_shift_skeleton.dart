@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 const double _titleWidth = 180;
 const double _amountWidth = 160;
+const double _contentMaxWidth = 1200;
 
 class CurrentShiftSkeleton extends StatelessWidget {
   const CurrentShiftSkeleton({super.key});
@@ -14,39 +15,48 @@ class CurrentShiftSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       padding: pagePadding(context),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space5,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CascaSkeleton(
-              width: _titleWidth,
-              height: CascaSpacing.space6,
-            ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CascaSpacing.space5,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CascaSkeleton(
+                  width: _titleWidth,
+                  height: CascaSpacing.space6,
+                ),
+              ),
+              CascaCard(
+                child: Column(
+                  spacing: CascaSpacing.space4,
+                  children: [
+                    CascaSkeleton(
+                      width: _amountWidth,
+                      height: CascaSpacing.space7,
+                    ),
+                    CascaSkeleton(height: CascaSpacing.space8),
+                  ],
+                ),
+              ),
+              CascaCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: CascaSpacing.space4,
+                  children: [
+                    CascaSkeleton(),
+                    CascaSkeleton(),
+                    CascaSkeleton(),
+                    CascaSkeleton(),
+                  ],
+                ),
+              ),
+            ],
           ),
-          CascaCard(
-            child: Column(
-              spacing: CascaSpacing.space4,
-              children: [
-                CascaSkeleton(width: _amountWidth, height: CascaSpacing.space7),
-                CascaSkeleton(height: CascaSpacing.space8),
-              ],
-            ),
-          ),
-          CascaCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: CascaSpacing.space4,
-              children: [
-                CascaSkeleton(),
-                CascaSkeleton(),
-                CascaSkeleton(),
-                CascaSkeleton(),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

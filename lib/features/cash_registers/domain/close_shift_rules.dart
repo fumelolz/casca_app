@@ -13,7 +13,13 @@ enum CountMethod {
 }
 
 class ShiftCount {
-  const ShiftCount({required this.expected, required this.counted});
+  const ShiftCount({
+    required this.expected,
+    required this.counted,
+    this.blind = false,
+  });
+
+  final bool blind;
 
   final Map<CountMethod, double> expected;
   final Map<CountMethod, double?> counted;
@@ -21,12 +27,12 @@ class ShiftCount {
   double expectedOf(CountMethod method) => expected[method] ?? 0;
 
   bool isRequired(CountMethod method) {
-    return method == CountMethod.cash || expectedOf(method) > 0;
+    return blind || method == CountMethod.cash || expectedOf(method) > 0;
   }
 
   double? differenceOf(CountMethod method) {
     final amount = counted[method];
-    if (amount == null) return null;
+    if (amount == null || blind) return null;
     return roundMoney(amount - expectedOf(method));
   }
 
