@@ -12,6 +12,7 @@ Installed: `flutter_svg` (SVG icons in `assets/icons/`, drawn only through `Casc
 
 Installed: `mobile_scanner` (camera barcode reading, Android and iOS only, only through `CascaBarcodeCamera`; screens take it from `barcodeCameraProvider` so tests can fake it). Pressing Enter in the sales search adds the exact code (hardware scanners). To fill a barcode field use `cascaScanButton` (`shared/ui/casca_barcode_scanner.dart`, reads one code and closes) as the `action` of `CascaInput`; the product form and the variant modal use it.
 
+Installed: `cached_network_image` (MIT, keeps product pictures on the device, only through `CascaRemoteImage`; each upload gets a new file name in the backend, so cached files never go stale. Default cache: 200 files, 30 days).
 Installed: `image_picker` (product photos, only through `PhotoPicker`; iOS usage descriptions live in `ios/Runner/Info.plist`).
 Installed: `universal_ble` (BSD-3, Bluetooth LE on Android and iOS, only through `DevicePrinter` in `core/printing`; screens take it from `devicePrinterProvider` so tests can fake it).
 Installed: `ffi` (calls `winspool.drv` for USB printing on Windows, only in `win32_print_spooler.dart`, imported conditionally so web still compiles).

@@ -2,6 +2,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/config/app_config.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CascaRemoteImage extends StatelessWidget {
@@ -30,8 +31,8 @@ class CascaRemoteImage extends StatelessWidget {
       );
     }
 
-    return Image.network(
-      '${AppConfig.apiUrl}${paths[index]}',
+    return Image(
+      image: CachedNetworkImageProvider('${AppConfig.apiUrl}${paths[index]}'),
       fit: fit,
       excludeFromSemantics: true,
       errorBuilder: (context, error, stackTrace) =>

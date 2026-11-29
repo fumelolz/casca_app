@@ -46,6 +46,7 @@ dependencies:
   mobile_scanner: ^7.5.0
   universal_ble: ^3.4.1
   ffi: ^2.2.0
+  cached_network_image: ^4.0.7
 
 dev_dependencies:
   flutter_test:
