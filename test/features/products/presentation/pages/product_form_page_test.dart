@@ -4,7 +4,12 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
+import 'package:casca_app/core/auth/auth_repository.dart';
 import 'package:casca_app/features/products/data/category_endpoints.dart';
+import 'package:casca_app/features/products/presentation/widgets/category_form_modal.dart';
+
+import '../../../../support/fake_auth_repository.dart';
+
 import 'package:casca_app/features/products/data/photo_picker.dart';
 import 'package:casca_app/features/products/data/product_endpoints.dart';
 import 'package:casca_app/features/products/presentation/pages/product_form_page.dart';
@@ -142,6 +147,11 @@ class _Server {
       if (isImage) {
         return jsonResponse({'data': _galleryImage('g9', 9)}, 200);
       }
+      if (path == CategoryEndpoints.list) {
+        return jsonResponse({
+          'data': {'id': 'c9', 'name': 'Lácteos'},
+        }, 201);
+      }
       return jsonResponse({
         'data': {'id': 'p9'},
         if (saveStatus >= 400) 'message': 'Ese código ya existe.',
@@ -179,6 +189,7 @@ Future<void> _pump(
   double width = 1200,
   _FakePicker? picker,
   String? scanned,
+  List<String> permissions = const [],
 }) async {
   tester.view.physicalSize = Size(width, 2600);
   tester.view.devicePixelRatio = 1;
@@ -207,6 +218,12 @@ Future<void> _pump(
       overrides: [
         apiClientProvider.overrideWithValue(ApiClient(dio, DefaultCookieJar())),
         photoPickerProvider.overrideWithValue(picker ?? _FakePicker()),
+        authRepositoryProvider.overrideWithValue(
+          FakeAuthRepository(
+            hasSession: true,
+            session: fullAccessSession(permissions: permissions),
+          ),
+        ),
         if (scanned != null)
           barcodeCameraProvider.overrideWithValue(
             (detect) => TextButton(
@@ -248,6 +265,46 @@ Future<void> _fillNewProduct(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('crea una categoría sin salir del producto y la selecciona', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, permissions: const ['category.create']);
+    await _fill(tester, 'Nombre', 'Queso');
+
+    await _openSelect(tester, 'Selecciona una categoría');
+    await _tapText(tester, 'Agregar categoría');
+    await tester.enterText(
+      find
+          .descendant(
+            of: find.byType(CategoryFormModal),
+            matching: find.byType(TextField),
+          )
+          .first,
+      'Lácteos',
+    );
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CategoryFormModal),
+        matching: find.text('Guardar'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CategoryFormModal), findsNothing);
+    expect(find.text('Lácteos'), findsOneWidget);
+    expect(find.text('Queso'), findsOneWidget);
+    expect(server.sent('POST').single.path, CategoryEndpoints.list);
+  });
+
+  testWidgets('sin permiso no ofrece crear categorías', (tester) async {
+    await _pump(tester, _Server());
+
+    await _openSelect(tester, 'Selecciona una categoría');
+
+    expect(find.text('Agregar categoría'), findsNothing);
+  });
+
   group('crear', () {
     testWidgets('exige nombre, categoría y precio', (tester) async {
       final server = _Server();

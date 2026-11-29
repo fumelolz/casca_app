@@ -33,10 +33,11 @@ class _FakeCategoryRepository implements CategoryRepository {
   }
 
   @override
-  Future<void> createCategory(CategoryRequest request) async {
+  Future<CategoryModel> createCategory(CategoryRequest request) async {
     final failure = saveError;
     if (failure != null) throw failure;
     created.add(request);
+    return CategoryModel(id: 'c9', name: request.name);
   }
 
   @override

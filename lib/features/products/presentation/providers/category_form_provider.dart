@@ -10,22 +10,28 @@ class CategoryFormController extends Notifier<AsyncValue<void>> {
   @override
   AsyncValue<void> build() => const AsyncData(null);
 
-  Future<bool> save(CategoryRequest request, {String? categoryId}) async {
-    if (state.isLoading) return false;
+  Future<({bool saved, CategoryModel? created})> save(
+    CategoryRequest request, {
+    String? categoryId,
+  }) async {
+    if (state.isLoading) return (saved: false, created: null);
     state = const AsyncLoading();
     final keepAlive = ref.keepAlive();
     final repository = ref.read(categoryRepositoryProvider);
-    final result = await AsyncValue.guard(
-      () => categoryId == null
-          ? repository.createCategory(request)
-          : repository.updateCategory(categoryId, request),
-    );
+    CategoryModel? created;
+    final result = await AsyncValue.guard(() async {
+      if (categoryId == null) {
+        created = await repository.createCategory(request);
+      } else {
+        await repository.updateCategory(categoryId, request);
+      }
+    });
     if (ref.mounted) {
       if (!result.hasError) ref.invalidate(categoryListProvider);
       state = result;
     }
     keepAlive.close();
-    return !result.hasError;
+    return (saved: !result.hasError, created: created);
   }
 }
 

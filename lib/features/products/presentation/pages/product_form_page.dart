@@ -1,6 +1,7 @@
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
+import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
@@ -16,6 +17,7 @@ import 'package:casca_app/features/products/presentation/widgets/product_variant
 import 'package:casca_app/features/products/presentation/widgets/product_variants_section.dart';
 import 'package:casca_app/features/products/presentation/providers/product_form_provider.dart';
 import 'package:casca_app/features/products/presentation/providers/product_photos_provider.dart';
+import 'package:casca_app/features/products/presentation/widgets/category_form_modal.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_skeleton.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_photos_field.dart';
@@ -23,7 +25,9 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
+import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
+import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_segmented_control.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
@@ -40,6 +44,8 @@ const int _maxBarcodeLength = 50;
 String _exitRoute(String? productId) => productId == null
     ? AppRoutes.products
     : AppRoutes.productDetailFor(productId);
+
+const String _newCategoryValue = '';
 
 class ProductFormPage extends ConsumerWidget {
   const ProductFormPage({super.key, this.productId});
@@ -120,6 +126,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   );
   late String? _categoryId = _current?.categoryId;
   bool _categoryMissing = false;
+  CategoryModel? _addedCategory;
   String? _createdId;
 
   late final _name = TextEditingController(text: _current?.name);
@@ -278,8 +285,33 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     if (uploaded && mounted) context.go(AppRoutes.products);
   }
 
+  Future<void> _addCategory() async {
+    final created = await showCascaModal<CategoryModel>(
+      context: context,
+      builder: (_) => const CategoryFormModal(),
+    );
+    if (created == null || !mounted) return;
+    ref.invalidate(productCategoryOptionsProvider);
+    setState(() {
+      _addedCategory = created;
+      _categoryId = created.id;
+      _categoryMissing = false;
+    });
+  }
+
   Widget _informationCard(AsyncValue<List<CategoryModel>> options) {
-    final categories = options.value ?? const <CategoryModel>[];
+    final listed = options.value ?? const <CategoryModel>[];
+    final added = _addedCategory;
+    final categories = [
+      if (added != null && !listed.any((category) => category.id == added.id))
+        added,
+      ...listed,
+    ];
+    final canAddCategory = ref.watch(
+      authControllerProvider.select(
+        (s) => s.session?.hasPermission('category.create') ?? false,
+      ),
+    );
     final loading = options.isLoading && !options.hasValue;
     final loadFailed = options.hasError;
     final colors = context.casca;
@@ -325,6 +357,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               else
                 CascaSelect<String>(
                   options: [
+                    if (canAddCategory)
+                      const CascaSelectOption(
+                        value: _newCategoryValue,
+                        label: 'Agregar categoría',
+                        icon: CascaIcons.plus,
+                      ),
                     if (current?.categoryId != null && !currentListed)
                       CascaSelectOption(
                         value: current!.categoryId!,
@@ -340,10 +378,16 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   ],
                   value: _categoryId,
                   hintText: 'Selecciona una categoría',
-                  onChanged: (id) => setState(() {
-                    _categoryId = id;
-                    _categoryMissing = false;
-                  }),
+                  onChanged: (id) {
+                    if (id == _newCategoryValue) {
+                      _addCategory();
+                      return;
+                    }
+                    setState(() {
+                      _categoryId = id;
+                      _categoryMissing = false;
+                    });
+                  },
                 ),
               if (_categoryMissing)
                 Text('Selecciona una categoría', style: errorStyle),

@@ -109,11 +109,16 @@ void main() {
     RequestOptions? sent;
     final repository = _repository((options) async {
       sent = options;
-      return jsonResponse({'data': null}, 201);
+      return jsonResponse({
+        'data': {'id': 'c9', 'name': 'Lácteos'},
+      }, 201);
     });
 
-    await repository.createCategory(const CategoryRequest(name: 'Lácteos'));
+    final created = await repository.createCategory(
+      const CategoryRequest(name: 'Lácteos'),
+    );
 
+    expect(created.id, 'c9');
     expect(sent?.method, 'POST');
     expect(sent?.path, CategoryEndpoints.list);
     expect(sent?.data, {

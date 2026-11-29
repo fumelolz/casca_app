@@ -39,11 +39,11 @@ class CategoryRepository {
     return _api.delete(CategoryEndpoints.byId(categoryId));
   }
 
-  Future<void> createCategory(CategoryRequest request) {
-    return _api.post<void>(
+  Future<CategoryModel> createCategory(CategoryRequest request) {
+    return _api.post<CategoryModel>(
       CategoryEndpoints.list,
       body: request.toJson(),
-      decode: (_) {},
+      decode: (data) => CategoryModel.fromJson(data as Map<String, dynamic>),
     );
   }
 

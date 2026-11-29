@@ -52,7 +52,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
     if (!_formKey.currentState!.validate()) return;
 
     final description = _descriptionController.text.trim();
-    final saved = await ref
+    final result = await ref
         .read(categoryFormControllerProvider.notifier)
         .save(
           CategoryRequest(
@@ -62,7 +62,7 @@ class _CategoryFormModalState extends ConsumerState<CategoryFormModal> {
           ),
           categoryId: widget.category?.id,
         );
-    if (saved && mounted) Navigator.of(context).pop();
+    if (result.saved && mounted) Navigator.of(context).pop(result.created);
   }
 
   List<CascaSelectOption<String>> _parentOptions(
