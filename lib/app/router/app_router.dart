@@ -25,6 +25,9 @@ import 'package:casca_app/features/auth/presentation/pages/register_page.dart';
 import 'package:casca_app/features/auth/presentation/pages/set_password_page.dart';
 import 'package:casca_app/features/auth/presentation/pages/splash_page.dart';
 import 'package:casca_app/features/pos/presentation/pages/pos_page.dart';
+import 'package:casca_app/features/inventory_counts/presentation/pages/inventory_count_detail_page.dart';
+import 'package:casca_app/features/inventory_counts/presentation/pages/inventory_count_list_page.dart';
+import 'package:casca_app/features/inventory_counts/presentation/pages/inventory_count_settings_page.dart';
 import 'package:casca_app/features/price_lists/presentation/pages/price_list_detail_page.dart';
 import 'package:casca_app/features/price_lists/presentation/pages/price_list_page.dart';
 import 'package:casca_app/features/printers/presentation/pages/printer_settings_page.dart';
@@ -33,6 +36,9 @@ import 'package:casca_app/features/products/presentation/pages/category_list_pag
 import 'package:casca_app/features/products/presentation/pages/product_detail_page.dart';
 import 'package:casca_app/features/products/presentation/pages/product_form_page.dart';
 import 'package:casca_app/features/products/presentation/pages/product_list_page.dart';
+import 'package:casca_app/features/quotes/presentation/pages/quote_detail_page.dart';
+import 'package:casca_app/features/quotes/presentation/pages/quote_editor_page.dart';
+import 'package:casca_app/features/quotes/presentation/pages/quote_list_page.dart';
 import 'package:casca_app/features/sales/presentation/pages/sale_detail_page.dart';
 import 'package:casca_app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:casca_app/features/stores/presentation/pages/store_list_page.dart';
@@ -52,11 +58,14 @@ final _placeholderRoutes = allNavigationRoutes
           item.route != AppRoutes.pos &&
           item.route != AppRoutes.businesses &&
           item.route != AppRoutes.sales &&
+          item.route != AppRoutes.quotes &&
           item.route != AppRoutes.currentShift &&
           item.route != AppRoutes.shiftHistory &&
           item.route != AppRoutes.priceLists &&
           item.route != AppRoutes.products &&
           item.route != AppRoutes.stores &&
+          item.route != AppRoutes.inventoryCounts &&
+          item.route != AppRoutes.inventoryCountSettings &&
           item.route != AppRoutes.appearance &&
           item.route != AppRoutes.printers &&
           item.route != AppRoutes.customers &&
@@ -118,6 +127,50 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.businesses,
             pageBuilder: (context, state) =>
                 shellPage(state, const BusinessListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.quotes,
+            pageBuilder: (context, state) =>
+                shellPage(state, const QuoteListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.quoteNew,
+            onExit: confirmDiscard(ref),
+            pageBuilder: (context, state) {
+              final copyFrom =
+                  state.uri.queryParameters[AppRoutes.quoteCopyParameter];
+              return shellPage(
+                state,
+                QuoteEditorPage(
+                  key: ValueKey('cotizacion-nueva-$copyFrom'),
+                  copyFrom: copyFrom,
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: AppRoutes.quoteEdit,
+            onExit: confirmDiscard(ref),
+            pageBuilder: (context, state) {
+              final quoteId = state.pathParameters['quoteId']!;
+              return shellPage(
+                state,
+                QuoteEditorPage(
+                  key: ValueKey('cotizacion-$quoteId'),
+                  quoteId: quoteId,
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: AppRoutes.quoteDetail,
+            pageBuilder: (context, state) {
+              final quoteId = state.pathParameters['quoteId']!;
+              return shellPage(
+                state,
+                QuoteDetailPage(key: ValueKey(quoteId), quoteId: quoteId),
+              );
+            },
           ),
           GoRoute(
             path: AppRoutes.sales,
@@ -202,6 +255,29 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.appearance,
             pageBuilder: (context, state) =>
                 shellPage(state, const AppearancePage()),
+          ),
+          GoRoute(
+            path: AppRoutes.inventoryCounts,
+            pageBuilder: (context, state) =>
+                shellPage(state, const InventoryCountListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.inventoryCountDetail,
+            pageBuilder: (context, state) {
+              final countId = state.pathParameters['countId']!;
+              return shellPage(
+                state,
+                InventoryCountDetailPage(
+                  key: ValueKey(countId),
+                  countId: countId,
+                ),
+              );
+            },
+          ),
+          GoRoute(
+            path: AppRoutes.inventoryCountSettings,
+            pageBuilder: (context, state) =>
+                shellPage(state, const InventoryCountSettingsPage()),
           ),
           GoRoute(
             path: AppRoutes.employees,

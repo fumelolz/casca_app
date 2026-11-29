@@ -214,7 +214,7 @@ void main() {
       location: AppRoutes.saleDetailFor('v1', shiftId: 't1'),
     );
 
-    await tester.tap(find.text('Volver al turno'));
+    await tester.tap(find.text('Turno'));
     await tester.pumpAndSettle();
 
     expect(find.text('Turno t1'), findsOneWidget);
@@ -228,7 +228,7 @@ void main() {
     );
 
     expect(find.text('Venta no encontrada'), findsOneWidget);
-    expect(find.text('Volver a ventas'), findsOneWidget);
+    expect(find.text('Ventas realizadas'), findsOneWidget);
   });
 
   for (final location in [AppRoutes.sales, AppRoutes.saleDetailFor('v1')]) {

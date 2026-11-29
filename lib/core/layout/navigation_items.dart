@@ -31,6 +31,13 @@ const navigationModules = [
     permission: 'sale.view',
   ),
   NavigationItem(
+    id: 'quotes',
+    label: 'Cotizaciones',
+    icon: CascaIcons.pencilSimple,
+    route: AppRoutes.quotes,
+    permission: 'quote.view',
+  ),
+  NavigationItem(
     id: 'customers',
     label: 'Clientes',
     icon: CascaIcons.addressBook,
@@ -58,6 +65,13 @@ const navigationModules = [
     route: AppRoutes.products,
     permission: 'product.view',
   ),
+  NavigationItem(
+    id: 'inventory-counts',
+    label: 'Conteos de inventario',
+    icon: CascaIcons.clipboardList,
+    route: AppRoutes.inventoryCounts,
+    anyPermission: ['inventory.view', 'inventory.count'],
+  ),
 ];
 
 const preferenceModules = [
@@ -79,7 +93,7 @@ const preferenceModules = [
     id: 'inventory-count-settings',
     label: 'Conteos de inventario',
     icon: CascaIcons.clipboardList,
-    route: '/inventory-counts/settings',
+    route: AppRoutes.inventoryCountSettings,
     permission: 'inventory.approve',
   ),
   NavigationItem(

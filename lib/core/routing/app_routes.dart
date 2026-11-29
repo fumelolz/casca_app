@@ -14,6 +14,9 @@ abstract final class AppRoutes {
   static const productDetail = '/products/:productId';
   static const productCategories = '/categories';
   static const stores = '/stores';
+  static const inventoryCounts = '/inventory-counts';
+  static const inventoryCountDetail = '/inventory-counts/:countId';
+  static const inventoryCountSettings = '/inventory-count-settings';
   static const appearance = '/appearance';
   static const customers = '/customers';
   static const employees = '/employees';
@@ -26,6 +29,12 @@ abstract final class AppRoutes {
   static const printerTabParameter = 'tipo';
   static const labelPrinters = '$printers?$printerTabParameter=etiquetas';
   static const cashRegisters = '/cash-register/registers';
+
+  static const quotes = '/quotes';
+  static const quoteNew = '/quotes/new';
+  static const quoteDetail = '/quotes/:quoteId';
+  static const quoteEdit = '/quotes/:quoteId/edit';
+  static const quoteCopyParameter = 'copiarDe';
 
   static const sales = '/sales';
   static const saleDetail = '/sales/:saleId';
@@ -51,6 +60,18 @@ abstract final class AppRoutes {
     ).toString();
   }
 
+  static String inventoryCountFor(String countId) {
+    return '$inventoryCounts/$countId';
+  }
+
+  static String quoteFor(String quoteId) => '$quotes/$quoteId';
+
+  static String quoteEditFor(String quoteId) => '$quotes/$quoteId/edit';
+
+  static String quoteCopyOf(String quoteId) {
+    return '$quoteNew?$quoteCopyParameter=$quoteId';
+  }
+
   static String employeeFor(String employeeId) => '$employees/$employeeId';
 
   static String roleFor(String roleId) => '$roles/$roleId';
@@ -67,6 +88,8 @@ abstract final class AppRoutes {
 
   static bool isFormRoute(String location) {
     return location == productNew ||
+        location == quoteNew ||
+        RegExp(r'^/quotes/[^/]+/edit$').hasMatch(location) ||
         location == closeShift ||
         RegExp(r'^/products/[^/]+/edit$').hasMatch(location) ||
         RegExp(r'^/price-lists/[^/]+$').hasMatch(location) ||

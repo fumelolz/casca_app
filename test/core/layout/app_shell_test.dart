@@ -419,7 +419,7 @@ void main() {
       await _openApp(tester);
       await _collapse(tester);
 
-      await _tap(tester, find.byType(CascaTooltip).at(4));
+      await _tap(tester, find.byType(CascaTooltip).at(5));
 
       expect(find.text('No hay un turno activo'), findsOneWidget);
     });

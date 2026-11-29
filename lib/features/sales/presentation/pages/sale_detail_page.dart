@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
@@ -22,7 +23,7 @@ class SaleDetailPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final shiftId = this.shiftId;
-    final backLabel = shiftId == null ? 'Volver a ventas' : 'Volver al turno';
+    final backLabel = shiftId == null ? 'Ventas realizadas' : 'Turno';
     void back() => context.go(
       shiftId == null ? AppRoutes.sales : AppRoutes.shiftDetailFor(shiftId),
     );
@@ -71,10 +72,8 @@ class SaleDetailPage extends ConsumerWidget {
                 variant: CascaButtonVariant.secondary,
                 onPressed: () => ref.invalidate(saleDetailProvider(saleId)),
               ),
-              CascaButton(
-                label: backLabel,
-                variant: CascaButtonVariant.text,
-                onPressed: back,
+              CascaBreadcrumb(
+                parent: CascaCrumb(label: backLabel, onTap: back),
               ),
             ],
           ),
@@ -91,11 +90,7 @@ class SaleDetailPage extends ConsumerWidget {
           CascaPageHeader(
             title: 'Detalle de la venta',
             subtitle: 'Productos, pagos e importes.',
-            action: CascaButton(
-              label: backLabel,
-              variant: CascaButtonVariant.secondary,
-              onPressed: back,
-            ),
+            parent: CascaCrumb(label: backLabel, onTap: back),
           ),
           SaleHeaderCard(sale: sale),
           if (sale.ticket case final ticket?)

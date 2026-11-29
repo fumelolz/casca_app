@@ -3,6 +3,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
+import 'package:casca_app/shared/formatters/quantity_input_formatter.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -116,9 +117,9 @@ class _CascaQuantityStepperState extends State<CascaQuantityStepper> {
                     decimal: widget.decimals,
                   ),
                   inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(widget.decimals ? r'[0-9.]' : r'[0-9]'),
-                    ),
+                    widget.decimals
+                        ? quantityInputFormatter
+                        : FilteringTextInputFormatter.digitsOnly,
                   ],
                   decoration: const InputDecoration(
                     filled: false,

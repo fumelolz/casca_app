@@ -38,6 +38,14 @@ class ApiClient {
     return _send(() => _dio.put<Object?>(path, data: body), decode);
   }
 
+  Future<T> patch<T>(
+    String path, {
+    Object? body,
+    required ApiDecoder<T> decode,
+  }) {
+    return _send(() => _dio.patch<Object?>(path, data: body), decode);
+  }
+
   Future<void> delete(String path, {Map<String, dynamic>? query}) {
     return _send(
       () => _dio.delete<Object?>(path, queryParameters: query),

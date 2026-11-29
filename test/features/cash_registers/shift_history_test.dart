@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/auth/auth_repository.dart';
@@ -226,7 +227,12 @@ void main() {
     await _pump(tester, _Server()..fail = true);
 
     expect(find.text('Turno no encontrado'), findsOneWidget);
-    await tester.tap(find.text('Volver al historial'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(CascaBreadcrumb),
+        matching: find.text('Historial de turnos'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byType(ShiftHistoryPage), findsOneWidget);

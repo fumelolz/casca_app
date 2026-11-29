@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
@@ -74,10 +75,11 @@ class ProductDetailPage extends ConsumerWidget {
                 onPressed: () =>
                     ref.invalidate(productDetailProvider(productId)),
               ),
-              CascaButton(
-                label: 'Volver a productos',
-                variant: CascaButtonVariant.text,
-                onPressed: () => context.go(AppRoutes.products),
+              CascaBreadcrumb(
+                parent: CascaCrumb(
+                  label: 'Productos',
+                  onTap: () => context.go(AppRoutes.products),
+                ),
               ),
             ],
           ),
@@ -242,46 +244,17 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.casca;
-
     return Row(
       children: [
         Expanded(
           child: Align(
             alignment: Alignment.centerLeft,
-            child: Semantics(
-              button: true,
-              label: 'Volver a productos',
-              excludeSemantics: true,
-              child: InkWell(
+            child: CascaBreadcrumb(
+              parent: CascaCrumb(
+                label: 'Productos',
                 onTap: () => context.go(AppRoutes.products),
-                borderRadius: CascaRadius.sm,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: CascaSpacing.space2,
-                    vertical: CascaSpacing.space3,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: CascaSpacing.space2,
-                    children: [
-                      CascaIcon(
-                        CascaIcons.arrowLeft,
-                        size: CascaSpacing.space4,
-                        color: colors.textSecondary,
-                      ),
-                      Flexible(
-                        child: Text(
-                          'Productos',
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(color: colors.textSecondary),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ),
+              title: 'Detalle',
             ),
           ),
         ),

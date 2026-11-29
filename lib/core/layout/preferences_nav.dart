@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
@@ -5,7 +6,6 @@ import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/layout/navigation_item.dart';
 import 'package:casca_app/core/layout/navigation_provider.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
-import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,7 +42,10 @@ class PreferencesNav extends ConsumerWidget {
       fontWeight: CascaFontWeight.semibold,
     );
 
-    if (isMobile) return const _BackBar();
+    if (isMobile) {
+      final root = nav.preferences.any((item) => item.route == location);
+      return root ? const _BackBar() : const SizedBox.shrink();
+    }
 
     return Container(
       width: preferencesNavWidth,
@@ -198,50 +201,21 @@ class _PreferenceLinkState extends State<_PreferenceLink> {
 class _BackBar extends StatelessWidget {
   const _BackBar();
 
-  static const double _height = 48;
-
   @override
   Widget build(BuildContext context) {
     final colors = context.casca;
-    final textTheme = Theme.of(context).textTheme;
 
-    return Semantics(
-      button: true,
-      label: 'Volver a preferencias',
-      excludeSemantics: true,
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+    return Container(
+      alignment: Alignment.centerLeft,
+      padding: const EdgeInsets.symmetric(horizontal: CascaSpacing.space4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(bottom: BorderSide(color: colors.border)),
+      ),
+      child: CascaBreadcrumb(
+        parent: CascaCrumb(
+          label: 'Preferencias',
           onTap: () => context.go(AppRoutes.preferences),
-          child: Container(
-            height: _height,
-            padding: const EdgeInsets.symmetric(
-              horizontal: CascaSpacing.space4,
-            ),
-            decoration: BoxDecoration(
-              color: colors.surface,
-              border: Border(bottom: BorderSide(color: colors.border)),
-            ),
-            child: Row(
-              children: [
-                CascaIcon(
-                  CascaIcons.arrowLeft,
-                  size: CascaFontSize.sm,
-                  color: colors.info,
-                ),
-                const SizedBox(width: CascaSpacing.space2),
-                Text(
-                  'Preferencias',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.info,
-                    fontSize: CascaFontSize.sm,
-                    fontWeight: CascaFontWeight.semibold,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
       ),
     );

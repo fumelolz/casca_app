@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
@@ -66,10 +67,8 @@ class ShiftDetailPage extends ConsumerWidget {
               variant: CascaButtonVariant.secondary,
               onPressed: () => ref.invalidate(shiftDetailProvider(shiftId)),
             ),
-            CascaButton(
-              label: 'Volver al historial',
-              variant: CascaButtonVariant.text,
-              onPressed: back,
+            CascaBreadcrumb(
+              parent: CascaCrumb(label: 'Historial de turnos', onTap: back),
             ),
           ],
         ),
@@ -89,11 +88,7 @@ class ShiftDetailPage extends ConsumerWidget {
           CascaPageHeader(
             title: 'Detalle del turno',
             subtitle: 'Ventas, efectivo y movimientos del turno.',
-            action: CascaButton(
-              label: 'Volver al historial',
-              variant: CascaButtonVariant.secondary,
-              onPressed: back,
-            ),
+            parent: CascaCrumb(label: 'Historial de turnos', onTap: back),
           ),
           if (error != null && !state.isLoading)
             Text(

@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
@@ -141,10 +142,8 @@ class _CloseShiftPageState extends ConsumerState<CloseShiftPage> {
       );
     }
 
-    final backButton = CascaButton(
-      label: 'Volver al turno',
-      variant: CascaButtonVariant.secondary,
-      onPressed: _leave,
+    final backButton = CascaBreadcrumb(
+      parent: CascaCrumb(label: 'Turno actual', onTap: _leave),
     );
 
     if (!(session?.hasPermission('cashregister.close') ?? false)) {
@@ -212,7 +211,10 @@ class _CloseShiftPageState extends ConsumerState<CloseShiftPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: CascaSpacing.space1,
                   children: [
-                    Text('Corte de caja', style: textTheme.headlineMedium),
+                    CascaBreadcrumb(
+                      parent: CascaCrumb(label: 'Turno actual', onTap: _leave),
+                      title: 'Corte de caja',
+                    ),
                     Text(
                       '${shift.cashRegisterName} · '
                       '${_withdrawing ? 'Retiro' : 'Recuento'}',

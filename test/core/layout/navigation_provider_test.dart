@@ -28,10 +28,12 @@ void main() {
         'Inicio',
         'Vender',
         'Ventas realizadas',
+        'Cotizaciones',
         'Clientes',
         'Turno actual',
         'Historial de turnos',
         'Productos',
+        'Conteos de inventario',
       ]);
       expect(
         nav.sections.single.items.where((item) => item.hasChildren),

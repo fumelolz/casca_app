@@ -116,6 +116,7 @@ const allPermissions = [
   'dashboard.view',
   'sale.create',
   'sale.view',
+  'quote.view',
   'customer.view',
   'cashregister.open',
   'cashregister.shifts.view',

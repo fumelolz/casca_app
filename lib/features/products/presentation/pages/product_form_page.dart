@@ -1,6 +1,6 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
-import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
@@ -490,7 +490,6 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final categories = ref.watch(productCategoryOptionsProvider);
     final saveState = ref.watch(productFormControllerProvider);
     final uploading = ref.watch(
@@ -544,11 +543,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        _isEdit ? 'Editar producto' : 'Nuevo producto',
-                        style: textTheme.headlineMedium?.copyWith(
-                          fontWeight: CascaFontWeight.semibold,
+                      CascaBreadcrumb(
+                        parent: CascaCrumb(
+                          label: _isEdit ? 'Producto' : 'Productos',
+                          onTap: () => context.go(_exitRoute(_current?.id)),
                         ),
+                        title: _isEdit ? 'Editar producto' : 'Nuevo producto',
                       ),
                       const SizedBox(height: CascaSpacing.space5),
                       _CardColumn([

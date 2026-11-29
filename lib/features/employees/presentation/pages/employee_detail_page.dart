@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
@@ -48,11 +49,7 @@ class EmployeeDetailPage extends ConsumerWidget {
             CascaPageHeader(
               title: 'Empleado',
               subtitle: 'Datos, rol y acceso a cajas.',
-              action: CascaButton(
-                label: 'Volver a empleados',
-                variant: CascaButtonVariant.secondary,
-                onPressed: back,
-              ),
+              parent: CascaCrumb(label: 'Empleados', onTap: back),
             ),
             if (employee != null)
               ..._content(context, ref, employee)

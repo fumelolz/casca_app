@@ -1,6 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
+import 'package:casca_app/shared/formatters/quantity_input_formatter.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -89,7 +90,11 @@ class ProductAmountInput extends StatelessWidget {
       prefixText: money ? r'$' : null,
       suffixText: unit,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
+      inputFormatters: [
+        money
+            ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+            : quantityInputFormatter,
+      ],
       textInputAction: TextInputAction.next,
       validator: validator,
     );

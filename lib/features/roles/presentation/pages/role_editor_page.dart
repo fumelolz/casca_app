@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
@@ -169,10 +170,8 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                     variant: CascaButtonVariant.secondary,
                     onPressed: () => ref.invalidate(roleEditorProvider(_key)),
                   ),
-                  CascaButton(
-                    label: 'Volver a roles',
-                    variant: CascaButtonVariant.text,
-                    onPressed: _back,
+                  CascaBreadcrumb(
+                    parent: CascaCrumb(label: 'Roles', onTap: _back),
                   ),
                 ],
         ),
@@ -205,6 +204,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
               spacing: CascaSpacing.space4,
               children: [
                 CascaPageHeader(
+                  parent: CascaCrumb(label: 'Roles', onTap: _back),
                   title: creating ? 'Nuevo rol' : role!.name,
                   subtitle: role == null
                       ? 'Elige qué puede hacer quien tenga este rol.'
@@ -308,7 +308,7 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
                 runSpacing: CascaSpacing.space2,
                 children: [
                   CascaButton(
-                    label: 'Volver',
+                    label: 'Cancelar',
                     variant: CascaButtonVariant.secondary,
                     onPressed: action.isLoading ? null : _back,
                   ),

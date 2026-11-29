@@ -4,5 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 EdgeInsets pagePadding(BuildContext context) {
   final isMobile = MediaQuery.sizeOf(context).width <= mobileBreakpoint;
-  return EdgeInsets.all(isMobile ? CascaSpacing.space5 : CascaSpacing.space7);
+  return isMobile
+      ? const EdgeInsets.all(CascaSpacing.space5)
+            .copyWith(top: CascaSpacing.space2)
+      : const EdgeInsets.all(CascaSpacing.space7)
+            .copyWith(top: CascaSpacing.space4);
 }

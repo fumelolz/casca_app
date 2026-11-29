@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
@@ -125,10 +126,8 @@ class _PriceListDetailPageState extends ConsumerState<PriceListDetailPage> {
               variant: CascaButtonVariant.secondary,
               onPressed: () => ref.invalidate(priceListProvider(_id)),
             ),
-            CascaButton(
-              label: 'Volver a las listas',
-              variant: CascaButtonVariant.text,
-              onPressed: _back,
+            CascaBreadcrumb(
+              parent: CascaCrumb(label: 'Listas de precios', onTap: _back),
             ),
           ],
         ),
@@ -186,6 +185,7 @@ class _PriceListDetailPageState extends ConsumerState<PriceListDetailPage> {
               spacing: CascaSpacing.space4,
               children: [
                 CascaPageHeader(
+                  parent: CascaCrumb(label: 'Listas de precios', onTap: _back),
                   title: list.name,
                   subtitle: 'Escribe el precio solo en los productos que cambian. Si lo dejas vacío, se vende al precio público.',
                   action: canEdit || canDelete
@@ -291,7 +291,7 @@ class _PriceListDetailPageState extends ConsumerState<PriceListDetailPage> {
                 runSpacing: CascaSpacing.space2,
                 children: [
                   CascaButton(
-                    label: 'Volver',
+                    label: 'Cancelar',
                     variant: CascaButtonVariant.secondary,
                     onPressed: editor.saving ? null : _back,
                   ),
