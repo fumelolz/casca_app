@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
 import 'package:casca_app/features/pos/data/pos_repository.dart';
-import 'package:casca_app/features/pos/domain/payment_rules.dart';
+import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/features/pos/domain/sale_error_rules.dart';
 import 'package:casca_app/features/pos/domain/sale_request.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';

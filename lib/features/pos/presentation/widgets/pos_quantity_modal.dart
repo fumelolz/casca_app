@@ -1,7 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
-import 'package:casca_app/features/pos/domain/payment_rules.dart';
+import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';

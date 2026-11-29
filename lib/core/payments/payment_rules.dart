@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+const int _keyBytes = 16;
 const int _maxIntegerDigits = 9;
 const int _maxDecimals = 2;
 const List<int> _billsInCents = [2000, 5000, 10000, 20000, 50000, 100000];
@@ -166,4 +167,24 @@ SplitEvaluation evaluateSplit(
           )
         : null,
   );
+}
+
+List<Map<String, dynamic>> paymentRequest(Payment payment) {
+  return [
+    for (final part in payment.lines)
+      {
+        'method': part.method.code,
+        'amount': part.amountCents / 100,
+        if (part.receivedCents != null)
+          'cashReceived': part.receivedCents! / 100,
+      },
+  ];
+}
+
+String newIdempotencyKey([math.Random? random]) {
+  final source = random ?? math.Random.secure();
+  return [
+    for (var i = 0; i < _keyBytes; i++)
+      source.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ].join();
 }

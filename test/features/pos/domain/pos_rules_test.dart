@@ -1,10 +1,10 @@
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
-import 'package:casca_app/features/pos/domain/payment_rules.dart';
+import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/features/pos/domain/sale_error_rules.dart';
 import 'package:casca_app/features/pos/domain/sale_request.dart';
-import 'package:casca_app/features/pos/domain/scan_rules.dart';
+import 'package:casca_app/core/utils/scan_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PosCatalogItemModel _item({

@@ -5,7 +5,7 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
-import 'package:casca_app/features/pos/domain/payment_rules.dart';
+import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_catalog_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_sale_provider.dart';

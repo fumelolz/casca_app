@@ -1,9 +1,5 @@
-import 'dart:math';
-
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
-import 'package:casca_app/features/pos/domain/payment_rules.dart';
-
-const int _keyBytes = 16;
+import 'package:casca_app/core/payments/payment_rules.dart';
 
 Map<String, dynamic> _itemRequest(CartLine line) {
   return {
@@ -32,25 +28,9 @@ Map<String, dynamic> saleRequest(
 }) {
   return {
     'customerId': customerId,
-    'payments': [
-      for (final part in payment.lines)
-        {
-          'method': part.method.code,
-          'amount': part.amountCents / 100,
-          if (part.receivedCents != null)
-            'cashReceived': part.receivedCents! / 100,
-        },
-    ],
+    'payments': paymentRequest(payment),
     'notes': '',
     'items': [for (final line in lines) _itemRequest(line)],
     'priceListId': priceListId,
   };
-}
-
-String newIdempotencyKey([Random? random]) {
-  final source = random ?? Random.secure();
-  return [
-    for (var i = 0; i < _keyBytes; i++)
-      source.nextInt(256).toRadixString(16).padLeft(2, '0'),
-  ].join();
 }

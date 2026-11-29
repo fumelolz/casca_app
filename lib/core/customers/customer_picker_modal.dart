@@ -7,7 +7,7 @@ import 'package:casca_app/core/customers/customer_form_modal.dart';
 import 'package:casca_app/core/customers/customer_model.dart';
 import 'package:casca_app/core/customers/customer_rules.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
-import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
+import 'package:casca_app/core/customers/customer_search_provider.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
@@ -17,14 +17,15 @@ import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class PosCustomerModal extends ConsumerStatefulWidget {
-  const PosCustomerModal({super.key});
+class CustomerPickerModal extends ConsumerStatefulWidget {
+  const CustomerPickerModal({super.key});
 
   @override
-  ConsumerState<PosCustomerModal> createState() => _PosCustomerModalState();
+  ConsumerState<CustomerPickerModal> createState() =>
+      _CustomerPickerModalState();
 }
 
-class _PosCustomerModalState extends ConsumerState<PosCustomerModal> {
+class _CustomerPickerModalState extends ConsumerState<CustomerPickerModal> {
   String _term = '';
 
   Future<void> _register() async {

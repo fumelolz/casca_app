@@ -5,7 +5,7 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/customers/customer_model.dart';
 import 'package:casca_app/core/customers/customer_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
-import 'package:casca_app/features/pos/presentation/widgets/pos_customer_modal.dart';
+import 'package:casca_app/core/customers/customer_picker_modal.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
@@ -19,7 +19,7 @@ class PosCustomerField extends ConsumerWidget {
     final controller = ref.read(saleCustomerProvider.notifier);
     final customer = await showCascaModal<CustomerModel>(
       context: context,
-      builder: (_) => const PosCustomerModal(),
+      builder: (_) => const CustomerPickerModal(),
     );
     if (customer != null) controller.select(customer);
   }
