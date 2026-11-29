@@ -10,6 +10,7 @@ import 'package:casca_app/features/quotes/presentation/pages/quote_detail_page.d
 import 'package:casca_app/features/quotes/presentation/pages/quote_editor_page.dart';
 import 'package:casca_app/features/quotes/presentation/pages/quote_list_page.dart';
 import 'package:casca_app/features/quotes/presentation/providers/quote_editor_provider.dart';
+import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -52,7 +53,9 @@ Map<String, Object?> _totals(num quantity) => {
 };
 
 class _Server {
-  _Server({this.status = 0});
+  _Server({this.status = 0, this.saleId});
+
+  final String? saleId;
 
   final int status;
   bool failPreview = false;
@@ -66,6 +69,8 @@ class _Server {
     'id': 'q1',
     'quoteNumber': 'Q0000000001',
     'status': status,
+    if (saleId != null) 'saleNumber': 'V0000000009',
+    'saleId': saleId,
     'createdOnUtc': '2026-11-20T10:00:00Z',
     'expiresOnUtc': '2030-01-01T10:00:00Z',
     'notes': 'Entrega en tienda',
@@ -362,6 +367,25 @@ void main() {
     expect(find.text('Editar'), findsNothing);
     expect(find.text('Cotizar de nuevo'), findsOneWidget);
   });
+
+  for (final canSeeSale in [true, false]) {
+    testWidgets('el folio de la venta es link solo con permiso: $canSeeSale', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _Server(status: 1, saleId: 's1'),
+        location: AppRoutes.quoteFor('q1'),
+        permissions: ['quote.view', if (canSeeSale) 'sale.view'],
+      );
+
+      expect(find.text('V0000000009'), findsOneWidget);
+      expect(
+        find.widgetWithText(CascaLink, 'V0000000009'),
+        canSeeSale ? findsOneWidget : findsNothing,
+      );
+    });
+  }
 
   testWidgets('sin permisos no ofrece acciones', (tester) async {
     await _pump(

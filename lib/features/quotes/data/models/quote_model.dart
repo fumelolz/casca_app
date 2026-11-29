@@ -151,6 +151,7 @@ class QuoteDetailModel {
     required this.totals,
     this.notes,
     this.saleNumber,
+    this.saleId,
     this.customer,
   });
 
@@ -165,6 +166,7 @@ class QuoteDetailModel {
       totals: QuoteTotalsModel.fromJson(json),
       notes: json['notes'] as String?,
       saleNumber: json['saleNumber'] as String?,
+      saleId: json['saleId'] as String?,
       customer: customer == null ? null : QuoteCustomerModel.fromJson(customer),
     );
   }
@@ -177,6 +179,7 @@ class QuoteDetailModel {
   final QuoteTotalsModel totals;
   final String? notes;
   final String? saleNumber;
+  final String? saleId;
   final QuoteCustomerModel? customer;
 }
 

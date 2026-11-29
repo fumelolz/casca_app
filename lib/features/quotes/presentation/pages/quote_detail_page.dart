@@ -15,6 +15,7 @@ import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
+import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
@@ -162,7 +163,7 @@ class QuoteDetailPage extends ConsumerWidget {
     ];
     final failure = action.error;
     final items = _Items(quote.totals.items);
-    final summary = _Summary(quote);
+    final summary = _Summary(quote, canSeeSale: can('sale.view'));
 
     return SingleChildScrollView(
       padding: pagePadding(context),
@@ -219,9 +220,10 @@ class QuoteDetailPage extends ConsumerWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary(this.quote);
+  const _Summary(this.quote, {required this.canSeeSale});
 
   final QuoteDetailModel quote;
+  final bool canSeeSale;
 
   @override
   Widget build(BuildContext context) {
@@ -266,7 +268,20 @@ class _Summary extends StatelessWidget {
           ),
           if (quote.customer case final customer?)
             entry('Cliente', customer.name, detail: customer.phone),
-          if (quote.saleNumber case final sale?) entry('Venta', sale),
+          if (quote.saleNumber case final number?)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Venta', style: textTheme.bodySmall),
+                if (quote.saleId case final saleId? when canSeeSale)
+                  CascaLink(
+                    label: number,
+                    onTap: () => context.go(AppRoutes.saleDetailFor(saleId)),
+                  )
+                else
+                  Text(number, style: textTheme.titleSmall),
+              ],
+            ),
           if (notes != null && notes.isNotEmpty)
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
