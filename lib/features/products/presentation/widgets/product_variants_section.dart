@@ -9,6 +9,7 @@ import 'package:casca_app/features/products/presentation/widgets/product_variant
 import 'package:casca_app/features/products/presentation/widgets/product_variants_table.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -101,8 +102,7 @@ class _OptionSummary extends StatelessWidget {
       label: 'Editar opción ${option.name}',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(CascaSpacing.space4),

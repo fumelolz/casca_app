@@ -13,6 +13,8 @@ const double mobileBottomBarHeight = 64;
 const double _borderWidth = 1;
 const double _iconSize = 24;
 const double _popScale = 1.22;
+const double _pressedScale = 0.9;
+const Duration _pressDuration = Duration(milliseconds: 100);
 const Duration _popDuration = Duration(milliseconds: 320);
 const Duration _colorDuration = Duration(milliseconds: 200);
 
@@ -105,6 +107,12 @@ class _BarItemState extends State<_BarItem>
     ),
   ]).animate(_pop);
 
+  bool _pressed = false;
+
+  void _setPressed(bool pressed) {
+    if (mounted) setState(() => _pressed = pressed);
+  }
+
   @override
   void didUpdateWidget(_BarItem oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -142,34 +150,41 @@ class _BarItemState extends State<_BarItem>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.onTap,
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
             child: SizedBox(
               height: mobileBottomBarHeight,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  ScaleTransition(
-                    scale: _scale,
-                    child: CascaIcon(
-                      widget.icon,
-                      size: _iconSize,
-                      color: color,
-                      filled: widget.active,
+              child: AnimatedScale(
+                scale: _pressed && !reduceMotion ? _pressedScale : 1,
+                duration: _pressDuration,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ScaleTransition(
+                      scale: _scale,
+                      child: CascaIcon(
+                        widget.icon,
+                        size: _iconSize,
+                        color: color,
+                        filled: widget.active,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: CascaSpacing.space1),
-                  Text(
-                    widget.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: color,
-                      fontSize: CascaFontSize.xs,
-                      fontWeight: widget.active
-                          ? CascaFontWeight.semibold
-                          : CascaFontWeight.medium,
+                    const SizedBox(height: CascaSpacing.space1),
+                    Text(
+                      widget.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: color,
+                        fontSize: CascaFontSize.xs,
+                        fontWeight: widget.active
+                            ? CascaFontWeight.semibold
+                            : CascaFontWeight.medium,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

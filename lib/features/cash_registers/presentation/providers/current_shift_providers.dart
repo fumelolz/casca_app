@@ -1,20 +1,32 @@
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/cash_registers/data/current_shift_repository.dart';
 import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
 import 'package:casca_app/features/cash_registers/presentation/providers/shift_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final currentShiftProvider = FutureProvider.autoDispose<CurrentShiftModel?>(
-  retry: (_, _) => null,
-  (ref) {
+class CurrentShiftNotifier extends RefreshableNotifier<CurrentShiftModel?> {
+  @override
+  void watchDependencies() {
     ref.watch(
       authControllerProvider.select(
         (s) => (s.session?.account.id, s.session?.activeStore.id),
       ),
     );
-    return ref.watch(currentShiftRepositoryProvider).getCurrent();
-  },
-);
+    ref.watch(currentShiftRepositoryProvider);
+  }
+
+  @override
+  Future<CurrentShiftModel?> fetch() {
+    return ref.read(currentShiftRepositoryProvider).getCurrent();
+  }
+}
+
+final currentShiftProvider =
+    AsyncNotifierProvider.autoDispose<CurrentShiftNotifier, CurrentShiftModel?>(
+      CurrentShiftNotifier.new,
+      retry: (_, _) => null,
+    );
 
 final availableRegistersProvider =
     FutureProvider.autoDispose<List<AvailableCashRegisterModel>>(

@@ -1,6 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
@@ -16,6 +17,7 @@ import 'package:casca_app/features/cash_registers/presentation/widgets/shift_not
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +34,6 @@ class CurrentShiftPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(currentShiftProvider);
     final session = ref.watch(authControllerProvider.select((s) => s.session));
-    final canOpen = session?.hasPermission('cashregister.open') ?? false;
 
     if (current.isLoading && (!current.hasValue || current.isReloading)) {
       return const CurrentShiftSkeleton();
@@ -56,7 +57,19 @@ class CurrentShiftPage extends ConsumerWidget {
       );
     }
 
-    final shift = current.value;
+    return CascaRefresh(
+      onRefresh: ref.read(currentShiftProvider.notifier).refresh,
+      child: _content(context, current.value, session),
+    );
+  }
+
+  Widget _content(
+    BuildContext context,
+    CurrentShiftModel? shift,
+    SessionState? session,
+  ) {
+    final canOpen = session?.hasPermission('cashregister.open') ?? false;
+
     if (shift == null) {
       return ShiftNoticeView(
         title: 'No hay un turno activo',
@@ -112,6 +125,7 @@ class _OpenShift extends StatelessWidget {
         : CurrentSalesCard(summary: shift.summary);
 
     return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: pagePadding(context),
       child: Align(
         alignment: Alignment.topCenter,

@@ -3,6 +3,7 @@ import 'package:casca_app/app/theme/casca_shadows.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _segmentHeight = 36;
@@ -63,8 +64,7 @@ class CascaSegmentedControl<T> extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: enabled ? () => onChanged(segment.value) : null,
           child: AnimatedContainer(
             duration: MediaQuery.disableAnimationsOf(context)

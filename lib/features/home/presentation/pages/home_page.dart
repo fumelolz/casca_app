@@ -13,6 +13,7 @@ import 'package:casca_app/features/home/presentation/widgets/top_products_panel.
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,17 +24,25 @@ const double _sideBySideBreakpoint = 440;
 const double _heroSkeletonHeight = 180;
 const double _panelSkeletonHeight = 120;
 
-class HomePage extends ConsumerWidget {
+class HomePage extends ConsumerStatefulWidget {
   const HomePage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends ConsumerState<HomePage> {
+  final _refreshKey = GlobalKey<RefreshIndicatorState>();
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(authControllerProvider.select((s) => s.session));
     final canView = session?.hasPermission('dashboard.view') ?? false;
     final name = firstName(session?.account.name ?? '');
 
-    return SingleChildScrollView(
+    final page = SingleChildScrollView(
       key: const Key('home-page'),
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: pagePadding(context),
       child: Align(
         alignment: Alignment.topCenter,
@@ -53,7 +62,7 @@ class HomePage extends ConsumerWidget {
                         label: 'Actualizar',
                         variant: CascaButtonVariant.secondary,
                         size: CascaButtonSize.sm,
-                        onPressed: () => ref.invalidate(dashboardProvider),
+                        onPressed: () => _refreshKey.currentState?.show(),
                       )
                     : null,
               ),
@@ -69,6 +78,13 @@ class HomePage extends ConsumerWidget {
           ),
         ),
       ),
+    );
+
+    if (!canView) return page;
+    return CascaRefresh(
+      indicatorKey: _refreshKey,
+      onRefresh: () => ref.read(dashboardProvider.notifier).refresh(),
+      child: page,
     );
   }
 }

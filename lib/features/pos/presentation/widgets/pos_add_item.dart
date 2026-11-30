@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
@@ -7,6 +9,7 @@ import 'package:casca_app/core/utils/scan_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_quantity_modal.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,9 +45,11 @@ Future<AddOutcome?> addItemToCart(
 
   final before = ref.read(cartProvider).quantityOf(item);
   controller.add(item, quantity);
-  return ref.read(cartProvider).quantityOf(item) > before
-      ? AddOutcome('Agregado: $name', added: true)
-      : AddOutcome('No hay más existencias de $name.');
+  if (ref.read(cartProvider).quantityOf(item) <= before) {
+    return AddOutcome('No hay más existencias de $name.');
+  }
+  unawaited(HapticFeedback.lightImpact());
+  return AddOutcome('Agregado: $name', added: true);
 }
 
 Future<AddOutcome?> addCodeToCart(

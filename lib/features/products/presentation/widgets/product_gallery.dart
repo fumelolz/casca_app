@@ -4,6 +4,7 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_thumbnail.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _thumbnailSize = 56;
@@ -70,7 +71,7 @@ class _ProductGalleryState extends State<ProductGallery> {
                 button: true,
                 selected: index == selected,
                 label: 'Ver imagen ${index + 1}',
-                child: GestureDetector(
+                child: CascaPressable(
                   onTap: () => setState(() => _selected = index),
                   child: Container(
                     width: _thumbnailSize,
@@ -78,9 +79,7 @@ class _ProductGalleryState extends State<ProductGallery> {
                       borderRadius: CascaRadius.md,
                       border: Border.all(
                         width: _selectedBorder,
-                        color: index == selected
-                            ? colors.text
-                            : colors.border,
+                        color: index == selected ? colors.text : colors.border,
                       ),
                     ),
                     child: ClipRRect(

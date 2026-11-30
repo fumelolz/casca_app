@@ -48,6 +48,7 @@ enum CascaButtonSize {
 }
 
 const double _disabledOpacity = 0.6;
+const double _pressedOpacity = 0.16;
 
 class CascaButton extends StatelessWidget {
   const CascaButton({
@@ -118,7 +119,11 @@ class CascaButton extends StatelessWidget {
       textStyle: WidgetStatePropertyAll(textStyle),
       elevation: const WidgetStatePropertyAll(0),
       splashFactory: NoSplash.splashFactory,
-      overlayColor: WidgetStateColor.transparent,
+      overlayColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.pressed)
+            ? palette.foreground.withValues(alpha: _pressedOpacity)
+            : Colors.transparent,
+      ),
       foregroundColor: WidgetStateProperty.resolveWith(
         (states) => _resolve(states, palette.foreground, palette.foreground),
       ),

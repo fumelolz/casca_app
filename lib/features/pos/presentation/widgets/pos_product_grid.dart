@@ -13,6 +13,8 @@ import 'package:material_ui/material_ui.dart';
 const double _targetCardWidth = 180;
 const double _detailsHeight = 84;
 const double _unavailableOpacity = 0.5;
+const double _pressedScale = 0.96;
+const Duration _pressDuration = Duration(milliseconds: 100);
 const int _skeletonCount = 8;
 
 class PosProductGrid extends StatelessWidget {
@@ -94,7 +96,7 @@ class PosProductGrid extends StatelessWidget {
   }
 }
 
-class _ProductCard extends StatelessWidget {
+class _ProductCard extends StatefulWidget {
   const _ProductCard({
     super.key,
     required this.item,
@@ -107,7 +109,21 @@ class _ProductCard extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<_ProductCard> createState() => _ProductCardState();
+}
+
+class _ProductCardState extends State<_ProductCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool pressed) {
+    if (mounted) setState(() => _pressed = pressed);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final quantity = widget.quantity;
+    final onTap = widget.onTap;
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
     final available = onTap != null;
@@ -120,69 +136,76 @@ class _ProductCard extends StatelessWidget {
           '${item.displayName}, ${formatMoney(item.price)}'
           '${available ? '' : ', agotado'}',
       excludeSemantics: true,
-      child: Opacity(
-        opacity: available ? 1 : _unavailableOpacity,
-        child: Material(
-          color: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: CascaRadius.md,
-            side: BorderSide(color: colors.border),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      ColoredBox(
-                        color: colors.backgroundHover,
-                        child: CascaRemoteImage(
-                          paths: item.imagePaths,
-                          iconSize: CascaSpacing.space7,
-                        ),
-                      ),
-                      if (selected)
-                        Positioned(
-                          top: CascaSpacing.space2,
-                          right: CascaSpacing.space2,
-                          child: _Badge(formatQuantity(quantity)),
-                        ),
-                    ],
-                  ),
-                ),
-                SizedBox(
-                  height: _detailsHeight,
-                  child: Padding(
-                    padding: const EdgeInsets.all(CascaSpacing.space3),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: AnimatedScale(
+        scale: _pressed && !MediaQuery.disableAnimationsOf(context)
+            ? _pressedScale
+            : 1,
+        duration: _pressDuration,
+        child: Opacity(
+          opacity: available ? 1 : _unavailableOpacity,
+          child: Material(
+            color: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: CascaRadius.md,
+              side: BorderSide(color: colors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              onHighlightChanged: _setPressed,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: Stack(
+                      fit: StackFit.expand,
                       children: [
-                        Flexible(
-                          child: Text(
-                            item.displayName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall,
+                        ColoredBox(
+                          color: colors.backgroundHover,
+                          child: CascaRemoteImage(
+                            paths: item.imagePaths,
+                            iconSize: CascaSpacing.space7,
                           ),
                         ),
-                        Text(
-                          available ? formatMoney(item.price) : 'Agotado',
-                          maxLines: 1,
-                          style: textTheme.bodyMedium?.copyWith(
-                            fontWeight: CascaFontWeight.semibold,
-                            color: available ? null : colors.danger,
+                        if (selected)
+                          Positioned(
+                            top: CascaSpacing.space2,
+                            right: CascaSpacing.space2,
+                            child: _Badge(formatQuantity(quantity)),
                           ),
-                        ),
                       ],
                     ),
                   ),
-                ),
-              ],
+                  SizedBox(
+                    height: _detailsHeight,
+                    child: Padding(
+                      padding: const EdgeInsets.all(CascaSpacing.space3),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              item.displayName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall,
+                            ),
+                          ),
+                          Text(
+                            available ? formatMoney(item.price) : 'Agotado',
+                            maxLines: 1,
+                            style: textTheme.bodyMedium?.copyWith(
+                              fontWeight: CascaFontWeight.semibold,
+                              color: available ? null : colors.danger,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:material_ui/material_ui.dart';
@@ -321,11 +322,7 @@ class _Line extends StatelessWidget {
             onChanged: onSelected,
           ),
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onTap,
-              child: content,
-            ),
+            child: CascaPressable(onTap: onTap, child: content),
           ),
           trailing,
         ],

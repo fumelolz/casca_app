@@ -4,6 +4,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_table_models.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -79,8 +80,7 @@ class _BulkButton extends StatelessWidget {
       button: true,
       label: action.label,
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: CascaPressable(
         onTap: action.onPressed,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: _actionMinHeight),

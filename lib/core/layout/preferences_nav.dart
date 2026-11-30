@@ -6,6 +6,7 @@ import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/layout/navigation_item.dart';
 import 'package:casca_app/core/layout/navigation_provider.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -132,8 +133,7 @@ class _PreferenceLinkState extends State<_PreferenceLink> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: () => context.go(widget.item.route!),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),

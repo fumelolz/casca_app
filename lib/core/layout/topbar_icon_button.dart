@@ -33,11 +33,16 @@ class TopbarIconButton extends StatefulWidget {
 
 class _TopbarIconButtonState extends State<TopbarIconButton> {
   bool _hovered = false;
+  bool _pressed = false;
+
+  void _setPressed(bool pressed) {
+    if (mounted) setState(() => _pressed = pressed);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.casca;
-    final raised = _hovered || widget.active;
+    final raised = _hovered || _pressed || widget.active;
     final badge = widget.badge;
 
     return Semantics(
@@ -51,6 +56,9 @@ class _TopbarIconButtonState extends State<TopbarIconButton> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
+          onTapDown: (_) => _setPressed(true),
+          onTapUp: (_) => _setPressed(false),
+          onTapCancel: () => _setPressed(false),
           child: Stack(
             clipBehavior: Clip.none,
             children: [

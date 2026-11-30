@@ -44,7 +44,7 @@ abstract final class CascaTheme {
       visualDensity: VisualDensity.standard,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
       splashFactory: NoSplash.splashFactory,
-      highlightColor: Colors.transparent,
+      highlightColor: c.text.withValues(alpha: 0.08),
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: c.background,
@@ -131,11 +131,14 @@ abstract final class CascaTheme {
       iconButtonTheme: IconButtonThemeData(
         style: ButtonStyle(
           splashFactory: NoSplash.splashFactory,
-          overlayColor: WidgetStateProperty.resolveWith(
-            (states) => states.contains(WidgetState.hovered)
+          overlayColor: WidgetStateProperty.resolveWith((states) {
+            if (states.contains(WidgetState.pressed)) {
+              return c.text.withValues(alpha: 0.12);
+            }
+            return states.contains(WidgetState.hovered)
                 ? c.surfaceHover
-                : Colors.transparent,
-          ),
+                : Colors.transparent;
+          }),
         ),
       ),
       dialogTheme: DialogThemeData(

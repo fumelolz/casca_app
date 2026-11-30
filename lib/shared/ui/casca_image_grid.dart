@@ -6,6 +6,7 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -401,8 +402,7 @@ class _CarouselState extends State<_Carousel> {
       selected: isSelected,
       label: 'Ver imagen ${position + 1}',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: CascaPressable(
         onTap: () => _show(position),
         child: Container(
           width: _stripSize,
@@ -593,8 +593,7 @@ class _AddTile extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: onTap,
           child: Container(
             width: width,

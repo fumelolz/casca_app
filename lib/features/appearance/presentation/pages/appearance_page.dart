@@ -5,6 +5,7 @@ import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/features/appearance/presentation/widgets/theme_option_card.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,7 +76,7 @@ class AppearancePage extends ConsumerWidget {
                       onChanged: setCollapsed,
                     ),
                     Flexible(
-                      child: GestureDetector(
+                      child: CascaPressable(
                         onTap: () => setCollapsed(!collapsed),
                         child: Text(
                           'Mantener el menú contraído',

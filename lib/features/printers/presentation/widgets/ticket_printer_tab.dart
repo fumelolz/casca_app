@@ -4,6 +4,7 @@ import 'package:casca_app/core/printing/ticket_printer_settings.dart';
 import 'package:casca_app/features/printers/presentation/widgets/printer_card.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_segmented_control.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,7 +97,7 @@ class _Preference extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: GestureDetector(
+            child: CascaPressable(
               onTap: () => onChanged(!value),
               child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
             ),

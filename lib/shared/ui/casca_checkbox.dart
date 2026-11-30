@@ -1,6 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _boxSize = 18;
@@ -36,8 +37,7 @@ class CascaCheckbox extends StatelessWidget {
       enabled: enabled,
       excludeSemantics: true,
       onTap: enabled ? () => onChanged!(!checked) : null,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      child: CascaPressable(
         onTap: enabled ? () => onChanged!(!checked) : null,
         child: SizedBox(
           width: _tapSize,

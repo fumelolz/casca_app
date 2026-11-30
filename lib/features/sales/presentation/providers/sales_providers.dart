@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/sales/data/models/sale_history_model.dart';
 import 'package:casca_app/features/sales/data/sales_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -73,22 +74,34 @@ final salesQueryProvider = NotifierProvider<SalesQueryController, SalesQuery>(
   SalesQueryController.new,
 );
 
+class SalesListNotifier
+    extends RefreshableNotifier<PagedResponse<SaleListItemModel>> {
+  @override
+  void watchDependencies() {
+    ref.watch(salesQueryProvider);
+    ref.watch(salesRepositoryProvider);
+  }
+
+  @override
+  Future<PagedResponse<SaleListItemModel>> fetch() {
+    final query = ref.read(salesQueryProvider);
+    return ref
+        .read(salesRepositoryProvider)
+        .getSales(
+          page: query.page,
+          pageSize: salesPageSize,
+          search: query.search,
+          sort: query.sort ?? SaleSortField.created,
+          descending: query.descending,
+        );
+  }
+}
+
 final salesListProvider =
-    FutureProvider.autoDispose<PagedResponse<SaleListItemModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(salesQueryProvider);
-        return ref
-            .watch(salesRepositoryProvider)
-            .getSales(
-              page: query.page,
-              pageSize: salesPageSize,
-              search: query.search,
-              sort: query.sort ?? SaleSortField.created,
-              descending: query.descending,
-            );
-      },
-    );
+    AsyncNotifierProvider.autoDispose<
+      SalesListNotifier,
+      PagedResponse<SaleListItemModel>
+    >(SalesListNotifier.new, retry: (_, _) => null);
 
 final saleDetailProvider = FutureProvider.autoDispose
     .family<SaleDetailModel, String>(retry: (_, _) => null, (ref, saleId) {

@@ -10,6 +10,7 @@ import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_popover.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_tooltip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -486,11 +487,7 @@ class _SidebarTileState extends State<_SidebarTile> {
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: tile,
-      ),
+      child: CascaPressable(onTap: widget.onTap, child: tile),
     );
 
     final tooltip = widget.tooltip;
@@ -608,8 +605,7 @@ class _FlyoutLinkState extends State<_FlyoutLink> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hovered = true),
         onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: widget.onTap,
           child: Container(
             constraints: const BoxConstraints(minHeight: _subItemHeight),

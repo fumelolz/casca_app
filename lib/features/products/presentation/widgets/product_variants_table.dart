@@ -6,6 +6,7 @@ import 'package:casca_app/features/products/presentation/providers/product_varia
 import 'package:casca_app/features/products/presentation/widgets/variant_table_parts.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -271,8 +272,7 @@ class _GroupTitle extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

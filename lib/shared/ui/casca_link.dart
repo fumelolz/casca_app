@@ -1,5 +1,6 @@
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CascaLink extends StatelessWidget {
@@ -27,7 +28,7 @@ class CascaLink extends StatelessWidget {
       link: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+        child: CascaPressable(
           onTap: onTap,
           child: Text(
             label,

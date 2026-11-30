@@ -6,6 +6,7 @@ import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_table_bulk_bar.dart';
 import 'package:casca_app/shared/ui/casca_table_footer.dart';
@@ -393,11 +394,7 @@ class _HeaderCell<T> extends StatelessWidget {
       button: true,
       label: 'Ordenar por ${column.header}',
       excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: content,
-      ),
+      child: CascaPressable(onTap: onTap, child: content),
     );
   }
 }

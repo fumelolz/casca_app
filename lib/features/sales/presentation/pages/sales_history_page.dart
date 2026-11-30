@@ -13,6 +13,7 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -162,62 +163,67 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
       ),
     );
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space4,
-        children: [
-          CascaPageHeader(
-            title: 'Ventas realizadas',
-            subtitle: seesEverySale
-                ? 'Consulta las ventas de tu tienda y su detalle.'
-                : 'Ves tus ventas. Para otra, busca su número exacto.',
-          ),
-          CascaInput(
-            controller: _search,
-            hintText: 'Buscar número de venta exacto',
-            iconStart: CascaIcons.magnifyingGlass,
-            clearable: true,
-            textInputAction: TextInputAction.search,
-            onChanged: ref.read(salesQueryProvider.notifier).setSearch,
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) => CascaTable<SaleListItemModel>(
-              columns: constraints.maxWidth >= cascaTableCompactBreakpoint
-                  ? _wideColumns
-                  : _compactColumns,
-              rows: page?.items ?? const [],
-              rowKey: (sale) => sale.id,
-              loading: sales.isLoading,
-              errorMessage: error == null || sales.isLoading
-                  ? null
-                  : apiErrorMessage(
-                      error,
-                      'No fue posible cargar el historial de ventas.',
-                      forbidden: 'No tienes permiso para ver las ventas.',
-                    ),
-              onRetry: () => ref.invalidate(salesListProvider),
-              emptyTitle: query.search.isEmpty
-                  ? 'No hay ventas para mostrar.'
-                  : 'No hay una venta con ese número.',
-              sort: sort == null
-                  ? null
-                  : CascaTableSort(
-                      sort.name,
-                      query.descending
-                          ? CascaSortDirection.desc
-                          : CascaSortDirection.asc,
-                    ),
-              onSortChanged: _sort,
-              onRowTap: (sale) => context.go(AppRoutes.saleDetailFor(sale.id)),
-              page: query.page,
-              pageSize: salesPageSize,
-              totalItems: page?.totalCount,
-              onPageChanged: ref.read(salesQueryProvider.notifier).setPage,
+    return CascaRefresh(
+      onRefresh: ref.read(salesListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space4,
+          children: [
+            CascaPageHeader(
+              title: 'Ventas realizadas',
+              subtitle: seesEverySale
+                  ? 'Consulta las ventas de tu tienda y su detalle.'
+                  : 'Ves tus ventas. Para otra, busca su número exacto.',
             ),
-          ),
-        ],
+            CascaInput(
+              controller: _search,
+              hintText: 'Buscar número de venta exacto',
+              iconStart: CascaIcons.magnifyingGlass,
+              clearable: true,
+              textInputAction: TextInputAction.search,
+              onChanged: ref.read(salesQueryProvider.notifier).setSearch,
+            ),
+            LayoutBuilder(
+              builder: (context, constraints) => CascaTable<SaleListItemModel>(
+                columns: constraints.maxWidth >= cascaTableCompactBreakpoint
+                    ? _wideColumns
+                    : _compactColumns,
+                rows: page?.items ?? const [],
+                rowKey: (sale) => sale.id,
+                loading: sales.isLoading,
+                errorMessage: error == null || sales.isLoading
+                    ? null
+                    : apiErrorMessage(
+                        error,
+                        'No fue posible cargar el historial de ventas.',
+                        forbidden: 'No tienes permiso para ver las ventas.',
+                      ),
+                onRetry: () => ref.invalidate(salesListProvider),
+                emptyTitle: query.search.isEmpty
+                    ? 'No hay ventas para mostrar.'
+                    : 'No hay una venta con ese número.',
+                sort: sort == null
+                    ? null
+                    : CascaTableSort(
+                        sort.name,
+                        query.descending
+                            ? CascaSortDirection.desc
+                            : CascaSortDirection.asc,
+                      ),
+                onSortChanged: _sort,
+                onRowTap: (sale) =>
+                    context.go(AppRoutes.saleDetailFor(sale.id)),
+                page: query.page,
+                pageSize: salesPageSize,
+                totalItems: page?.totalCount,
+                onPageChanged: ref.read(salesQueryProvider.notifier).setPage,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

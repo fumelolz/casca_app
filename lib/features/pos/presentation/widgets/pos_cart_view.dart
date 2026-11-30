@@ -15,6 +15,7 @@ import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_quantity_stepper.dart';
 import 'package:casca_app/shared/ui/casca_remote_image.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
@@ -210,8 +211,7 @@ class _CartLineTile extends ConsumerWidget {
                               excludeSemantics: true,
                               child: MouseRegion(
                                 cursor: SystemMouseCursors.click,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
+                                child: CascaPressable(
                                   onTap: () => _changePrice(context, ref),
                                   child: price,
                                 ),

@@ -4,6 +4,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _previewAspectRatio = 4 / 3;
@@ -34,8 +35,7 @@ class ThemeOptionCard extends StatelessWidget {
       excludeSemantics: true,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
+        child: CascaPressable(
           onTap: onTap,
           child: Container(
             padding: const EdgeInsets.all(CascaSpacing.space2),

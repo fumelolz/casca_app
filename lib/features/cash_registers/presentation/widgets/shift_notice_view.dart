@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
@@ -24,33 +26,42 @@ class ShiftNoticeView extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final message = this.message;
 
-    return Center(
-      child: SingleChildScrollView(
-        padding: pagePadding(context),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: CascaSpacing.space3,
-          children: [
-            CascaIcon(
-              CascaIcons.cashRegister,
-              size: _iconSize,
-              color: colors.textMuted,
-            ),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: textTheme.titleLarge,
-            ),
-            if (message != null)
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                ),
+    final padding = pagePadding(context);
+
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: padding,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minWidth: double.infinity,
+            minHeight: math.max(0, constraints.maxHeight - padding.vertical),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: CascaSpacing.space3,
+            children: [
+              CascaIcon(
+                CascaIcons.cashRegister,
+                size: _iconSize,
+                color: colors.textMuted,
               ),
-            ...actions,
-          ],
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: textTheme.titleLarge,
+              ),
+              if (message != null)
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ...actions,
+            ],
+          ),
         ),
       ),
     );
