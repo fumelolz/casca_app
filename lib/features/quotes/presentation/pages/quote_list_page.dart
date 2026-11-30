@@ -14,6 +14,7 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -172,78 +173,83 @@ class QuoteListPage extends ConsumerWidget {
       ),
     );
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space5,
-        children: [
-          CascaPageHeader(
-            title: 'Cotizaciones',
-            subtitle:
-                'Da seguimiento a tus propuestas y conviértelas en venta.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Nueva cotización',
-                    onPressed: () => context.go(AppRoutes.quoteNew),
-                  )
-                : null,
-          ),
-          CascaFilterBar(
-            searchHint: 'Buscar por folio o cliente',
-            onSearchChanged: controller.setSearch,
-            filter: CascaSelect<int>(
-              value: query.status?.code ?? _allStatuses,
-              options: const [
-                CascaSelectOption(value: 0, label: 'Vigentes'),
-                CascaSelectOption(value: 2, label: 'Vencidas'),
-                CascaSelectOption(value: 1, label: 'Convertidas'),
-                CascaSelectOption(value: 3, label: 'Canceladas'),
-                CascaSelectOption(value: _allStatuses, label: 'Todas'),
-              ],
-              onChanged: (code) => controller.setStatus(
-                code == _allStatuses ? null : QuoteStatus.fromCode(code),
+    return CascaRefresh(
+      onRefresh: ref.read(quoteListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space5,
+          children: [
+            CascaPageHeader(
+              title: 'Cotizaciones',
+              subtitle:
+                  'Da seguimiento a tus propuestas y conviértelas en venta.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Nueva cotización',
+                      onPressed: () => context.go(AppRoutes.quoteNew),
+                    )
+                  : null,
+            ),
+            CascaFilterBar(
+              searchHint: 'Buscar por folio o cliente',
+              onSearchChanged: controller.setSearch,
+              filter: CascaSelect<int>(
+                value: query.status?.code ?? _allStatuses,
+                options: const [
+                  CascaSelectOption(value: 0, label: 'Vigentes'),
+                  CascaSelectOption(value: 2, label: 'Vencidas'),
+                  CascaSelectOption(value: 1, label: 'Convertidas'),
+                  CascaSelectOption(value: 3, label: 'Canceladas'),
+                  CascaSelectOption(value: _allStatuses, label: 'Todas'),
+                ],
+                onChanged: (code) => controller.setStatus(
+                  code == _allStatuses ? null : QuoteStatus.fromCode(code),
+                ),
               ),
             ),
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) => CascaTable<QuoteListItemModel>(
-              columns: constraints.maxWidth >= _wideBreakpoint
-                  ? _wideColumns
-                  : _compactColumns,
-              rows: page?.items ?? const [],
-              rowKey: (quote) => quote.id,
-              loading: quotes.isLoading,
-              errorMessage: error == null || quotes.isLoading
-                  ? null
-                  : apiErrorMessage(
-                      error,
-                      'No fue posible obtener las cotizaciones.',
-                      forbidden: 'No tienes permiso para ver las cotizaciones.',
-                    ),
-              onRetry: () => ref.invalidate(quoteListProvider),
-              emptyTitle: 'No hay cotizaciones.',
-              emptyMessage: query.search.isEmpty
-                  ? 'Cambia el filtro o crea una nueva cotización.'
-                  : 'Prueba con otro folio o nombre de cliente.',
-              sort: CascaTableSort(
-                query.effectiveSortColumn,
-                query.effectiveDescending
-                    ? CascaSortDirection.desc
-                    : CascaSortDirection.asc,
+            LayoutBuilder(
+              builder: (context, constraints) => CascaTable<QuoteListItemModel>(
+                columns: constraints.maxWidth >= _wideBreakpoint
+                    ? _wideColumns
+                    : _compactColumns,
+                rows: page?.items ?? const [],
+                rowKey: (quote) => quote.id,
+                loading: quotes.isLoading,
+                errorMessage: error == null || quotes.isLoading
+                    ? null
+                    : apiErrorMessage(
+                        error,
+                        'No fue posible obtener las cotizaciones.',
+                        forbidden:
+                            'No tienes permiso para ver las cotizaciones.',
+                      ),
+                onRetry: () => ref.invalidate(quoteListProvider),
+                emptyTitle: 'No hay cotizaciones.',
+                emptyMessage: query.search.isEmpty
+                    ? 'Cambia el filtro o crea una nueva cotización.'
+                    : 'Prueba con otro folio o nombre de cliente.',
+                sort: CascaTableSort(
+                  query.effectiveSortColumn,
+                  query.effectiveDescending
+                      ? CascaSortDirection.desc
+                      : CascaSortDirection.asc,
+                ),
+                onSortChanged: (sort) => controller.setSort(
+                  sort?.columnId,
+                  descending: sort?.direction == CascaSortDirection.desc,
+                ),
+                onRowTap: (quote) => context.go(AppRoutes.quoteFor(quote.id)),
+                page: query.page,
+                pageSize: quotePageSize,
+                totalItems: page?.totalCount,
+                onPageChanged: controller.setPage,
               ),
-              onSortChanged: (sort) => controller.setSort(
-                sort?.columnId,
-                descending: sort?.direction == CascaSortDirection.desc,
-              ),
-              onRowTap: (quote) => context.go(AppRoutes.quoteFor(quote.id)),
-              page: query.page,
-              pageSize: quotePageSize,
-              totalItems: page?.totalCount,
-              onPageChanged: controller.setPage,
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

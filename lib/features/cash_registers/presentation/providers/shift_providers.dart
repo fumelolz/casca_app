@@ -1,5 +1,6 @@
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/cash_registers/data/models/shift_model.dart';
 import 'package:casca_app/features/cash_registers/data/shift_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,14 +24,10 @@ final shiftListPageProvider =
     );
 
 final shiftListProvider =
-    FutureProvider.autoDispose<PagedResponse<ShiftListItemModel>>(
-      retry: (_, _) => null,
-      (ref) => ref
-          .watch(shiftRepositoryProvider)
-          .getShifts(
-            page: ref.watch(shiftListPageProvider),
-            pageSize: shiftPageSize,
-          ),
+    refreshableProvider<PagedResponse<ShiftListItemModel>>(
+      (read) => read(
+        shiftRepositoryProvider,
+      ).getShifts(page: read(shiftListPageProvider), pageSize: shiftPageSize),
     );
 
 class ShiftDetailPages {

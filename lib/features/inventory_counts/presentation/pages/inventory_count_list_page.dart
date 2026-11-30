@@ -11,6 +11,7 @@ import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -101,64 +102,68 @@ class InventoryCountListPage extends ConsumerWidget {
         ) ??
         false;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space5,
-        children: [
-          CascaPageHeader(
-            title: 'Conteos de inventario',
-            subtitle:
-                'Cuenta tus existencias físicas y ajusta el inventario con las '
-                'diferencias.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Iniciar conteo',
-                    onPressed: () => _start(context),
-                  )
-                : null,
-          ),
-          if (hasInProgress)
-            CountNotice(
-              canReview
-                  ? 'Hay un conteo en progreso. Ábrelo para continuar, '
-                        'completarlo o cancelarlo.'
-                  : 'Hay un conteo en progreso. Ábrelo para ayudar a contar.',
+    return CascaRefresh(
+      onRefresh: ref.read(inventoryCountListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space5,
+          children: [
+            CascaPageHeader(
+              title: 'Conteos de inventario',
+              subtitle:
+                  'Cuenta tus existencias físicas y ajusta el inventario con las '
+                  'diferencias.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Iniciar conteo',
+                      onPressed: () => _start(context),
+                    )
+                  : null,
             ),
-          LayoutBuilder(
-            builder: (context, constraints) => CascaTable<InventoryCountModel>(
-              columns: constraints.maxWidth >= _wideBreakpoint
-                  ? _wideColumns
-                  : _compactColumns,
-              rows: page?.items ?? const [],
-              rowKey: (count) => count.id,
-              loading: counts.isLoading,
-              errorMessage: error == null || counts.isLoading
-                  ? null
-                  : apiErrorMessage(
-                      error,
-                      'No fue posible obtener los conteos de inventario.',
-                      forbidden:
-                          'No tienes permiso para ver los conteos de '
-                          'inventario.',
-                    ),
-              onRetry: () => ref.invalidate(inventoryCountListProvider),
-              emptyTitle: 'Aún no hay conteos.',
-              emptyMessage:
-                  'Inicia un conteo para comparar tus existencias físicas '
-                  'contra el sistema.',
-              onRowTap: (count) =>
-                  context.go(AppRoutes.inventoryCountFor(count.id)),
-              page: ref.watch(inventoryCountPageProvider),
-              pageSize: inventoryCountPageSize,
-              totalItems: page?.totalCount,
-              onPageChanged: ref
-                  .read(inventoryCountPageProvider.notifier)
-                  .setPage,
+            if (hasInProgress)
+              CountNotice(
+                canReview
+                    ? 'Hay un conteo en progreso. Ábrelo para continuar, '
+                          'completarlo o cancelarlo.'
+                    : 'Hay un conteo en progreso. Ábrelo para ayudar a contar.',
+              ),
+            LayoutBuilder(
+              builder: (context, constraints) => CascaTable<InventoryCountModel>(
+                columns: constraints.maxWidth >= _wideBreakpoint
+                    ? _wideColumns
+                    : _compactColumns,
+                rows: page?.items ?? const [],
+                rowKey: (count) => count.id,
+                loading: counts.isLoading,
+                errorMessage: error == null || counts.isLoading
+                    ? null
+                    : apiErrorMessage(
+                        error,
+                        'No fue posible obtener los conteos de inventario.',
+                        forbidden:
+                            'No tienes permiso para ver los conteos de '
+                            'inventario.',
+                      ),
+                onRetry: () => ref.invalidate(inventoryCountListProvider),
+                emptyTitle: 'Aún no hay conteos.',
+                emptyMessage:
+                    'Inicia un conteo para comparar tus existencias físicas '
+                    'contra el sistema.',
+                onRowTap: (count) =>
+                    context.go(AppRoutes.inventoryCountFor(count.id)),
+                page: ref.watch(inventoryCountPageProvider),
+                pageSize: inventoryCountPageSize,
+                totalItems: page?.totalCount,
+                onPageChanged: ref
+                    .read(inventoryCountPageProvider.notifier)
+                    .setPage,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:casca_app/core/auth/register_request.dart';
 import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/core/network/network_providers.dart';
+import 'package:casca_app/core/utils/session_cache.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum AuthStatus {
@@ -32,11 +33,21 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
+    listenSelf((previous, next) {
+      if (_owner(previous) != _owner(next)) {
+        ref.read(sessionCacheProvider).clear();
+      }
+    });
     ref.listen(sessionExpiredProvider, (previous, next) {
       state = const AuthState.unauthenticated();
     });
     Future.microtask(restoreSession);
     return const AuthState.initializing();
+  }
+
+  (String?, String?) _owner(AuthState? auth) {
+    final session = auth?.session;
+    return (session?.account.id, session?.activeStore.id);
   }
 
   AuthRepository get _repository => ref.read(authRepositoryProvider);

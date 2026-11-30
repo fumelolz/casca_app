@@ -1,4 +1,5 @@
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/roles/data/models/role_models.dart';
 import 'package:casca_app/features/roles/data/role_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,13 +13,10 @@ class RoleEditorData {
   final RoleDetailModel? role;
 }
 
-final roleListProvider = FutureProvider.autoDispose<List<RoleListItemModel>>(
-  retry: (_, _) => null,
-  (ref) {
-    ref.watch(authControllerProvider.select((s) => s.session?.activeStore.id));
-    return ref.watch(roleRepositoryProvider).getRoles();
-  },
-);
+final roleListProvider = refreshableProvider<List<RoleListItemModel>>((read) {
+  read(authControllerProvider.select((s) => s.session?.activeStore.id));
+  return read(roleRepositoryProvider).getRoles();
+});
 
 final roleEditorProvider = FutureProvider.autoDispose
     .family<RoleEditorData, RoleEditorKey>(retry: (_, _) => null, (

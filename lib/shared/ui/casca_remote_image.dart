@@ -6,6 +6,9 @@ import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _cropAllowance = 1.5;
+const int _decodeStep = 64;
+
 @visibleForTesting
 ImageProvider Function(String url)? debugCascaImageProvider;
 
@@ -26,9 +29,23 @@ class CascaRemoteImage extends StatelessWidget {
   final double iconSize;
 
   @override
-  Widget build(BuildContext context) => _candidate(context, 0);
+  Widget build(BuildContext context) {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
 
-  Widget _candidate(BuildContext context, int index) {
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          _candidate(context, 0, _decodeWidth(constraints, pixelRatio)),
+    );
+  }
+
+  int? _decodeWidth(BoxConstraints constraints, double pixelRatio) {
+    final side = constraints.biggest.longestSide;
+    if (!side.isFinite || side <= 0) return null;
+    final pixels = side * pixelRatio * _cropAllowance;
+    return (pixels / _decodeStep).ceil() * _decodeStep;
+  }
+
+  Widget _candidate(BuildContext context, int index, int? decodeWidth) {
     if (index >= paths.length) {
       return Center(
         child: CascaIcon(
@@ -40,7 +57,11 @@ class CascaRemoteImage extends StatelessWidget {
     }
 
     return Image(
-      image: _imageProvider('${AppConfig.apiUrl}${paths[index]}'),
+      image: ResizeImage.resizeIfNeeded(
+        decodeWidth,
+        null,
+        _imageProvider('${AppConfig.apiUrl}${paths[index]}'),
+      ),
       fit: fit,
       excludeFromSemantics: true,
       frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
@@ -53,7 +74,7 @@ class CascaRemoteImage extends StatelessWidget {
         );
       },
       errorBuilder: (context, error, stackTrace) =>
-          _candidate(context, index + 1),
+          _candidate(context, index + 1, decodeWidth),
     );
   }
 }

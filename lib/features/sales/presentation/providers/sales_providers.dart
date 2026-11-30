@@ -74,34 +74,19 @@ final salesQueryProvider = NotifierProvider<SalesQueryController, SalesQuery>(
   SalesQueryController.new,
 );
 
-class SalesListNotifier
-    extends RefreshableNotifier<PagedResponse<SaleListItemModel>> {
-  @override
-  void watchDependencies() {
-    ref.watch(salesQueryProvider);
-    ref.watch(salesRepositoryProvider);
-  }
-
-  @override
-  Future<PagedResponse<SaleListItemModel>> fetch() {
-    final query = ref.read(salesQueryProvider);
-    return ref
-        .read(salesRepositoryProvider)
-        .getSales(
-          page: query.page,
-          pageSize: salesPageSize,
-          search: query.search,
-          sort: query.sort ?? SaleSortField.created,
-          descending: query.descending,
-        );
-  }
-}
-
-final salesListProvider =
-    AsyncNotifierProvider.autoDispose<
-      SalesListNotifier,
-      PagedResponse<SaleListItemModel>
-    >(SalesListNotifier.new, retry: (_, _) => null);
+final salesListProvider = refreshableProvider<PagedResponse<SaleListItemModel>>(
+  (read) {
+    final query = read(salesQueryProvider);
+    return read(salesRepositoryProvider).getSales(
+      page: query.page,
+      pageSize: salesPageSize,
+      search: query.search,
+      sort: query.sort ?? SaleSortField.created,
+      descending: query.descending,
+    );
+  },
+  keptBetweenVisits: true,
+);
 
 final saleDetailProvider = FutureProvider.autoDispose
     .family<SaleDetailModel, String>(retry: (_, _) => null, (ref, saleId) {

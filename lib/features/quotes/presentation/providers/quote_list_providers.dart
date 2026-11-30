@@ -5,6 +5,7 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/network/paged_response.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/quotes/data/models/quote_model.dart';
 import 'package:casca_app/features/quotes/data/quote_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,22 +90,17 @@ final quoteQueryProvider = NotifierProvider<QuoteQueryController, QuoteQuery>(
 );
 
 final quoteListProvider =
-    FutureProvider.autoDispose<PagedResponse<QuoteListItemModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(quoteQueryProvider);
-        return ref
-            .watch(quoteRepositoryProvider)
-            .getQuotes(
-              search: query.search,
-              page: query.page,
-              pageSize: quotePageSize,
-              status: query.status,
-              sortColumn: query.effectiveSortColumn,
-              descending: query.effectiveDescending,
-            );
-      },
-    );
+    refreshableProvider<PagedResponse<QuoteListItemModel>>((read) {
+      final query = read(quoteQueryProvider);
+      return read(quoteRepositoryProvider).getQuotes(
+        search: query.search,
+        page: query.page,
+        pageSize: quotePageSize,
+        status: query.status,
+        sortColumn: query.effectiveSortColumn,
+        descending: query.effectiveDescending,
+      );
+    });
 
 final quoteDetailProvider = FutureProvider.autoDispose
     .family<QuoteDetailModel, String>(retry: (_, _) => null, (ref, quoteId) {

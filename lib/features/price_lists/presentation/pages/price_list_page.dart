@@ -10,6 +10,7 @@ import 'package:casca_app/features/price_lists/presentation/widgets/price_list_m
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,43 +72,47 @@ class PriceListPage extends ConsumerWidget {
     final session = ref.watch(authControllerProvider.select((s) => s.session));
     final canCreate = session?.hasPermission('pricelist.create') ?? false;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CascaPageHeader(
-            title: 'Listas de precios',
-            subtitle: 'Configura los precios que ofreces a tus clientes.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Agregar lista',
-                    onPressed: () => _create(context),
-                  )
-                : null,
-          ),
-          const SizedBox(height: CascaSpacing.space5),
-          CascaTable<PriceListModel>(
-            columns: _columns,
-            rows: value == null ? const [] : [_publicList, ...value],
-            rowKey: (list) => list.id,
-            loading: lists.isLoading,
-            errorMessage: error == null || value != null
-                ? null
-                : apiErrorMessage(
-                    error,
-                    'No fue posible obtener las listas de precios.',
-                    forbidden:
-                        'No tienes permiso para ver las listas de precios.',
-                  ),
-            onRetry: () => ref.invalidate(priceListsProvider),
-            onRowTap: (list) {
-              if (list.id.isNotEmpty) {
-                context.go(AppRoutes.priceListFor(list.id));
-              }
-            },
-          ),
-        ],
+    return CascaRefresh(
+      onRefresh: ref.read(priceListsProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CascaPageHeader(
+              title: 'Listas de precios',
+              subtitle: 'Configura los precios que ofreces a tus clientes.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Agregar lista',
+                      onPressed: () => _create(context),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: CascaSpacing.space5),
+            CascaTable<PriceListModel>(
+              columns: _columns,
+              rows: value == null ? const [] : [_publicList, ...value],
+              rowKey: (list) => list.id,
+              loading: lists.isLoading,
+              errorMessage: error == null || value != null
+                  ? null
+                  : apiErrorMessage(
+                      error,
+                      'No fue posible obtener las listas de precios.',
+                      forbidden:
+                          'No tienes permiso para ver las listas de precios.',
+                    ),
+              onRetry: () => ref.invalidate(priceListsProvider),
+              onRowTap: (list) {
+                if (list.id.isNotEmpty) {
+                  context.go(AppRoutes.priceListFor(list.id));
+                }
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

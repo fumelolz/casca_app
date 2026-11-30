@@ -5,6 +5,7 @@ import 'package:casca_app/core/network/paged_response.dart';
 import 'package:casca_app/core/customers/customer_repository.dart';
 import 'package:casca_app/core/customers/customer_model.dart';
 import 'package:casca_app/core/customers/customer_rules.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const int customersPageSize = 10;
@@ -62,21 +63,17 @@ final customerQueryProvider =
       CustomerQueryController.new,
     );
 
-final customerListProvider =
-    FutureProvider.autoDispose<PagedResponse<CustomerModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(customerQueryProvider);
-        return ref
-            .watch(customerRepositoryProvider)
-            .getCustomers(
-              search: query.search,
-              status: query.status.value,
-              page: query.page,
-              pageSize: customersPageSize,
-            );
-      },
-    );
+final customerListProvider = refreshableProvider<PagedResponse<CustomerModel>>((
+  read,
+) {
+  final query = read(customerQueryProvider);
+  return read(customerRepositoryProvider).getCustomers(
+    search: query.search,
+    status: query.status.value,
+    page: query.page,
+    pageSize: customersPageSize,
+  );
+});
 
 class ConfirmationResult {
   const ConfirmationResult({required this.emailSent, this.correctedEmail});

@@ -10,6 +10,7 @@ import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
@@ -97,79 +98,83 @@ class CashRegisterListPage extends ConsumerWidget {
     final filtered =
         query.search.isNotEmpty || query.status != CashRegisterStatusFilter.all;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CascaPageHeader(
-            title: 'Cajas registradoras',
-            subtitle: 'Administra las cajas de tu sucursal.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Agregar caja',
-                    onPressed: () => _openForm(context),
-                  )
-                : null,
-          ),
-          const SizedBox(height: CascaSpacing.space5),
-          CascaFilterBar(
-            searchHint: 'Buscar caja...',
-            onSearchChanged: queryController.setSearch,
-            filter: CascaSelect<CashRegisterStatusFilter>(
-              options: [
-                for (final filter in CashRegisterStatusFilter.values)
-                  CascaSelectOption(value: filter, label: filter.label),
+    return CascaRefresh(
+      onRefresh: ref.read(cashRegisterListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CascaPageHeader(
+              title: 'Cajas registradoras',
+              subtitle: 'Administra las cajas de tu sucursal.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Agregar caja',
+                      onPressed: () => _openForm(context),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: CascaSpacing.space5),
+            CascaFilterBar(
+              searchHint: 'Buscar caja...',
+              onSearchChanged: queryController.setSearch,
+              filter: CascaSelect<CashRegisterStatusFilter>(
+                options: [
+                  for (final filter in CashRegisterStatusFilter.values)
+                    CascaSelectOption(value: filter, label: filter.label),
+                ],
+                value: query.status,
+                onChanged: queryController.setStatus,
+              ),
+            ),
+            const SizedBox(height: CascaSpacing.space4),
+            CascaTable<CashRegisterModel>(
+              columns: _columns,
+              rows: page?.items ?? const [],
+              rowKey: (register) => register.id,
+              loading: registers.isLoading,
+              errorMessage: failed
+                  ? 'No fue posible obtener las cajas registradoras.'
+                  : null,
+              onRetry: () => ref.invalidate(cashRegisterListProvider),
+              emptyTitle: filtered
+                  ? 'No se encontraron cajas.'
+                  : 'Aún no hay cajas registradoras.',
+              rowActions: [
+                if (canUpdate)
+                  CascaTableRowAction(
+                    label: 'Editar',
+                    icon: CascaIcons.pencilSimple,
+                    onSelected: (register) =>
+                        _openForm(context, cashRegister: register),
+                  ),
+                if (canDelete)
+                  CascaTableRowAction(
+                    label: 'Eliminar',
+                    icon: CascaIcons.trash,
+                    danger: true,
+                    onSelected: (register) =>
+                        _confirmDelete(context, ref, register),
+                  ),
               ],
-              value: query.status,
-              onChanged: queryController.setStatus,
+              sort: CascaTableSort(
+                'name',
+                query.descending
+                    ? CascaSortDirection.desc
+                    : CascaSortDirection.asc,
+              ),
+              onSortChanged: (sort) => queryController.setDescending(
+                sort?.direction == CascaSortDirection.desc,
+              ),
+              page: query.page,
+              pageSize: query.pageSize,
+              totalItems: page?.totalCount,
+              onPageChanged: queryController.setPage,
             ),
-          ),
-          const SizedBox(height: CascaSpacing.space4),
-          CascaTable<CashRegisterModel>(
-            columns: _columns,
-            rows: page?.items ?? const [],
-            rowKey: (register) => register.id,
-            loading: registers.isLoading,
-            errorMessage: failed
-                ? 'No fue posible obtener las cajas registradoras.'
-                : null,
-            onRetry: () => ref.invalidate(cashRegisterListProvider),
-            emptyTitle: filtered
-                ? 'No se encontraron cajas.'
-                : 'Aún no hay cajas registradoras.',
-            rowActions: [
-              if (canUpdate)
-                CascaTableRowAction(
-                  label: 'Editar',
-                  icon: CascaIcons.pencilSimple,
-                  onSelected: (register) =>
-                      _openForm(context, cashRegister: register),
-                ),
-              if (canDelete)
-                CascaTableRowAction(
-                  label: 'Eliminar',
-                  icon: CascaIcons.trash,
-                  danger: true,
-                  onSelected: (register) =>
-                      _confirmDelete(context, ref, register),
-                ),
-            ],
-            sort: CascaTableSort(
-              'name',
-              query.descending
-                  ? CascaSortDirection.desc
-                  : CascaSortDirection.asc,
-            ),
-            onSortChanged: (sort) => queryController.setDescending(
-              sort?.direction == CascaSortDirection.desc,
-            ),
-            page: query.page,
-            pageSize: query.pageSize,
-            totalItems: page?.totalCount,
-            onPageChanged: queryController.setPage,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
@@ -81,70 +82,75 @@ class StoreListPage extends ConsumerWidget {
     final filtered =
         query.search.isNotEmpty || query.status != StoreStatusFilter.all;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CascaPageHeader(
-            title: 'Sucursales',
-            subtitle: 'Administra las ubicaciones de tu negocio.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Agregar sucursal',
-                    onPressed: () => _openForm(context),
-                  )
-                : null,
-          ),
-          const SizedBox(height: CascaSpacing.space5),
-          CascaFilterBar(
-            searchHint: 'Buscar por nombre...',
-            onSearchChanged: queryController.setSearch,
-            filter: CascaSelect<StoreStatusFilter>(
-              options: [
-                for (final filter in StoreStatusFilter.values)
-                  CascaSelectOption(value: filter, label: filter.label),
+    return CascaRefresh(
+      onRefresh: ref.read(storeListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CascaPageHeader(
+              title: 'Sucursales',
+              subtitle: 'Administra las ubicaciones de tu negocio.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Agregar sucursal',
+                      onPressed: () => _openForm(context),
+                    )
+                  : null,
+            ),
+            const SizedBox(height: CascaSpacing.space5),
+            CascaFilterBar(
+              searchHint: 'Buscar por nombre...',
+              onSearchChanged: queryController.setSearch,
+              filter: CascaSelect<StoreStatusFilter>(
+                options: [
+                  for (final filter in StoreStatusFilter.values)
+                    CascaSelectOption(value: filter, label: filter.label),
+                ],
+                value: query.status,
+                onChanged: queryController.setStatus,
+              ),
+            ),
+            const SizedBox(height: CascaSpacing.space4),
+            CascaTable<StoreListItemModel>(
+              columns: _columns,
+              rows: page?.items ?? const [],
+              rowKey: (store) => store.id,
+              loading: stores.isLoading,
+              errorMessage: failed
+                  ? 'No fue posible obtener las sucursales.'
+                  : null,
+              onRetry: () => ref.invalidate(storeListProvider),
+              emptyTitle: filtered
+                  ? 'No se encontraron sucursales.'
+                  : 'No hay sucursales.',
+              rowActions: [
+                if (canUpdate)
+                  CascaTableRowAction(
+                    label: 'Editar',
+                    icon: CascaIcons.pencilSimple,
+                    onSelected: (store) =>
+                        _openForm(context, storeId: store.id),
+                  ),
               ],
-              value: query.status,
-              onChanged: queryController.setStatus,
+              sort: CascaTableSort(
+                'name',
+                query.descending
+                    ? CascaSortDirection.desc
+                    : CascaSortDirection.asc,
+              ),
+              onSortChanged: (sort) => queryController.setDescending(
+                sort?.direction == CascaSortDirection.desc,
+              ),
+              page: query.page,
+              pageSize: query.pageSize,
+              totalItems: page?.totalCount,
+              onPageChanged: queryController.setPage,
             ),
-          ),
-          const SizedBox(height: CascaSpacing.space4),
-          CascaTable<StoreListItemModel>(
-            columns: _columns,
-            rows: page?.items ?? const [],
-            rowKey: (store) => store.id,
-            loading: stores.isLoading,
-            errorMessage: failed
-                ? 'No fue posible obtener las sucursales.'
-                : null,
-            onRetry: () => ref.invalidate(storeListProvider),
-            emptyTitle: filtered
-                ? 'No se encontraron sucursales.'
-                : 'No hay sucursales.',
-            rowActions: [
-              if (canUpdate)
-                CascaTableRowAction(
-                  label: 'Editar',
-                  icon: CascaIcons.pencilSimple,
-                  onSelected: (store) => _openForm(context, storeId: store.id),
-                ),
-            ],
-            sort: CascaTableSort(
-              'name',
-              query.descending
-                  ? CascaSortDirection.desc
-                  : CascaSortDirection.asc,
-            ),
-            onSortChanged: (sort) => queryController.setDescending(
-              sort?.direction == CascaSortDirection.desc,
-            ),
-            page: query.page,
-            pageSize: query.pageSize,
-            totalItems: page?.totalCount,
-            onPageChanged: queryController.setPage,
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

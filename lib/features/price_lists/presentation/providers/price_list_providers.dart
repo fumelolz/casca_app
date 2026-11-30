@@ -2,15 +2,15 @@ import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/price_lists/data/models/price_list_model.dart';
 import 'package:casca_app/features/price_lists/data/price_list_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const int priceItemsPageSize = 25;
 
-final priceListsProvider = FutureProvider.autoDispose<List<PriceListModel>>(
-  retry: (_, _) => null,
-  (ref) => ref.watch(priceListRepositoryProvider).getAll(),
+final priceListsProvider = refreshableProvider<List<PriceListModel>>(
+  (read) => read(priceListRepositoryProvider).getAll(),
 );
 
 final priceListProvider = FutureProvider.autoDispose

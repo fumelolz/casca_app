@@ -7,6 +7,7 @@ import 'package:casca_app/features/roles/data/models/role_models.dart';
 import 'package:casca_app/features/roles/presentation/providers/role_providers.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -72,39 +73,43 @@ class RoleListPage extends ConsumerWidget {
       ),
     );
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space4,
-        children: [
-          CascaPageHeader(
-            title: 'Roles',
-            subtitle: 'Define qué puede hacer cada empleado.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Crear rol',
-                    onPressed: () => context.go(AppRoutes.roleNew),
-                  )
-                : null,
-          ),
-          CascaTable<RoleListItemModel>(
-            columns: _columns,
-            rows: rows ?? const [],
-            rowKey: (role) => role.id,
-            loading: roles.isLoading,
-            errorMessage: error != null && rows == null
-                ? apiErrorMessage(
-                    error,
-                    'No fue posible obtener los roles.',
-                    forbidden: 'No tienes permiso para ver los roles.',
-                  )
-                : null,
-            onRetry: () => ref.invalidate(roleListProvider),
-            emptyTitle: 'No hay roles.',
-            onRowTap: (role) => context.go(AppRoutes.roleFor(role.id)),
-          ),
-        ],
+    return CascaRefresh(
+      onRefresh: ref.read(roleListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space4,
+          children: [
+            CascaPageHeader(
+              title: 'Roles',
+              subtitle: 'Define qué puede hacer cada empleado.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Crear rol',
+                      onPressed: () => context.go(AppRoutes.roleNew),
+                    )
+                  : null,
+            ),
+            CascaTable<RoleListItemModel>(
+              columns: _columns,
+              rows: rows ?? const [],
+              rowKey: (role) => role.id,
+              loading: roles.isLoading,
+              errorMessage: error != null && rows == null
+                  ? apiErrorMessage(
+                      error,
+                      'No fue posible obtener los roles.',
+                      forbidden: 'No tienes permiso para ver los roles.',
+                    )
+                  : null,
+              onRetry: () => ref.invalidate(roleListProvider),
+              emptyTitle: 'No hay roles.',
+              onRowTap: (role) => context.go(AppRoutes.roleFor(role.id)),
+            ),
+          ],
+        ),
       ),
     );
   }

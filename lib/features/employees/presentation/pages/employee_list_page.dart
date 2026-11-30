@@ -12,6 +12,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,61 +66,65 @@ class EmployeeListPage extends ConsumerWidget {
     final filtered =
         query.search.isNotEmpty || query.status != EmployeeStatusFilter.all;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space4,
-        children: [
-          CascaPageHeader(
-            title: 'Empleados',
-            subtitle: 'Quién trabaja en esta sucursal y qué puede hacer.',
-            action: canCreate
-                ? CascaButton(
-                    label: 'Agregar empleado',
-                    onPressed: () => showCascaModal<void>(
-                      context: context,
-                      builder: (_) => const EmployeeFormModal(),
-                    ),
-                  )
-                : null,
-          ),
-          CascaFilterBar(
-            searchHint: 'Buscar por nombre o correo...',
-            onSearchChanged: queryController.setSearch,
-            filter: CascaSelect<EmployeeStatusFilter>(
-              options: [
-                for (final status in EmployeeStatusFilter.values)
-                  CascaSelectOption(value: status, label: status.label),
-              ],
-              value: query.status,
-              onChanged: queryController.setStatus,
+    return CascaRefresh(
+      onRefresh: ref.read(employeeListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space4,
+          children: [
+            CascaPageHeader(
+              title: 'Empleados',
+              subtitle: 'Quién trabaja en esta sucursal y qué puede hacer.',
+              action: canCreate
+                  ? CascaButton(
+                      label: 'Agregar empleado',
+                      onPressed: () => showCascaModal<void>(
+                        context: context,
+                        builder: (_) => const EmployeeFormModal(),
+                      ),
+                    )
+                  : null,
             ),
-          ),
-          CascaTable<EmployeeModel>(
-            columns: _columns,
-            rows: page?.items ?? const [],
-            rowKey: (employee) => employee.id,
-            loading: employees.isLoading,
-            errorMessage: error != null && page == null
-                ? apiErrorMessage(
-                    error,
-                    'No fue posible obtener los empleados.',
-                    forbidden: 'No tienes permiso para ver los empleados.',
-                  )
-                : null,
-            onRetry: () => ref.invalidate(employeeListProvider),
-            emptyTitle: filtered
-                ? 'No se encontraron empleados.'
-                : 'No hay empleados.',
-            onRowTap: (employee) =>
-                context.go(AppRoutes.employeeFor(employee.id)),
-            page: query.page,
-            pageSize: employeesPageSize,
-            totalItems: page?.totalCount,
-            onPageChanged: queryController.setPage,
-          ),
-        ],
+            CascaFilterBar(
+              searchHint: 'Buscar por nombre o correo...',
+              onSearchChanged: queryController.setSearch,
+              filter: CascaSelect<EmployeeStatusFilter>(
+                options: [
+                  for (final status in EmployeeStatusFilter.values)
+                    CascaSelectOption(value: status, label: status.label),
+                ],
+                value: query.status,
+                onChanged: queryController.setStatus,
+              ),
+            ),
+            CascaTable<EmployeeModel>(
+              columns: _columns,
+              rows: page?.items ?? const [],
+              rowKey: (employee) => employee.id,
+              loading: employees.isLoading,
+              errorMessage: error != null && page == null
+                  ? apiErrorMessage(
+                      error,
+                      'No fue posible obtener los empleados.',
+                      forbidden: 'No tienes permiso para ver los empleados.',
+                    )
+                  : null,
+              onRetry: () => ref.invalidate(employeeListProvider),
+              emptyTitle: filtered
+                  ? 'No se encontraron empleados.'
+                  : 'No hay empleados.',
+              onRowTap: (employee) =>
+                  context.go(AppRoutes.employeeFor(employee.id)),
+              page: query.page,
+              pageSize: employeesPageSize,
+              totalItems: page?.totalCount,
+              onPageChanged: queryController.setPage,
+            ),
+          ],
+        ),
       ),
     );
   }

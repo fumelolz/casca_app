@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/employees/data/employee_repository.dart';
 import 'package:casca_app/features/employees/data/models/employee_models.dart';
 import 'package:casca_app/features/employees/domain/employee_rules.dart';
@@ -62,21 +63,17 @@ final employeeQueryProvider =
       EmployeeQueryController.new,
     );
 
-final employeeListProvider =
-    FutureProvider.autoDispose<PagedResponse<EmployeeModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(employeeQueryProvider);
-        return ref
-            .watch(employeeRepositoryProvider)
-            .getEmployees(
-              search: query.search,
-              isActive: query.status.isActive,
-              page: query.page,
-              pageSize: employeesPageSize,
-            );
-      },
-    );
+final employeeListProvider = refreshableProvider<PagedResponse<EmployeeModel>>((
+  read,
+) {
+  final query = read(employeeQueryProvider);
+  return read(employeeRepositoryProvider).getEmployees(
+    search: query.search,
+    isActive: query.status.isActive,
+    page: query.page,
+    pageSize: employeesPageSize,
+  );
+});
 
 final employeeDetailProvider = FutureProvider.autoDispose
     .family<EmployeeModel, String>(retry: (_, _) => null, (ref, id) {

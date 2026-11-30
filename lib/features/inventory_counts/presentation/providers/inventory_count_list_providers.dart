@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/inventory_counts/data/inventory_count_repository.dart';
 import 'package:casca_app/features/inventory_counts/data/models/countable_product_model.dart';
 import 'package:casca_app/features/inventory_counts/data/models/inventory_count_model.dart';
@@ -25,14 +26,11 @@ final inventoryCountPageProvider =
     );
 
 final inventoryCountListProvider =
-    FutureProvider.autoDispose<PagedResponse<InventoryCountModel>>(
-      retry: (_, _) => null,
-      (ref) => ref
-          .watch(inventoryCountRepositoryProvider)
-          .getCounts(
-            page: ref.watch(inventoryCountPageProvider),
-            pageSize: inventoryCountPageSize,
-          ),
+    refreshableProvider<PagedResponse<InventoryCountModel>>(
+      (read) => read(inventoryCountRepositoryProvider).getCounts(
+        page: read(inventoryCountPageProvider),
+        pageSize: inventoryCountPageSize,
+      ),
     );
 
 final countCategoriesProvider =

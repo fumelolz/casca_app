@@ -2,6 +2,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
+import 'package:casca_app/core/layout/kept_scroll.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/features/home/domain/dashboard_rules.dart';
 import 'package:casca_app/features/home/presentation/providers/dashboard_provider.dart';
@@ -40,41 +41,45 @@ class _HomePageState extends ConsumerState<HomePage> {
     final canView = session?.hasPermission('dashboard.view') ?? false;
     final name = firstName(session?.account.name ?? '');
 
-    final page = SingleChildScrollView(
-      key: const Key('home-page'),
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: pagePadding(context),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CascaSpacing.space4,
-            children: [
-              CascaPageHeader(
-                title: name.isEmpty ? 'Hola' : 'Hola, $name',
-                subtitle:
-                    '${session?.activeStore.name ?? ''} · '
-                    '${longDate(DateTime.now())}',
-                action: canView
-                    ? CascaButton(
-                        label: 'Actualizar',
-                        variant: CascaButtonVariant.secondary,
-                        size: CascaButtonSize.sm,
-                        onPressed: () => _refreshKey.currentState?.show(),
-                      )
-                    : null,
-              ),
-              if (canView)
-                const _DashboardContent()
-              else
-                Text(
-                  'Usa el menú para empezar a trabajar.',
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: context.casca.textMuted),
+    final page = KeptScroll(
+      id: 'home',
+      builder: (scroll) => SingleChildScrollView(
+        controller: scroll,
+        key: const Key('home-page'),
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CascaSpacing.space4,
+              children: [
+                CascaPageHeader(
+                  title: name.isEmpty ? 'Hola' : 'Hola, $name',
+                  subtitle:
+                      '${session?.activeStore.name ?? ''} · '
+                      '${longDate(DateTime.now())}',
+                  action: canView
+                      ? CascaButton(
+                          label: 'Actualizar',
+                          variant: CascaButtonVariant.secondary,
+                          size: CascaButtonSize.sm,
+                          onPressed: () => _refreshKey.currentState?.show(),
+                        )
+                      : null,
                 ),
-            ],
+                if (canView)
+                  const _DashboardContent()
+                else
+                  Text(
+                    'Usa el menú para empezar a trabajar.',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: context.casca.textMuted),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

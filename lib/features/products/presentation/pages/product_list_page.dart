@@ -1,6 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/layout/kept_scroll.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
@@ -80,6 +81,15 @@ class ProductListPage extends ConsumerStatefulWidget {
 
 class _ProductListPageState extends ConsumerState<ProductListPage> {
   Set<String> _selected = {};
+  late final _search = TextEditingController(
+    text: ref.read(productListQueryProvider).search,
+  );
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   void _select(Set<String> selected) {
     if (mounted) setState(() => _selected = selected);
@@ -98,98 +108,103 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
 
     return CascaRefresh(
       onRefresh: ref.read(productListProvider.notifier).refresh,
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: pagePadding(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            CascaPageHeader(
-              title: 'Productos',
-              subtitle: 'Consulta los productos y su inventario.',
-              action: canCreate
-                  ? CascaButton(
-                      label: 'Agregar producto',
-                      onPressed: () => context.go(AppRoutes.productNew),
-                    )
-                  : null,
-            ),
-            const SizedBox(height: CascaSpacing.space5),
-            CascaFilterBar(
-              searchHint: 'Buscar por nombre, SKU o código...',
-              onSearchChanged: queryController.setSearch,
-            ),
-            const SizedBox(height: CascaSpacing.space4),
-            CascaTable<ProductListItemModel>(
-              columns: _columns,
-              rowActions: [
-                CascaTableRowAction(
-                  label: 'Imprimir etiquetas',
-                  icon: CascaIcons.print,
-                  onSelected: (product) =>
-                      showProductLabelModal(context, [product.id]),
-                ),
-                if (canUpdate)
+      child: KeptScroll(
+        id: 'products',
+        builder: (scroll) => SingleChildScrollView(
+          controller: scroll,
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: pagePadding(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CascaPageHeader(
+                title: 'Productos',
+                subtitle: 'Consulta los productos y su inventario.',
+                action: canCreate
+                    ? CascaButton(
+                        label: 'Agregar producto',
+                        onPressed: () => context.go(AppRoutes.productNew),
+                      )
+                    : null,
+              ),
+              const SizedBox(height: CascaSpacing.space5),
+              CascaFilterBar(
+                searchController: _search,
+                searchHint: 'Buscar por nombre, SKU o código...',
+                onSearchChanged: queryController.setSearch,
+              ),
+              const SizedBox(height: CascaSpacing.space4),
+              CascaTable<ProductListItemModel>(
+                columns: _columns,
+                rowActions: [
                   CascaTableRowAction(
-                    label: 'Editar',
-                    icon: CascaIcons.pencilSimple,
+                    label: 'Imprimir etiquetas',
+                    icon: CascaIcons.print,
                     onSelected: (product) =>
-                        context.go(AppRoutes.productEditFor(product.id)),
+                        showProductLabelModal(context, [product.id]),
                   ),
-              ],
-              selectedKeys: _selected,
-              onSelectionChanged: _select,
-              bulkActions: [
-                CascaTableBulkAction(
-                  label: 'Imprimir',
-                  icon: CascaIcons.print,
-                  onPressed: () => showProductLabelModal(
-                    context,
-                    _selected.toList(),
-                    onPrinted: () => _select({}),
+                  if (canUpdate)
+                    CascaTableRowAction(
+                      label: 'Editar',
+                      icon: CascaIcons.pencilSimple,
+                      onSelected: (product) =>
+                          context.go(AppRoutes.productEditFor(product.id)),
+                    ),
+                ],
+                selectedKeys: _selected,
+                onSelectionChanged: _select,
+                bulkActions: [
+                  CascaTableBulkAction(
+                    label: 'Imprimir',
+                    icon: CascaIcons.print,
+                    onPressed: () => showProductLabelModal(
+                      context,
+                      _selected.toList(),
+                      onPrinted: () => _select({}),
+                    ),
                   ),
-                ),
-                CascaTableBulkAction(
-                  label: 'Quitar',
-                  icon: CascaIcons.xmark,
-                  onPressed: () => _select({}),
-                ),
-              ],
-              rows: page?.items ?? const [],
-              rowKey: (product) => product.id,
-              onRowTap: (product) =>
-                  context.go(AppRoutes.productDetailFor(product.id)),
-              loading: products.isLoading,
-              errorMessage: failed
-                  ? 'No fue posible obtener los productos.'
-                  : null,
-              onRetry: () => ref.invalidate(productListProvider),
-              emptyTitle: query.search.isEmpty
-                  ? 'No existen productos.'
-                  : 'No se encontraron productos.',
-              emptyMessage: query.search.isEmpty
-                  ? null
-                  : 'Prueba con otra búsqueda.',
-              sort: query.sort == ProductSortField.created
-                  ? null
-                  : CascaTableSort(
-                      query.sort.name,
-                      query.descending
-                          ? CascaSortDirection.desc
-                          : CascaSortDirection.asc,
-                    ),
-              onSortChanged: (sort) => sort == null
-                  ? queryController.resetSort()
-                  : queryController.setSort(
-                      ProductSortField.values.byName(sort.columnId),
-                      descending: sort.direction == CascaSortDirection.desc,
-                    ),
-              page: query.page,
-              pageSize: query.pageSize,
-              totalItems: page?.totalCount,
-              onPageChanged: queryController.setPage,
-            ),
-          ],
+                  CascaTableBulkAction(
+                    label: 'Quitar',
+                    icon: CascaIcons.xmark,
+                    onPressed: () => _select({}),
+                  ),
+                ],
+                rows: page?.items ?? const [],
+                rowKey: (product) => product.id,
+                onRowTap: (product) =>
+                    context.go(AppRoutes.productDetailFor(product.id)),
+                loading: products.isLoading,
+                errorMessage: failed
+                    ? 'No fue posible obtener los productos.'
+                    : null,
+                onRetry: () => ref.invalidate(productListProvider),
+                emptyTitle: query.search.isEmpty
+                    ? 'No existen productos.'
+                    : 'No se encontraron productos.',
+                emptyMessage: query.search.isEmpty
+                    ? null
+                    : 'Prueba con otra búsqueda.',
+                sort: query.sort == ProductSortField.created
+                    ? null
+                    : CascaTableSort(
+                        query.sort.name,
+                        query.descending
+                            ? CascaSortDirection.desc
+                            : CascaSortDirection.asc,
+                      ),
+                onSortChanged: (sort) => sort == null
+                    ? queryController.resetSort()
+                    : queryController.setSort(
+                        ProductSortField.values.byName(sort.columnId),
+                        descending: sort.direction == CascaSortDirection.desc,
+                      ),
+                page: query.page,
+                pageSize: query.pageSize,
+                totalItems: page?.totalCount,
+                onPageChanged: queryController.setPage,
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/cash_registers/data/cash_register_repository.dart';
 import 'package:casca_app/features/cash_registers/data/models/cash_register_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,18 +91,13 @@ final cashRegisterListQueryProvider =
     >(CashRegisterListQueryController.new);
 
 final cashRegisterListProvider =
-    FutureProvider.autoDispose<PagedResponse<CashRegisterModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(cashRegisterListQueryProvider);
-        return ref
-            .watch(cashRegisterRepositoryProvider)
-            .getCashRegisters(
-              search: query.search,
-              isOpen: query.status.isOpen,
-              page: query.page,
-              pageSize: query.pageSize,
-              descending: query.descending,
-            );
-      },
-    );
+    refreshableProvider<PagedResponse<CashRegisterModel>>((read) {
+      final query = read(cashRegisterListQueryProvider);
+      return read(cashRegisterRepositoryProvider).getCashRegisters(
+        search: query.search,
+        isOpen: query.status.isOpen,
+        page: query.page,
+        pageSize: query.pageSize,
+        descending: query.descending,
+      );
+    });

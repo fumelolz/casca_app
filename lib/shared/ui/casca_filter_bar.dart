@@ -12,15 +12,18 @@ class CascaFilterBar extends StatelessWidget {
     required this.searchHint,
     required this.onSearchChanged,
     this.filter,
+    this.searchController,
   });
 
   final String searchHint;
   final ValueChanged<String> onSearchChanged;
   final Widget? filter;
+  final TextEditingController? searchController;
 
   @override
   Widget build(BuildContext context) {
     final search = CascaInput(
+      controller: searchController,
       hintText: searchHint,
       iconStart: CascaIcons.magnifyingGlass,
       clearable: true,

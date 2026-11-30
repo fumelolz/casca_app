@@ -9,6 +9,7 @@ import 'package:casca_app/features/cash_registers/presentation/widgets/shift_amo
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -146,42 +147,46 @@ class ShiftHistoryPage extends ConsumerWidget {
     final page = shifts.value;
     final error = shifts.error;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space5,
-        children: [
-          const CascaPageHeader(
-            title: 'Historial de turnos',
-            subtitle: 'Consulta las aperturas y cortes de tus cajas.',
-          ),
-          LayoutBuilder(
-            builder: (context, constraints) => CascaTable<ShiftListItemModel>(
-              columns: constraints.maxWidth >= _wideBreakpoint
-                  ? _wideColumns
-                  : _compactColumns,
-              rows: page?.items ?? const [],
-              rowKey: (shift) => shift.id,
-              loading: shifts.isLoading,
-              errorMessage: error == null || shifts.isLoading
-                  ? null
-                  : apiErrorMessage(
-                      error,
-                      'No fue posible obtener el historial de turnos.',
-                      forbidden: 'No tienes permiso para ver los turnos.',
-                    ),
-              onRetry: () => ref.invalidate(shiftListProvider),
-              emptyTitle: 'Aún no hay turnos.',
-              onRowTap: (shift) =>
-                  context.go(AppRoutes.shiftDetailFor(shift.id)),
-              page: ref.watch(shiftListPageProvider),
-              pageSize: shiftPageSize,
-              totalItems: page?.totalCount,
-              onPageChanged: ref.read(shiftListPageProvider.notifier).setPage,
+    return CascaRefresh(
+      onRefresh: ref.read(shiftListProvider.notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space5,
+          children: [
+            const CascaPageHeader(
+              title: 'Historial de turnos',
+              subtitle: 'Consulta las aperturas y cortes de tus cajas.',
             ),
-          ),
-        ],
+            LayoutBuilder(
+              builder: (context, constraints) => CascaTable<ShiftListItemModel>(
+                columns: constraints.maxWidth >= _wideBreakpoint
+                    ? _wideColumns
+                    : _compactColumns,
+                rows: page?.items ?? const [],
+                rowKey: (shift) => shift.id,
+                loading: shifts.isLoading,
+                errorMessage: error == null || shifts.isLoading
+                    ? null
+                    : apiErrorMessage(
+                        error,
+                        'No fue posible obtener el historial de turnos.',
+                        forbidden: 'No tienes permiso para ver los turnos.',
+                      ),
+                onRetry: () => ref.invalidate(shiftListProvider),
+                emptyTitle: 'Aún no hay turnos.',
+                onRowTap: (shift) =>
+                    context.go(AppRoutes.shiftDetailFor(shift.id)),
+                page: ref.watch(shiftListPageProvider),
+                pageSize: shiftPageSize,
+                totalItems: page?.totalCount,
+                onPageChanged: ref.read(shiftListPageProvider.notifier).setPage,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

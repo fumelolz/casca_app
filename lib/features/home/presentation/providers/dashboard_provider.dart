@@ -12,27 +12,13 @@ class Dashboard {
   final List<DashboardBlock> blocks;
 }
 
-class DashboardNotifier extends RefreshableNotifier<Dashboard> {
-  @override
-  void watchDependencies() {
-    ref.watch(authControllerProvider.select((s) => s.session?.activeStore.id));
-    ref.watch(dashboardRepositoryProvider);
-  }
+final dashboardProvider = refreshableProvider<Dashboard>((read) async {
+  read(authControllerProvider.select((s) => s.session?.activeStore.id));
+  final repository = read(dashboardRepositoryProvider);
+  final layout = repository.getLayout().catchError(
+    (Object _) => <DashboardWidgetSetting>[],
+  );
+  final summary = await repository.getSummary();
 
-  @override
-  Future<Dashboard> fetch() async {
-    final repository = ref.read(dashboardRepositoryProvider);
-    final layout = repository.getLayout().catchError(
-      (Object _) => <DashboardWidgetSetting>[],
-    );
-    final summary = await repository.getSummary();
-
-    return Dashboard(summary: summary, blocks: visibleBlocks(await layout));
-  }
-}
-
-final dashboardProvider =
-    AsyncNotifierProvider.autoDispose<DashboardNotifier, Dashboard>(
-      DashboardNotifier.new,
-      retry: (_, _) => null,
-    );
+  return Dashboard(summary: summary, blocks: visibleBlocks(await layout));
+}, keptBetweenVisits: true);

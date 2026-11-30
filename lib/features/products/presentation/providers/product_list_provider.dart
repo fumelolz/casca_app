@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:casca_app/core/network/paged_response.dart';
 import 'package:casca_app/core/utils/refreshable_notifier.dart';
+import 'package:casca_app/core/utils/session_cache.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
 import 'package:casca_app/features/products/data/product_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +45,7 @@ class ProductListQueryController extends Notifier<ProductListQuery> {
 
   @override
   ProductListQuery build() {
+    ref.read(sessionCacheProvider).keep(ref);
     ref.onDispose(() => _searchTimer?.cancel());
     return const ProductListQuery();
   }
@@ -75,31 +77,14 @@ final productListQueryProvider =
       ProductListQueryController.new,
     );
 
-class ProductListNotifier
-    extends RefreshableNotifier<PagedResponse<ProductListItemModel>> {
-  @override
-  void watchDependencies() {
-    ref.watch(productListQueryProvider);
-    ref.watch(productRepositoryProvider);
-  }
-
-  @override
-  Future<PagedResponse<ProductListItemModel>> fetch() {
-    final query = ref.read(productListQueryProvider);
-    return ref
-        .read(productRepositoryProvider)
-        .getProducts(
-          search: query.search,
-          page: query.page,
-          pageSize: query.pageSize,
-          sort: query.sort,
-          descending: query.descending,
-        );
-  }
-}
-
 final productListProvider =
-    AsyncNotifierProvider.autoDispose<
-      ProductListNotifier,
-      PagedResponse<ProductListItemModel>
-    >(ProductListNotifier.new, retry: (_, _) => null);
+    refreshableProvider<PagedResponse<ProductListItemModel>>((read) {
+      final query = read(productListQueryProvider);
+      return read(productRepositoryProvider).getProducts(
+        search: query.search,
+        page: query.page,
+        pageSize: query.pageSize,
+        sort: query.sort,
+        descending: query.descending,
+      );
+    }, keptBetweenVisits: true);

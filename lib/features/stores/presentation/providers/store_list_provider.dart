@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/stores/data/models/store_list_item_model.dart';
 import 'package:casca_app/features/stores/data/store_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -89,18 +90,13 @@ final storeListQueryProvider =
     );
 
 final storeListProvider =
-    FutureProvider.autoDispose<PagedResponse<StoreListItemModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(storeListQueryProvider);
-        return ref
-            .watch(storeRepositoryProvider)
-            .getStores(
-              search: query.search,
-              isActive: query.status.isActive,
-              page: query.page,
-              pageSize: query.pageSize,
-              descending: query.descending,
-            );
-      },
-    );
+    refreshableProvider<PagedResponse<StoreListItemModel>>((read) {
+      final query = read(storeListQueryProvider);
+      return read(storeRepositoryProvider).getStores(
+        search: query.search,
+        isActive: query.status.isActive,
+        page: query.page,
+        pageSize: query.pageSize,
+        descending: query.descending,
+      );
+    });

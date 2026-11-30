@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:casca_app/core/network/paged_response.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/products/data/category_repository.dart';
 import 'package:casca_app/features/products/data/models/category_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,18 +66,14 @@ final categoryListQueryProvider =
       CategoryListQuery
     >(CategoryListQueryController.new);
 
-final categoryListProvider =
-    FutureProvider.autoDispose<PagedResponse<CategoryModel>>(
-      retry: (_, _) => null,
-      (ref) {
-        final query = ref.watch(categoryListQueryProvider);
-        return ref
-            .watch(categoryRepositoryProvider)
-            .getCategories(
-              search: query.search,
-              page: query.page,
-              pageSize: query.pageSize,
-              descending: query.descending,
-            );
-      },
-    );
+final categoryListProvider = refreshableProvider<PagedResponse<CategoryModel>>((
+  read,
+) {
+  final query = read(categoryListQueryProvider);
+  return read(categoryRepositoryProvider).getCategories(
+    search: query.search,
+    page: query.page,
+    pageSize: query.pageSize,
+    descending: query.descending,
+  );
+});
