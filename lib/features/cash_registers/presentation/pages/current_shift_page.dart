@@ -4,10 +4,10 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
-import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/cash_registers/data/current_shift_repository.dart';
 import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
 import 'package:casca_app/features/cash_registers/presentation/providers/current_shift_providers.dart';
+import 'package:casca_app/features/cash_registers/presentation/widgets/close_shift_modal.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/cash_movement_modal.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/current_shift_activity.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/current_shift_cards.dart';
@@ -20,7 +20,6 @@ import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _wideBreakpoint = 900;
@@ -238,7 +237,11 @@ class _Header extends StatelessWidget {
         ? CascaButton(
             label: 'Corte de caja',
             fullWidth: true,
-            onPressed: () => context.go(AppRoutes.closeShift),
+            onPressed: () => showCascaModal<void>(
+              context: context,
+              dismissible: false,
+              builder: (_) => CloseShiftModal(shift: shift),
+            ),
           )
         : null;
 

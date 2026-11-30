@@ -4,8 +4,8 @@ import 'package:casca_app/core/auth/auth_repository.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
-import 'package:casca_app/features/cash_registers/presentation/pages/close_shift_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/current_shift_page.dart';
+import 'package:casca_app/features/cash_registers/presentation/widgets/close_shift_modal.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:cookie_jar/cookie_jar.dart';
@@ -187,10 +187,6 @@ Future<void> _pump(
         path: AppRoutes.currentShift,
         builder: (_, _) => const Scaffold(body: CurrentShiftPage()),
       ),
-      GoRoute(
-        path: AppRoutes.closeShift,
-        builder: (_, _) => const Scaffold(body: CloseShiftPage()),
-      ),
     ],
   );
   addTearDown(router.dispose);
@@ -202,6 +198,17 @@ Future<void> _pump(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<void> _openClose(WidgetTester tester) {
+  return _tap(tester, _button('Corte de caja'));
+}
+
+Finder _inModal(String text) {
+  return find.descendant(
+    of: find.byType(CloseShiftModal),
+    matching: find.text(text),
+  );
 }
 
 Finder _button(String label) => find.widgetWithText(CascaButton, label);
@@ -311,7 +318,8 @@ void main() {
 
   testWidgets('el corte ciego exige contar cada forma de pago', (tester) async {
     final server = _Server()..blind = true;
-    await _pump(tester, server, location: AppRoutes.closeShift);
+    await _pump(tester, server);
+    await _openClose(tester);
 
     expect(find.textContaining('Esperado'), findsNothing);
     await _type(tester, 0, '800');
@@ -368,7 +376,8 @@ void main() {
 
   testWidgets('el corte exige contar y explicar la diferencia', (tester) async {
     final server = _Server();
-    await _pump(tester, server, location: AppRoutes.closeShift);
+    await _pump(tester, server);
+    await _openClose(tester);
 
     await _tap(tester, _button('Continuar'));
     expect(find.text('Captura lo que contaste'), findsNWidgets(2));
@@ -396,7 +405,7 @@ void main() {
     expect(find.text('1380.00'), findsOneWidget);
 
     await _type(tester, 0, '880');
-    expect(find.text('\$500.00'), findsOneWidget);
+    expect(_inModal('\$500.00'), findsOneWidget);
     await _tap(tester, _button('Confirmar corte'));
 
     expect(server.posts.single.path, '/api/v1/cash-registers/shifts/t1/close');
@@ -408,7 +417,7 @@ void main() {
         {'method': 3, 'countedAmount': 350.0},
       ],
     });
-    expect(find.text('Turno cerrado'), findsOneWidget);
+    expect(find.text('Corte de caja cerrado'), findsOneWidget);
     expect(_button('Ver detalle del turno'), findsOneWidget);
 
     await _tap(tester, _button('Listo'));
@@ -418,7 +427,8 @@ void main() {
 
   testWidgets('no permite retirar más de lo contado', (tester) async {
     final server = _Server();
-    await _pump(tester, server, location: AppRoutes.closeShift);
+    await _pump(tester, server);
+    await _openClose(tester);
     await _type(tester, 0, '1400');
     await _type(tester, 2, '350');
     await _tap(tester, _button('Continuar'));
@@ -435,7 +445,8 @@ void main() {
 
   testWidgets('si el corte falla conserva lo capturado', (tester) async {
     final server = _Server()..failure = 'La diferencia supera el 50%.';
-    await _pump(tester, server, location: AppRoutes.closeShift);
+    await _pump(tester, server);
+    await _openClose(tester);
     await _type(tester, 0, '1400');
     await _type(tester, 2, '350');
     await _tap(tester, _button('Continuar'));
@@ -447,11 +458,36 @@ void main() {
     expect(find.text('1400'), findsOneWidget);
   });
 
-  for (final location in [AppRoutes.currentShift, AppRoutes.closeShift]) {
-    testWidgets('en teléfono no desborda: $location', (tester) async {
-      await _pump(tester, _Server(), location: location, width: 360);
+  testWidgets('cancelar con un recuento capturado pide confirmar', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server);
+    await _openClose(tester);
+    await _type(tester, 0, '1400');
 
-      expect(tester.takeException(), isNull);
-    });
-  }
+    await _tap(tester, _button('Cancelar'));
+    await _tap(tester, _button('Seguir contando'));
+    expect(find.text('1400'), findsOneWidget);
+
+    await _tap(tester, _button('Cancelar'));
+    await _tap(tester, _button('Descartar'));
+
+    expect(find.byType(CloseShiftModal), findsNothing);
+    expect(server.posts, isEmpty);
+  });
+
+  testWidgets('en teléfono el corte no desborda en ningún paso', (
+    tester,
+  ) async {
+    await _pump(tester, _Server(), width: 360);
+    await _openClose(tester);
+    await _type(tester, 0, '1400');
+    await _type(tester, 2, '350');
+    await _tap(tester, _button('Continuar'));
+    await _tap(tester, _button('Confirmar corte'));
+
+    expect(find.text('Corte de caja cerrado'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

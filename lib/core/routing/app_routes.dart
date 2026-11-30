@@ -45,7 +45,6 @@ abstract final class AppRoutes {
   static const priceListDetail = '/price-lists/:priceListId';
 
   static const currentShift = '/cash-register/current-shift';
-  static const closeShift = '/cash-register/current-shift/close';
 
   static const shiftHistory = '/cash-register/shift-history';
   static const shiftDetail = '/cash-register/shift-history/:shiftId';
@@ -91,7 +90,6 @@ abstract final class AppRoutes {
     return location == productNew ||
         location == quoteNew ||
         RegExp(r'^/quotes/[^/]+/edit$').hasMatch(location) ||
-        location == closeShift ||
         RegExp(r'^/products/[^/]+/edit$').hasMatch(location) ||
         RegExp(r'^/price-lists/[^/]+$').hasMatch(location) ||
         RegExp(r'^/roles/[^/]+$').hasMatch(location);

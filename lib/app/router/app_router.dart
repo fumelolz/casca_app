@@ -11,7 +11,6 @@ import 'package:casca_app/features/appearance/presentation/pages/appearance_page
 import 'package:casca_app/features/businesses/presentation/pages/business_list_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/cash_register_list_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/cash_settings_page.dart';
-import 'package:casca_app/features/cash_registers/presentation/pages/close_shift_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/current_shift_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/shift_detail_page.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/shift_history_page.dart';
@@ -209,12 +208,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.currentShift,
             pageBuilder: (context, state) =>
                 shellPage(state, const CurrentShiftPage()),
-          ),
-          GoRoute(
-            path: AppRoutes.closeShift,
-            onExit: confirmDiscard(ref),
-            pageBuilder: (context, state) =>
-                shellPage(state, const CloseShiftPage()),
           ),
           GoRoute(
             path: AppRoutes.shiftHistory,
