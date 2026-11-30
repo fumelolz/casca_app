@@ -75,13 +75,13 @@ final employeeListProvider = refreshableProvider<PagedResponse<EmployeeModel>>((
   );
 });
 
-final employeeDetailProvider = FutureProvider.autoDispose
-    .family<EmployeeModel, String>(retry: (_, _) => null, (ref, id) {
-      ref.watch(
-        authControllerProvider.select((s) => s.session?.activeStore.id),
-      );
-      return ref.watch(employeeRepositoryProvider).getEmployee(id);
-    });
+final employeeDetailProvider = refreshableFamily<EmployeeModel, String>((
+  read,
+  id,
+) {
+  read(authControllerProvider.select((s) => s.session?.activeStore.id));
+  return read(employeeRepositoryProvider).getEmployee(id);
+});
 
 final employeeRolesProvider =
     FutureProvider.autoDispose<List<EmployeeRoleOption>>(
@@ -89,11 +89,9 @@ final employeeRolesProvider =
       (ref) => ref.watch(employeeRepositoryProvider).getRoles(),
     );
 
-final cashRegisterAccessProvider = FutureProvider.autoDispose
-    .family<List<CashRegisterAccess>, String>(
-      retry: (_, _) => null,
-      (ref, id) =>
-          ref.watch(employeeRepositoryProvider).getCashRegisterAccess(id),
+final cashRegisterAccessProvider =
+    refreshableFamily<List<CashRegisterAccess>, String>(
+      (read, id) => read(employeeRepositoryProvider).getCashRegisterAccess(id),
     );
 
 class EmployeeActionController extends Notifier<AsyncValue<String?>> {

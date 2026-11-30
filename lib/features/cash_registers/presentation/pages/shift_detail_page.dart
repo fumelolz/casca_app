@@ -11,6 +11,7 @@ import 'package:casca_app/features/cash_registers/presentation/widgets/shift_det
 import 'package:casca_app/features/cash_registers/presentation/widgets/shift_detail_tables.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,64 +82,68 @@ class ShiftDetailPage extends ConsumerWidget {
         : ShiftSalesCard(summary: detail.summary);
     final cash = ShiftCashCard(detail: detail);
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space4,
-        children: [
-          CascaPageHeader(
-            title: 'Detalle del turno',
-            subtitle: 'Ventas, efectivo y movimientos del turno.',
-            parent: CascaCrumb(label: 'Historial de turnos', onTap: back),
-          ),
-          if (error != null && !state.isLoading)
-            Text(
-              apiErrorMessage(error, 'No fue posible actualizar el detalle.'),
+    return CascaRefresh(
+      onRefresh: ref.read(shiftDetailProvider(shiftId).notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space4,
+          children: [
+            CascaPageHeader(
+              title: 'Detalle del turno',
+              subtitle: 'Ventas, efectivo y movimientos del turno.',
+              parent: CascaCrumb(label: 'Historial de turnos', onTap: back),
             ),
-          ShiftHeaderCard(shift: detail.shift),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < _twoColumnsBreakpoint) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            if (error != null && !state.isLoading)
+              Text(
+                apiErrorMessage(error, 'No fue posible actualizar el detalle.'),
+              ),
+            ShiftHeaderCard(shift: detail.shift),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                if (constraints.maxWidth < _twoColumnsBreakpoint) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    spacing: CascaSpacing.space4,
+                    children: [?sales, cash],
+                  );
+                }
+                if (sales == null) return cash;
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   spacing: CascaSpacing.space4,
-                  children: [?sales, cash],
+                  children: [
+                    Expanded(child: sales),
+                    Expanded(child: cash),
+                  ],
                 );
-              }
-              if (sales == null) return cash;
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: CascaSpacing.space4,
-                children: [
-                  Expanded(child: sales),
-                  Expanded(child: cash),
-                ],
-              );
-            },
-          ),
-          if (counts.isNotEmpty) ShiftCountsCard(rows: counts),
-          ShiftMovementsTable(
-            movements: detail.movements.items,
-            page: pages.movements,
-            totalItems: detail.movements.totalCount,
-            loading: state.isLoading,
-            onPageChanged: controller.setMovements,
-          ),
-          ShiftSalesTable(
-            sales: detail.sales.items,
-            page: pages.sales,
-            totalItems: detail.sales.totalCount,
-            showAmounts: !detail.isBlind,
-            loading: state.isLoading,
-            onPageChanged: controller.setSales,
-            onSaleTap: canSeeSales
-                ? (sale) => context.go(
-                    AppRoutes.saleDetailFor(sale.id, shiftId: shiftId),
-                  )
-                : null,
-          ),
-        ],
+              },
+            ),
+            if (counts.isNotEmpty) ShiftCountsCard(rows: counts),
+            ShiftMovementsTable(
+              movements: detail.movements.items,
+              page: pages.movements,
+              totalItems: detail.movements.totalCount,
+              loading: state.isLoading,
+              onPageChanged: controller.setMovements,
+            ),
+            ShiftSalesTable(
+              sales: detail.sales.items,
+              page: pages.sales,
+              totalItems: detail.sales.totalCount,
+              showAmounts: !detail.isBlind,
+              loading: state.isLoading,
+              onPageChanged: controller.setSales,
+              onSaleTap: canSeeSales
+                  ? (sale) => context.go(
+                      AppRoutes.saleDetailFor(sale.id, shiftId: shiftId),
+                    )
+                  : null,
+            ),
+          ],
+        ),
       ),
     );
   }

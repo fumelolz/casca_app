@@ -21,6 +21,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,6 +108,11 @@ class _PosPageState extends ConsumerState<PosPage> {
     }
   }
 
+  Future<void> _refresh() {
+    ref.invalidate(activeShiftProvider);
+    return ref.read(posCatalogProvider.notifier).refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.casca;
@@ -178,25 +184,28 @@ class _PosPageState extends ConsumerState<PosPage> {
                 ),
               ],
               Expanded(
-                child: catalog.items.isEmpty && !catalog.loading
-                    ? error != null
-                          ? const SizedBox.shrink()
-                          : Center(
-                              child: Text(
-                                catalog.search.isEmpty
-                                    ? 'Aún no hay productos en tu catálogo.'
-                                    : 'No se encontraron productos.',
-                                textAlign: TextAlign.center,
-                              ),
-                            )
-                    : PosProductGrid(
-                        items: catalog.items,
-                        loading: catalog.loading,
-                        hasNextPage: catalog.hasNextPage,
-                        quantityOf: cart.quantityOf,
-                        onAdd: _add,
-                        onLoadMore: controller.loadMore,
-                      ),
+                child: CascaRefresh(
+                  onRefresh: _refresh,
+                  child: catalog.items.isEmpty && !catalog.loading
+                      ? error != null
+                            ? const _Pullable(child: SizedBox.shrink())
+                            : _Pullable(
+                                child: Text(
+                                  catalog.search.isEmpty
+                                      ? 'Aún no hay productos en tu catálogo.'
+                                      : 'No se encontraron productos.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              )
+                      : PosProductGrid(
+                          items: catalog.items,
+                          loading: catalog.loading,
+                          hasNextPage: catalog.hasNextPage,
+                          quantityOf: cart.quantityOf,
+                          onAdd: _add,
+                          onLoadMore: controller.loadMore,
+                        ),
+                ),
               ),
             ],
           ),
@@ -220,6 +229,22 @@ class _PosPageState extends ConsumerState<PosPage> {
           ],
         );
       },
+    );
+  }
+}
+
+class _Pullable extends StatelessWidget {
+  const _Pullable({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(hasScrollBody: false, child: Center(child: child)),
+      ],
     );
   }
 }

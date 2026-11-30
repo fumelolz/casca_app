@@ -1,17 +1,15 @@
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/auth/register_request.dart';
 import 'package:casca_app/core/auth/session_state.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/businesses/data/business_repository.dart';
 import 'package:casca_app/features/businesses/data/models/invitation_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final invitationsProvider = FutureProvider.autoDispose<List<InvitationModel>>(
-  retry: (_, _) => null,
-  (ref) {
-    ref.watch(authControllerProvider.select((s) => s.session?.account.id));
-    return ref.watch(businessRepositoryProvider).getInvitations();
-  },
-);
+final invitationsProvider = refreshableProvider<List<InvitationModel>>((read) {
+  read(authControllerProvider.select((s) => s.session?.account.id));
+  return read(businessRepositoryProvider).getInvitations();
+});
 
 class BusinessActionState {
   const BusinessActionState({

@@ -88,10 +88,10 @@ final salesListProvider = refreshableProvider<PagedResponse<SaleListItemModel>>(
   keptBetweenVisits: true,
 );
 
-final saleDetailProvider = FutureProvider.autoDispose
-    .family<SaleDetailModel, String>(retry: (_, _) => null, (ref, saleId) {
-      ref.watch(
-        authControllerProvider.select((s) => s.session?.activeStore.id),
-      );
-      return ref.watch(salesRepositoryProvider).getSale(saleId);
-    });
+final saleDetailProvider = refreshableFamily<SaleDetailModel, String>((
+  read,
+  saleId,
+) {
+  read(authControllerProvider.select((s) => s.session?.activeStore.id));
+  return read(salesRepositoryProvider).getSale(saleId);
+});

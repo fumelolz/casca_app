@@ -50,6 +50,7 @@ class PosProductGrid extends StatelessWidget {
             columns;
 
         return CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             SliverGrid.builder(
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

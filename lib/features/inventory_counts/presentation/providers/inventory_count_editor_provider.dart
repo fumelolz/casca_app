@@ -124,6 +124,18 @@ class CountEditorController extends Notifier<CountEditorState> {
     _emit(state.copyWith(count: result));
   }
 
+  Future<void> pullRefresh() async {
+    if (!_isSettled) return;
+    final revision = _revision;
+    final count = await _repository.getCount(countId);
+    if (!ref.mounted || revision != _revision || !_isSettled) return;
+    _emit(state.copyWith(count: AsyncData(count), error: () => null));
+  }
+
+  bool get _isSettled {
+    return state.pending.isEmpty && !state.saving && !state.busy;
+  }
+
   void setCounted(InventoryCountItemModel item, double? quantity) {
     _revision++;
     _emit(
@@ -312,10 +324,7 @@ class CountEditorController extends Notifier<CountEditorState> {
   }
 
   bool get _isIdle {
-    return (state.count.value?.isInProgress ?? false) &&
-        state.pending.isEmpty &&
-        !state.saving &&
-        !state.busy;
+    return (state.count.value?.isInProgress ?? false) && _isSettled;
   }
 
   void _emit(CountEditorState next) {

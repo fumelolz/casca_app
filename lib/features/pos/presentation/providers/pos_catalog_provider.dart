@@ -77,6 +77,26 @@ class PosCatalogController extends Notifier<PosCatalogState> {
     await _load(state.page + 1);
   }
 
+  Future<void> refresh() async {
+    if (state.loading) return;
+    final request = ++_request;
+    final search = state.search;
+    final loadedPages = state.page;
+    final priceListId = ref.read(cartProvider).priceListId;
+    final items = <PosCatalogItemModel>[];
+    var page = 0;
+    var hasNextPage = true;
+    while (page < loadedPages && hasNextPage) {
+      final result = await ref
+          .read(posRepositoryProvider)
+          .catalog(search, ++page, priceListId: priceListId);
+      if (!ref.mounted || request != _request) return;
+      items.addAll(result.items);
+      hasNextPage = result.hasNextPage;
+    }
+    state = state.copyWith(items: items, page: page, hasNextPage: hasNextPage);
+  }
+
   Future<void> _load(int page) async {
     if (!ref.mounted) return;
     final request = ++_request;

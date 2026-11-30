@@ -1,3 +1,4 @@
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/products/data/category_repository.dart';
 import 'package:casca_app/features/products/data/models/category_model.dart';
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
@@ -7,12 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const int _categoryOptionsPageSize = 100;
 
-final productDetailProvider = FutureProvider.autoDispose
-    .family<ProductDetailModel, String>(
-      retry: (_, _) => null,
-      (ref, productId) =>
-          ref.watch(productRepositoryProvider).getProduct(productId),
-    );
+final productDetailProvider = refreshableFamily<ProductDetailModel, String>(
+  (read, productId) => read(productRepositoryProvider).getProduct(productId),
+);
 
 final productCategoryOptionsProvider =
     FutureProvider.autoDispose<List<CategoryModel>>(retry: (_, _) => null, (

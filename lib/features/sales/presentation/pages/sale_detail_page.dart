@@ -10,6 +10,7 @@ import 'package:casca_app/features/sales/presentation/widgets/sale_detail_skelet
 import 'package:casca_app/features/sales/presentation/widgets/sale_items_card.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -81,22 +82,26 @@ class SaleDetailPage extends ConsumerWidget {
       );
     }
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space4,
-        children: [
-          CascaPageHeader(
-            title: 'Detalle de la venta',
-            subtitle: 'Productos, pagos e importes.',
-            parent: CascaCrumb(label: backLabel, onTap: back),
-          ),
-          SaleHeaderCard(sale: sale),
-          if (sale.ticket case final ticket?)
-            TicketPrintButton(sale: ticket, reprint: true),
-          SaleItemsCard(sale: sale),
-        ],
+    return CascaRefresh(
+      onRefresh: ref.read(saleDetailProvider(saleId).notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space4,
+          children: [
+            CascaPageHeader(
+              title: 'Detalle de la venta',
+              subtitle: 'Productos, pagos e importes.',
+              parent: CascaCrumb(label: backLabel, onTap: back),
+            ),
+            SaleHeaderCard(sale: sale),
+            if (sale.ticket case final ticket?)
+              TicketPrintButton(sale: ticket, reprint: true),
+            SaleItemsCard(sale: sale),
+          ],
+        ),
       ),
     );
   }

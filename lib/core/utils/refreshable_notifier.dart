@@ -47,3 +47,14 @@ AsyncNotifierProvider<RefreshableNotifier<T>, T> refreshableProvider<T>(
     retry: (_, _) => null,
   );
 }
+
+AsyncNotifierProviderFamily<RefreshableNotifier<T>, T, A>
+refreshableFamily<T, A>(Future<T> Function(Read read, A arg) load) {
+  return AsyncNotifierProvider.autoDispose.family<RefreshableNotifier<T>, T, A>(
+    (arg) => RefreshableNotifier(
+      (read) => load(read, arg),
+      keptBetweenVisits: false,
+    ),
+    retry: (_, _) => null,
+  );
+}

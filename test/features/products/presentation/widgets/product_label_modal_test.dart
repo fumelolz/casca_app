@@ -1,5 +1,6 @@
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/storage/preferences_storage.dart';
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
 import 'package:casca_app/features/products/presentation/providers/product_form_provider.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_label_modal.dart';
@@ -43,6 +44,10 @@ const _other = ProductDetailModel(
   baseUnit: ProductSaleUnitModel(unitOfMeasure: 1, price: 30, cost: 12),
 );
 
+RefreshableNotifier<ProductDetailModel> _loaded(ProductDetailModel product) {
+  return RefreshableNotifier((_) async => product, keptBetweenVisits: false);
+}
+
 void main() {
   testWidgets('la vista previa muestra solo los datos elegidos', (
     tester,
@@ -54,8 +59,8 @@ void main() {
       ProviderScope(
         overrides: [
           preferencesStorageProvider.overrideWithValue(_EmptyStorage()),
-          productDetailProvider('p1').overrideWith((ref) => _product),
-          productDetailProvider('p2').overrideWith((ref) => _other),
+          productDetailProvider('p1').overrideWith(() => _loaded(_product)),
+          productDetailProvider('p2').overrideWith(() => _loaded(_other)),
         ],
         child: MaterialApp(
           theme: CascaTheme.light,

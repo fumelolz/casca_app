@@ -16,6 +16,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -40,41 +41,57 @@ class EmployeeDetailPage extends ConsumerWidget {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) back();
       },
-      child: SingleChildScrollView(
-        padding: pagePadding(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CascaSpacing.space4,
-          children: [
-            CascaPageHeader(
-              title: 'Empleado',
-              subtitle: 'Datos, rol y acceso a cajas.',
-              parent: CascaCrumb(label: 'Empleados', onTap: back),
-            ),
-            if (employee != null)
-              ..._content(context, ref, employee)
-            else if (error == null)
-              const CascaSkeleton(height: _skeletonHeight)
-            else ...[
-              Text(
-                apiErrorMessage(
-                  error,
-                  'No fue posible obtener el empleado.',
-                  forbidden: 'No tienes permiso para ver a este empleado.',
+      child: CascaRefresh(
+        onRefresh: () => Future.wait([
+          ref.read(employeeDetailProvider(employeeId).notifier).refresh(),
+          if (_editsAccess(ref, employee))
+            ref.read(cashRegisterAccessProvider(employeeId).notifier).refresh(),
+        ]),
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: pagePadding(context),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CascaSpacing.space4,
+            children: [
+              CascaPageHeader(
+                title: 'Empleado',
+                subtitle: 'Datos, rol y acceso a cajas.',
+                parent: CascaCrumb(label: 'Empleados', onTap: back),
+              ),
+              if (employee != null)
+                ..._content(context, ref, employee)
+              else if (error == null)
+                const CascaSkeleton(height: _skeletonHeight)
+              else ...[
+                Text(
+                  apiErrorMessage(
+                    error,
+                    'No fue posible obtener el empleado.',
+                    forbidden: 'No tienes permiso para ver a este empleado.',
+                  ),
+                  textAlign: TextAlign.center,
                 ),
-                textAlign: TextAlign.center,
-              ),
-              CascaButton(
-                label: 'Reintentar',
-                variant: CascaButtonVariant.secondary,
-                onPressed: () =>
-                    ref.invalidate(employeeDetailProvider(employeeId)),
-              ),
+                CascaButton(
+                  label: 'Reintentar',
+                  variant: CascaButtonVariant.secondary,
+                  onPressed: () =>
+                      ref.invalidate(employeeDetailProvider(employeeId)),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
+  }
+
+  bool _editsAccess(WidgetRef ref, EmployeeModel? employee) {
+    final session = ref.read(authControllerProvider).session;
+    return employee != null &&
+        employee.isActive &&
+        !employee.hasFullCashRegisterAccess &&
+        (session?.hasPermission('cashregister.access.manage') ?? false);
   }
 
   List<Widget> _content(

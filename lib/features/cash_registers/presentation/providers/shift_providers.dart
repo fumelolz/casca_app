@@ -59,18 +59,16 @@ final shiftDetailPagesProvider = NotifierProvider.autoDispose
       ShiftDetailPagesController.new,
     );
 
-final shiftDetailProvider = FutureProvider.autoDispose
-    .family<ShiftDetailModel, String>(retry: (_, _) => null, (ref, shiftId) {
-      ref.watch(
-        authControllerProvider.select((s) => s.session?.activeStore.id),
-      );
-      final pages = ref.watch(shiftDetailPagesProvider(shiftId));
-      return ref
-          .watch(shiftRepositoryProvider)
-          .getShift(
-            shiftId,
-            movementsPage: pages.movements,
-            salesPage: pages.sales,
-            pageSize: shiftDetailPageSize,
-          );
-    });
+final shiftDetailProvider = refreshableFamily<ShiftDetailModel, String>((
+  read,
+  shiftId,
+) {
+  read(authControllerProvider.select((s) => s.session?.activeStore.id));
+  final pages = read(shiftDetailPagesProvider(shiftId));
+  return read(shiftRepositoryProvider).getShift(
+    shiftId,
+    movementsPage: pages.movements,
+    salesPage: pages.sales,
+    pageSize: shiftDetailPageSize,
+  );
+});

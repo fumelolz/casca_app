@@ -102,13 +102,13 @@ final quoteListProvider =
       );
     });
 
-final quoteDetailProvider = FutureProvider.autoDispose
-    .family<QuoteDetailModel, String>(retry: (_, _) => null, (ref, quoteId) {
-      ref.watch(
-        authControllerProvider.select((s) => s.session?.activeStore.id),
-      );
-      return ref.watch(quoteRepositoryProvider).getQuote(quoteId);
-    });
+final quoteDetailProvider = refreshableFamily<QuoteDetailModel, String>((
+  read,
+  quoteId,
+) {
+  read(authControllerProvider.select((s) => s.session?.activeStore.id));
+  return read(quoteRepositoryProvider).getQuote(quoteId);
+});
 
 class QuoteActionState {
   const QuoteActionState({this.busy = false, this.error, this.sale});

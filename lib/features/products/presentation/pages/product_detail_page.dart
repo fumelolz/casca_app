@@ -20,6 +20,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -211,25 +212,34 @@ class _ProductDetail extends ConsumerWidget {
         ? ProductMovementsCard(product: product)
         : null;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CascaSpacing.space4,
-            children: [
-              _TopBar(actions: actions),
-              ProductHero(
-                product: product,
-                images: images,
-                showTaxes: session?.activeStore.taxesEnabled ?? false,
-              ),
-              ...sections,
-              ?movements,
-            ],
+    return CascaRefresh(
+      onRefresh: () => Future.wait([
+        ref.read(productDetailProvider(product.id).notifier).refresh(),
+        ref.read(productGalleryProvider(product.id).notifier).refresh(),
+        if (movements != null)
+          ref.read(productMovementsProvider(product.id).notifier).reload(),
+      ]),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CascaSpacing.space4,
+              children: [
+                _TopBar(actions: actions),
+                ProductHero(
+                  product: product,
+                  images: images,
+                  showTaxes: session?.activeStore.taxesEnabled ?? false,
+                ),
+                ...sections,
+                ?movements,
+              ],
+            ),
           ),
         ),
       ),

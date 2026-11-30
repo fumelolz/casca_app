@@ -1,3 +1,4 @@
+import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/products/data/models/inventory_movement_model.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
 import 'package:casca_app/features/products/data/product_image_repository.dart';
@@ -8,13 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const int _movementsPageSize = 10;
 
-final productGalleryProvider = FutureProvider.autoDispose
-    .family<List<ProductImageModel>, String>(retry: (_, _) => null, (
-      ref,
-      productId,
-    ) async {
-      final gallery = await ref
-          .watch(productImageRepositoryProvider)
+final productGalleryProvider =
+    refreshableFamily<List<ProductImageModel>, String>((read, productId) async {
+      final gallery = await read(productImageRepositoryProvider)
           .getGallery(productId);
       return [for (final item in gallery) item.image];
     });

@@ -18,6 +18,7 @@ import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -165,53 +166,57 @@ class QuoteDetailPage extends ConsumerWidget {
     final items = _Items(quote.totals.items);
     final summary = _Summary(quote, canSeeSale: can('sale.view'));
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CascaSpacing.space4,
-            children: [
-              CascaPageHeader(
-                title: quote.quoteNumber,
-                subtitle: quote.customer?.name ?? 'Público en general',
-                parent: CascaCrumb(label: 'Cotizaciones', onTap: back),
-              ),
-              if (actions.isNotEmpty)
-                Wrap(
-                  spacing: CascaSpacing.space3,
-                  runSpacing: CascaSpacing.space2,
-                  children: actions,
+    return CascaRefresh(
+      onRefresh: ref.read(quoteDetailProvider(quoteId).notifier).refresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CascaSpacing.space4,
+              children: [
+                CascaPageHeader(
+                  title: quote.quoteNumber,
+                  subtitle: quote.customer?.name ?? 'Público en general',
+                  parent: CascaCrumb(label: 'Cotizaciones', onTap: back),
                 ),
-              if (failure != null)
-                Text(
-                  failure,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: context.casca.danger),
-                ),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  if (constraints.maxWidth < _sideBreakpoint) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                if (actions.isNotEmpty)
+                  Wrap(
+                    spacing: CascaSpacing.space3,
+                    runSpacing: CascaSpacing.space2,
+                    children: actions,
+                  ),
+                if (failure != null)
+                  Text(
+                    failure,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: context.casca.danger),
+                  ),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    if (constraints.maxWidth < _sideBreakpoint) {
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: CascaSpacing.space4,
+                        children: [summary, items],
+                      );
+                    }
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       spacing: CascaSpacing.space4,
-                      children: [summary, items],
+                      children: [
+                        Expanded(child: items),
+                        SizedBox(width: _sideWidth, child: summary),
+                      ],
                     );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: CascaSpacing.space4,
-                    children: [
-                      Expanded(child: items),
-                      SizedBox(width: _sideWidth, child: summary),
-                    ],
-                  );
-                },
-              ),
-            ],
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       ),

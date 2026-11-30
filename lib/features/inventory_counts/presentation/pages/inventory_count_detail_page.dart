@@ -17,6 +17,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -182,94 +183,102 @@ class _InventoryCountDetailPageState
     final error = state.error;
     final textTheme = Theme.of(context).textTheme;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: CascaSpacing.space4,
-            children: [
-              CascaPageHeader(
-                title: 'Detalle del conteo',
-                subtitle: canEdit
-                    ? 'Las cantidades se guardan automáticamente.'
-                    : 'Productos contados y sus diferencias.',
-                parent: CascaCrumb(label: 'Conteos de inventario', onTap: back),
-              ),
-              if (error != null) CountNotice(error, tone: CascaChipTone.danger),
-              CountSummaryCard(
-                count: count,
-                pending: state.pending,
-                showExpected: showExpected,
-                actions: [
-                  if (canReview) ...[
-                    CascaButton(
-                      label: 'Cancelar conteo',
-                      variant: CascaButtonVariant.dangerOutlined,
-                      onPressed: state.busy ? null : _cancel,
-                    ),
-                    CascaButton(
-                      label: 'Pedir reconteo',
-                      variant: CascaButtonVariant.secondary,
-                      onPressed: actionsDisabled ? null : _recount,
-                    ),
-                    CascaButton(
-                      label: 'Completar conteo',
-                      loading: state.busy,
-                      onPressed: actionsDisabled ? null : _complete,
-                    ),
-                  ],
-                ],
-              ),
-              if (canEdit)
-                CountSearchCard(
-                  countId: widget.countId,
-                  onExisting: _focusItem,
-                ),
-              Row(
-                spacing: CascaSpacing.space3,
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${recounting && !_showAll ? 'Por recontar' : 'Productos contados'}'
-                      ' (${rows.length})',
-                      style: textTheme.titleMedium,
-                    ),
+    return CascaRefresh(
+      onRefresh: _controller.pullRefresh,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: pagePadding(context),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CascaSpacing.space4,
+              children: [
+                CascaPageHeader(
+                  title: 'Detalle del conteo',
+                  subtitle: canEdit
+                      ? 'Las cantidades se guardan automáticamente.'
+                      : 'Productos contados y sus diferencias.',
+                  parent: CascaCrumb(
+                    label: 'Conteos de inventario',
+                    onTap: back,
                   ),
-                  if (state.saving)
-                    Semantics(
-                      liveRegion: true,
+                ),
+                if (error != null)
+                  CountNotice(error, tone: CascaChipTone.danger),
+                CountSummaryCard(
+                  count: count,
+                  pending: state.pending,
+                  showExpected: showExpected,
+                  actions: [
+                    if (canReview) ...[
+                      CascaButton(
+                        label: 'Cancelar conteo',
+                        variant: CascaButtonVariant.dangerOutlined,
+                        onPressed: state.busy ? null : _cancel,
+                      ),
+                      CascaButton(
+                        label: 'Pedir reconteo',
+                        variant: CascaButtonVariant.secondary,
+                        onPressed: actionsDisabled ? null : _recount,
+                      ),
+                      CascaButton(
+                        label: 'Completar conteo',
+                        loading: state.busy,
+                        onPressed: actionsDisabled ? null : _complete,
+                      ),
+                    ],
+                  ],
+                ),
+                if (canEdit)
+                  CountSearchCard(
+                    countId: widget.countId,
+                    onExisting: _focusItem,
+                  ),
+                Row(
+                  spacing: CascaSpacing.space3,
+                  children: [
+                    Expanded(
                       child: Text(
-                        'Guardando...',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: context.casca.textSecondary,
-                        ),
+                        '${recounting && !_showAll ? 'Por recontar' : 'Productos contados'}'
+                        ' (${rows.length})',
+                        style: textTheme.titleMedium,
                       ),
                     ),
-                  if (recounting)
-                    CascaButton(
-                      label: _showAll ? 'Ver solo reconteo' : 'Ver todos',
-                      variant: CascaButtonVariant.text,
-                      onPressed: () => setState(() => _showAll = !_showAll),
-                    ),
-                ],
-              ),
-              CountItemsTable(
-                items: rows,
-                pending: state.pending,
-                editable: canEdit,
-                showExpected: showExpected,
-                showFirstRound: recounting,
-                showLossReason:
-                    count.status == InventoryCountStatus.completed &&
-                    count.items.any((item) => item.lossReason != null),
-                focusNodeFor: _focusNodeFor,
-                onChanged: _controller.setCounted,
-              ),
-            ],
+                    if (state.saving)
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          'Guardando...',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: context.casca.textSecondary,
+                          ),
+                        ),
+                      ),
+                    if (recounting)
+                      CascaButton(
+                        label: _showAll ? 'Ver solo reconteo' : 'Ver todos',
+                        variant: CascaButtonVariant.text,
+                        onPressed: () => setState(() => _showAll = !_showAll),
+                      ),
+                  ],
+                ),
+                CountItemsTable(
+                  items: rows,
+                  pending: state.pending,
+                  editable: canEdit,
+                  showExpected: showExpected,
+                  showFirstRound: recounting,
+                  showLossReason:
+                      count.status == InventoryCountStatus.completed &&
+                      count.items.any((item) => item.lossReason != null),
+                  focusNodeFor: _focusNodeFor,
+                  onChanged: _controller.setCounted,
+                ),
+              ],
+            ),
           ),
         ),
       ),
