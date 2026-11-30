@@ -67,8 +67,7 @@ class _InventoryMovementModalState
     return switch (error) {
       null => null,
       MovementQuantityError.required => 'Ingresa la cantidad',
-      MovementQuantityError.notPositive =>
-        'Ingresa una cantidad mayor a cero',
+      MovementQuantityError.notPositive => 'Ingresa una cantidad mayor a cero',
       MovementQuantityError.decimals => 'Este producto se maneja por piezas',
       MovementQuantityError.exceedsStock =>
         'La cantidad supera la existencia actual',

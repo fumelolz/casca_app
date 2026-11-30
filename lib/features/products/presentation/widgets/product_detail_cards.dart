@@ -34,11 +34,12 @@ const double _variantImageSize = 40;
 const double _actionSize = 44;
 const int _skeletonRows = 3;
 
-(Color, Color) _toneColors(CascaColors colors, StockTone tone) => switch (tone) {
-  StockTone.good => (colors.success, colors.successSoft),
-  StockTone.warning => (colors.warning, colors.warningSoft),
-  StockTone.danger => (colors.danger, colors.dangerSoft),
-};
+(Color, Color) _toneColors(CascaColors colors, StockTone tone) =>
+    switch (tone) {
+      StockTone.good => (colors.success, colors.successSoft),
+      StockTone.warning => (colors.warning, colors.warningSoft),
+      StockTone.danger => (colors.danger, colors.dangerSoft),
+    };
 
 class ProductHero extends StatelessWidget {
   const ProductHero({
@@ -117,8 +118,7 @@ class _HeroInfo extends StatelessWidget {
         _Stat(
           'Variantes',
           '$count',
-          caption:
-              '${product.variants.where(isVariantActive).length} activas',
+          caption: '${product.variants.where(isVariantActive).length} activas',
         ),
       ];
     }
@@ -177,7 +177,10 @@ class _HeroInfo extends StatelessWidget {
           children: [
             if (category != null) Text('Categoría $category', style: muted),
             if (product.isService)
-              const CascaStatusChip(label: 'Servicio', tone: CascaChipTone.info),
+              const CascaStatusChip(
+                label: 'Servicio',
+                tone: CascaChipTone.info,
+              ),
             if (!product.isActive)
               const CascaStatusChip(
                 label: 'Inactivo',
@@ -324,10 +327,8 @@ class _StockPill extends StatelessWidget {
       ),
       child: Text(
         formatQuantity(stock),
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: color,
-          fontWeight: CascaFontWeight.semibold,
-        ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: color, fontWeight: CascaFontWeight.semibold),
       ),
     );
   }
@@ -568,9 +569,7 @@ class ProductMovementsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(productMovementsProvider(product.id));
-    final controller = ref.read(
-      productMovementsProvider(product.id).notifier,
-    );
+    final controller = ref.read(productMovementsProvider(product.id).notifier);
     final textTheme = Theme.of(context).textTheme;
     final error = state.error;
     final firstLoad = state.loading && state.items.isEmpty;
@@ -724,7 +723,10 @@ class _MovementRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: CascaSpacing.space1,
-              children: [title, Text(date, style: muted)],
+              children: [
+                title,
+                Text(date, style: muted),
+              ],
             ),
           ),
           Column(

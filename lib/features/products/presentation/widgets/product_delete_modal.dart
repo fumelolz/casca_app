@@ -24,8 +24,7 @@ class ProductDeleteModal extends ConsumerWidget {
 
     return CascaDeleteModal(
       title: '¿Eliminar ${product.name}?',
-      message:
-          'Esta acción no se puede deshacer. Las ventas y movimientos de inventario anteriores conservarán su información.',
+      message: 'Esta acción no se puede deshacer. Las ventas y movimientos de inventario anteriores conservarán su información.',
       deleting: state.isLoading,
       errorMessage: error == null
           ? null

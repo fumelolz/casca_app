@@ -9,15 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 const int _movementsPageSize = 10;
 
 final productGalleryProvider = FutureProvider.autoDispose
-    .family<List<ProductImageModel>, String>(
-      retry: (_, _) => null,
-      (ref, productId) async {
-        final gallery = await ref
-            .watch(productImageRepositoryProvider)
-            .getGallery(productId);
-        return [for (final item in gallery) item.image];
-      },
-    );
+    .family<List<ProductImageModel>, String>(retry: (_, _) => null, (
+      ref,
+      productId,
+    ) async {
+      final gallery = await ref
+          .watch(productImageRepositoryProvider)
+          .getGallery(productId);
+      return [for (final item in gallery) item.image];
+    });
 
 class ProductMovementsState {
   const ProductMovementsState({
@@ -146,7 +146,8 @@ class ProductDeleteController extends Notifier<AsyncValue<void>> {
     state = const AsyncLoading();
     final keepAlive = ref.keepAlive();
     final result = await AsyncValue.guard(
-      () => ref.read(productRepositoryProvider).deleteProduct(productId, version),
+      () =>
+          ref.read(productRepositoryProvider).deleteProduct(productId, version),
     );
     if (ref.mounted) {
       if (!result.hasError) ref.invalidate(productListProvider);

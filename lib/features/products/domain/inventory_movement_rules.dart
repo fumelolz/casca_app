@@ -15,7 +15,12 @@ enum MovementReason {
 
 enum MovementQuantityError { required, notPositive, decimals, exceedsStock }
 
-const _movementTypeLabels = {0: 'Entrada', 1: 'Salida', 2: 'Ajuste', 3: 'Conteo'};
+const _movementTypeLabels = {
+  0: 'Entrada',
+  1: 'Salida',
+  2: 'Ajuste',
+  3: 'Conteo',
+};
 
 const _historyReasonLabels = {
   0: 'Compra',
