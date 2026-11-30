@@ -1,4 +1,4 @@
-package com.example.casca_app
+package mx.com.cascatiendas.tiendas
 
 import io.flutter.embedding.android.FlutterActivity
 

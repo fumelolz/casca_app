@@ -2,4 +2,5 @@
 <resources>
     <color name="casca_splash_background">#F8FAFC</color>
     <color name="casca_splash_logo">#3B82F6</color>
+    <color name="casca_launcher_background">#3B82F6</color>
 </resources>
