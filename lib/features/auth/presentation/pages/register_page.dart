@@ -156,10 +156,15 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
         children: [
           CascaStepProgress(currentStep: _step, totalSteps: _steps.length),
           const SizedBox(height: CascaSpacing.space5),
-          Text(info.title, style: textTheme.headlineMedium),
+          Text(
+            info.title,
+            textAlign: TextAlign.center,
+            style: textTheme.headlineMedium,
+          ),
           const SizedBox(height: CascaSpacing.space1),
           Text(
             info.description,
+            textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
           ),
           const SizedBox(height: CascaSpacing.space4),

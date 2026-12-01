@@ -102,11 +102,16 @@ class _RequestView extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Recupera tu contraseña', style: textTheme.headlineMedium),
+        Text(
+          'Recupera tu contraseña',
+          textAlign: TextAlign.center,
+          style: textTheme.headlineMedium,
+        ),
         const SizedBox(height: CascaSpacing.space1),
         Text(
           'Ingresa tu correo y te enviaremos un código para elegir una '
           'contraseña nueva.',
+          textAlign: TextAlign.center,
           style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
         ),
         const SizedBox(height: CascaSpacing.space4),

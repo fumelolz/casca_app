@@ -105,12 +105,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             textAlign: TextAlign.center,
             style: textTheme.headlineMedium,
           ),
-          const SizedBox(height: CascaSpacing.space2),
-          Text(
-            'Accede a tu espacio de trabajo.',
-            textAlign: TextAlign.center,
-            style: textTheme.bodyLarge?.copyWith(color: colors.textMuted),
-          ),
           const SizedBox(height: CascaSpacing.space5),
           Form(
             key: _formKey,

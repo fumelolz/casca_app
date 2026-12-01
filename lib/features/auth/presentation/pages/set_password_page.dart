@@ -151,6 +151,7 @@ class _FormView extends StatelessWidget {
       children: [
         Text(
           recovery ? 'Elige tu contraseña nueva' : 'Crea tu contraseña',
+          textAlign: TextAlign.center,
           style: textTheme.headlineMedium,
         ),
         const SizedBox(height: CascaSpacing.space1),
@@ -168,6 +169,7 @@ class _FormView extends StatelessWidget {
                 ),
               ],
             ),
+            textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
           )
         else
@@ -177,6 +179,7 @@ class _FormView extends StatelessWidget {
                       'tu contraseña nueva.'
                 : 'Establece tu clave de acceso para comenzar a usar Casca '
                       'con tu cuenta asignada.',
+            textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
           ),
         const SizedBox(height: CascaSpacing.space4),

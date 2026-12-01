@@ -1,4 +1,3 @@
-import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
@@ -17,8 +16,7 @@ class AuthCardLayout extends StatelessWidget {
     this.onBack,
   });
 
-  static const double _cardWidth = 450;
-  static const double _cardPadding = 36;
+  static const double _formWidth = 400;
 
   final Widget child;
   final bool showBackLink;
@@ -41,11 +39,9 @@ class AuthCardLayout extends StatelessWidget {
     final overlay = this.overlay;
 
     return Scaffold(
+      backgroundColor: colors.surface,
       body: Stack(
         children: [
-          Positioned.fill(
-            child: CustomPaint(painter: _GlowPainter(colors.infoSoft)),
-          ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
@@ -58,24 +54,8 @@ class AuthCardLayout extends StatelessWidget {
                   children: [
                     const _Brand(),
                     const SizedBox(height: CascaSpacing.space6),
-                    Container(
-                      width: _cardWidth,
-                      padding: const EdgeInsets.all(_cardPadding),
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        borderRadius: CascaRadius.sm,
-                        border: Border.all(
-                          color: colors.border.withValues(alpha: 0.6),
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x1F0F172A),
-                            blurRadius: 50,
-                            spreadRadius: -12,
-                            offset: Offset(0, 20),
-                          ),
-                        ],
-                      ),
+                    SizedBox(
+                      width: _formWidth,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -145,7 +125,7 @@ class _Brand extends StatelessWidget {
               child: CascaIcon(
                 CascaIcons.brandBag,
                 size: 22,
-                color: colors.onInfo,
+                color: colors.onPrimary,
               ),
             ),
             const SizedBox(width: CascaSpacing.space3),
@@ -165,61 +145,6 @@ class _Brand extends StatelessWidget {
       ],
     );
   }
-}
-
-class _GlowPainter extends CustomPainter {
-  const _GlowPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    _paintGlow(
-      canvas,
-      size,
-      center: Offset(size.width / 2, -size.height * 0.1),
-      radiusX: 960,
-      radiusY: 480,
-    );
-    _paintGlow(
-      canvas,
-      size,
-      center: Offset(size.width, size.height),
-      radiusX: 480,
-      radiusY: 320,
-    );
-  }
-
-  void _paintGlow(
-    Canvas canvas,
-    Size size, {
-    required Offset center,
-    required double radiusX,
-    required double radiusY,
-  }) {
-    final scaleY = radiusY / radiusX;
-    final shader = RadialGradient(
-      colors: [color, color.withValues(alpha: 0)],
-      stops: const [0, 0.7],
-    ).createShader(Rect.fromCircle(center: Offset.zero, radius: radiusX));
-
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    canvas.scale(1, scaleY);
-    canvas.drawRect(
-      Rect.fromLTRB(
-        -center.dx,
-        -center.dy / scaleY,
-        size.width - center.dx,
-        (size.height - center.dy) / scaleY,
-      ),
-      Paint()..shader = shader,
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_GlowPainter oldDelegate) => oldDelegate.color != color;
 }
 
 class _BackToLogin extends StatelessWidget {
