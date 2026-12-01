@@ -34,6 +34,8 @@ class CascaTableFooter extends StatelessWidget {
         : (page * pageSize < total ? page * pageSize : total);
     final lastPage = total == null ? 1 : (total / pageSize).ceil();
 
+    if (!paginated && selectedCount == 0) return const SizedBox.shrink();
+
     return Container(
       height: _buttonSize,
       padding: const EdgeInsets.only(

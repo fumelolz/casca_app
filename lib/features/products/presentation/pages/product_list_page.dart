@@ -23,6 +23,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const String _emptyValue = '—';
+const double _thumbnailMinCellWidth = 200;
+const double _stockColumnWidth = 92;
 
 final _columns = <CascaTableColumn<ProductListItemModel>>[
   CascaTableColumn(
@@ -59,7 +61,7 @@ final _columns = <CascaTableColumn<ProductListItemModel>>[
   CascaTableColumn(
     id: ProductSortField.stock.name,
     header: 'Stock',
-    flex: 3,
+    width: _stockColumnWidth,
     sortable: true,
     showOnCompact: true,
     cellBuilder: (context, product) => product.isService
@@ -222,19 +224,23 @@ class _NameCell extends StatelessWidget {
         ? '1 variante'
         : '${product.variantCount} variantes';
 
-    return Row(
-      children: [
-        ProductThumbnail(image: product.image),
-        const SizedBox(width: CascaSpacing.space3),
-        Expanded(
-          child: CascaTableTwoLineCell(
-            title: product.name,
-            subtitle: product.hasVariants
-                ? '${product.sku} · $variants'
-                : product.sku,
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          if (constraints.maxWidth >= _thumbnailMinCellWidth) ...[
+            ProductThumbnail(image: product.image),
+            const SizedBox(width: CascaSpacing.space3),
+          ],
+          Expanded(
+            child: CascaTableTwoLineCell(
+              title: product.name,
+              subtitle: product.hasVariants
+                  ? '${product.sku} · $variants'
+                  : product.sku,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

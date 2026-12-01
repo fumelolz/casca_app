@@ -19,14 +19,30 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double _roleBesideNameMaxWidth = 260;
+
 final _columns = <CascaTableColumn<EmployeeModel>>[
   CascaTableColumn(
     id: 'name',
     header: 'Empleado',
     flex: 4,
     showOnCompact: true,
-    cellBuilder: (context, employee) =>
-        CascaTableTwoLineCell(title: employee.name, subtitle: employee.email),
+    cellBuilder: (context, employee) => LayoutBuilder(
+      builder: (context, constraints) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CascaTableTwoLineCell(title: employee.name, subtitle: employee.email),
+          if (constraints.maxWidth < _roleBesideNameMaxWidth)
+            Text(
+              employee.roleName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+        ],
+      ),
+    ),
   ),
   CascaTableColumn(
     id: 'role',
