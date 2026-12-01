@@ -15,6 +15,7 @@ import 'package:casca_app/features/products/presentation/widgets/photo_source.da
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_thumbnail.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
@@ -250,7 +251,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
     String? hint,
     int maxLength = maxOptionValueLength,
   }) {
-    return ProductField(
+    return CascaField(
       label: label,
       child: CascaInput(
         controller: controller,
@@ -298,7 +299,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
         _textField('Valor', _optionValue, hint: 'Ej. Roja'),
       ] else
         for (final (index, group) in _groups.indexed) ...[
-          ProductField(
+          CascaField(
             label: group.name,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -342,7 +343,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
           ],
           onChanged: (value) => setState(() => _combine = value),
         ),
-      ProductField(
+      CascaField(
         label: 'Unidad de medida',
         child: CascaSelect<ProductUnit>(
           options: [
@@ -401,7 +402,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
               ),
             _photoField(),
             ...(_isEdit ? _editFields() : _newFields()),
-            ProductField(
+            CascaField(
               label: 'Precio de venta',
               child: ProductAmountInput(
                 controller: _price,
@@ -410,7 +411,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
                 validator: validatePrice,
               ),
             ),
-            ProductField(
+            CascaField(
               label: 'Código de barras',
               child: CascaInput(
                 controller: _barcode,
@@ -427,7 +428,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
             if (showsLimits)
               ProductFieldRow(
                 children: [
-                  ProductField(
+                  CascaField(
                     label: 'Stock mínimo',
                     child: ProductAmountInput(
                       controller: _minimum,
@@ -435,7 +436,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
                       validator: validateOptionalAmount,
                     ),
                   ),
-                  ProductField(
+                  CascaField(
                     label: 'Stock máximo',
                     child: ProductAmountInput(
                       controller: _maximum,

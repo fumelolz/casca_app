@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
@@ -325,7 +326,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     return CascaCard(
       child: _FieldColumn([
         ProductPhotosField(productId: current?.id),
-        ProductField(
+        CascaField(
           label: 'Nombre',
           child: CascaInput(
             controller: _name,
@@ -335,7 +336,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             validator: validateProductName,
           ),
         ),
-        ProductField(
+        CascaField(
           label: 'Tipo',
           child: CascaSegmentedControl<ProductKind>(
             segments: [
@@ -347,7 +348,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             onChanged: (kind) => setState(() => _kind = kind),
           ),
         ),
-        ProductField(
+        CascaField(
           label: 'Categoría',
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -399,7 +400,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             ],
           ),
         ),
-        ProductField(
+        CascaField(
           label: 'Descripción',
           child: CascaInput(
             controller: _description,
@@ -419,7 +420,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       child: _FieldColumn([
         ProductFieldRow(
           children: [
-            ProductField(
+            CascaField(
               label: 'Venta',
               child: ProductAmountInput(
                 controller: _price,
@@ -429,7 +430,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 validator: _isEdit ? null : validatePrice,
               ),
             ),
-            ProductField(
+            CascaField(
               label: _isEdit && !_isService ? 'Costo promedio' : 'Costo',
               child: ProductAmountInput(
                 controller: _cost,
@@ -453,7 +454,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         if (!_isService)
           ProductFieldRow(
             children: [
-              ProductField(
+              CascaField(
                 label: 'Unidad de medida',
                 child: CascaSelect<ProductUnit>(
                   options: [
@@ -465,7 +466,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   onChanged: (unit) => setState(() => _unit = unit),
                 ),
               ),
-              ProductField(
+              CascaField(
                 label: 'Código de barras',
                 child: CascaInput(
                   controller: _barcode,
@@ -496,7 +497,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       title: 'Inventario',
       child: ProductFieldRow(
         children: [
-          ProductField(
+          CascaField(
             label: _isEdit ? 'Existencias' : 'Stock inicial',
             child: ProductAmountInput(
               controller: _initialStock,
@@ -506,7 +507,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               validator: validateOptionalAmount,
             ),
           ),
-          ProductField(
+          CascaField(
             label: 'Stock mínimo',
             child: ProductAmountInput(
               controller: _minimumStock,
@@ -515,7 +516,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               validator: validateOptionalAmount,
             ),
           ),
-          ProductField(
+          CascaField(
             label: 'Stock máximo',
             child: ProductAmountInput(
               controller: _maximumStock,
@@ -725,7 +726,7 @@ class _ProfitField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.casca;
 
-    return ProductField(
+    return CascaField(
       label: 'Ganancia',
       child: ListenableBuilder(
         listenable: Listenable.merge([price, cost]),

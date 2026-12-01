@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
@@ -184,14 +185,8 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
     final system = role?.isSystem ?? false;
     final readOnly = system || !can(creating ? 'role.create' : 'role.update');
     final canSave = !readOnly && _name.text.trim().isNotEmpty && _isDirty();
-    Widget labeled(String label, Widget input) => Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CascaSpacing.space2,
-      children: [
-        Text(label, style: textTheme.bodyMedium),
-        input,
-      ],
-    );
+    Widget labeled(String label, Widget input) =>
+        CascaField(label: label, child: input);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

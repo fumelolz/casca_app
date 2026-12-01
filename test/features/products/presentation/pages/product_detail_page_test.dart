@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_repository.dart';
 import 'package:casca_app/core/network/api_client.dart';
@@ -5,7 +6,6 @@ import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/products/data/product_endpoints.dart';
 import 'package:casca_app/features/products/presentation/pages/product_detail_page.dart';
-import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_thumbnail.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:cookie_jar/cookie_jar.dart';
@@ -206,7 +206,7 @@ Future<void> _tapText(WidgetTester tester, String text) async {
 Future<void> _fill(WidgetTester tester, String label, String text) {
   return tester.enterText(
     find.descendant(
-      of: find.widgetWithText(ProductField, label),
+      of: find.widgetWithText(CascaField, label),
       matching: find.byType(TextField),
     ),
     text,
@@ -220,10 +220,7 @@ void main() {
 
     expect(find.text('Arroz'), findsOneWidget);
     expect(find.text('Categoría Abarrotes'), findsOneWidget);
-    expect(
-      find.text('SKU ARZ-1   ·   Cód. de barras 750'),
-      findsOneWidget,
-    );
+    expect(find.text('SKU ARZ-1   ·   Cód. de barras 750'), findsOneWidget);
     expect(find.text(r'$18.00'), findsOneWidget);
     expect(find.text('IVA 0%'), findsOneWidget);
     expect(find.text('Bajo'), findsOneWidget);

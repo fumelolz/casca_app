@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
@@ -68,15 +69,17 @@ class _PriceListNameModalState extends ConsumerState<PriceListNameModal> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CascaSpacing.space2,
           children: [
-            Text('Nombre', style: textTheme.labelLarge),
-            CascaInput(
-              controller: _name,
-              autofocus: true,
-              hintText: 'Por ejemplo: Mayorista',
-              maxLength: maxPriceListNameLength,
-              validator: (value) =>
-                  (value?.trim() ?? '').isEmpty ? 'Ingresa el nombre' : null,
-              onFieldSubmitted: (_) => _save(),
+            CascaField(
+              label: 'Nombre',
+              child: CascaInput(
+                controller: _name,
+                autofocus: true,
+                hintText: 'Por ejemplo: Mayorista',
+                maxLength: maxPriceListNameLength,
+                validator: (value) =>
+                    (value?.trim() ?? '').isEmpty ? 'Ingresa el nombre' : null,
+                onFieldSubmitted: (_) => _save(),
+              ),
             ),
             if (error != null)
               Text(

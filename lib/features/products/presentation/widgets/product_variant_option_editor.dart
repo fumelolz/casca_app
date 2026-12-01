@@ -2,7 +2,7 @@ import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/products/domain/product_variant_rules.dart';
-import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
@@ -92,7 +92,7 @@ class _ProductVariantOptionEditorState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ProductField(
+          CascaField(
             label: 'Nombre de la opción',
             child: CascaInput(
               controller: _name,
@@ -103,7 +103,7 @@ class _ProductVariantOptionEditorState
             ),
           ),
           const SizedBox(height: CascaSpacing.space4),
-          ProductField(
+          CascaField(
             label: 'Valores de la opción',
             child: Column(
               children: [

@@ -6,6 +6,7 @@ import 'package:casca_app/features/cash_registers/domain/close_shift_rules.dart'
 import 'package:casca_app/features/cash_registers/presentation/providers/current_shift_providers.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/shift_money_field.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
@@ -165,8 +166,8 @@ class _OpenShiftModalState extends ConsumerState<OpenShiftModal> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CascaSpacing.space4,
       children: [
-        ShiftFieldLabel(
-          'Caja registradora',
+        CascaField(
+          label: 'Caja registradora',
           child: CascaSelect<String>(
             options: [
               for (final register in items)
@@ -181,8 +182,8 @@ class _OpenShiftModalState extends ConsumerState<OpenShiftModal> {
                 _select(items.firstWhere((register) => register.id == id)),
           ),
         ),
-        ShiftFieldLabel(
-          'Cantidad inicial',
+        CascaField(
+          label: 'Cantidad inicial',
           child: ShiftMoneyInput(
             controller: _amount,
             validator: (text) => parseAmount(text ?? '') == null
@@ -196,8 +197,8 @@ class _OpenShiftModalState extends ConsumerState<OpenShiftModal> {
             'En el último corte quedaron ${formatMoney(suggested)} en la caja.',
             style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
           ),
-        ShiftFieldLabel(
-          notesRequired ? 'Motivo de la diferencia' : 'Nota (opcional)',
+        CascaField(
+          label: notesRequired ? 'Motivo de la diferencia' : 'Nota (opcional)',
           child: CascaInput(
             controller: _notes,
             lines: 2,

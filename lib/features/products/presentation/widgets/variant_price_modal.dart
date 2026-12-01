@@ -2,7 +2,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/features/products/presentation/providers/product_variant_actions_provider.dart';
-import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
@@ -116,7 +116,7 @@ class _VariantPriceModalState extends ConsumerState<VariantPriceModal> {
               value: _mode,
               onChanged: (mode) => setState(() => _mode = mode),
             ),
-            ProductField(
+            CascaField(
               label: _isPercentage ? 'Porcentaje' : 'Nuevo precio',
               child: CascaInput(
                 controller: _amount,

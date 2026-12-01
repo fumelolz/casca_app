@@ -1,8 +1,8 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/products/data/models/product_variant_model.dart';
 import 'package:casca_app/features/products/domain/product_variant_view_rules.dart';
-import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_thumbnail.dart';
 import 'package:casca_app/features/products/presentation/widgets/variant_table_parts.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
@@ -186,7 +186,7 @@ class _ProductVariantListState extends State<ProductVariantList> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (names.length > 1) ...[
-              ProductField(
+              CascaField(
                 label: 'Agrupar por',
                 child: CascaSelect<String>(
                   options: [

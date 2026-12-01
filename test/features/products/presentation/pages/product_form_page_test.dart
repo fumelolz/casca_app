@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
@@ -13,7 +14,6 @@ import '../../../../support/fake_auth_repository.dart';
 import 'package:casca_app/features/products/data/photo_picker.dart';
 import 'package:casca_app/features/products/data/product_endpoints.dart';
 import 'package:casca_app/features/products/presentation/pages/product_form_page.dart';
-import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
@@ -239,7 +239,7 @@ Future<void> _pump(
 }
 
 Finder _input(String label) => find.descendant(
-  of: find.widgetWithText(ProductField, label),
+  of: find.widgetWithText(CascaField, label),
   matching: find.byType(TextField),
 );
 
@@ -482,7 +482,7 @@ void main() {
 
   group('variantes', () {
     Finder valueInputs() => find.descendant(
-      of: find.widgetWithText(ProductField, 'Valores de la opción'),
+      of: find.widgetWithText(CascaField, 'Valores de la opción'),
       matching: find.byType(TextField),
     );
 

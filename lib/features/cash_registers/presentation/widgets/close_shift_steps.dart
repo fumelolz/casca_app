@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
@@ -60,8 +61,10 @@ class CloseCountStep extends StatelessWidget {
             ShiftAmountRow('Total contado', count.countedTotal, strong: true),
           ],
         ),
-        ShiftFieldLabel(
-          different ? 'Motivo de la diferencia' : 'Comentarios (opcional)',
+        CascaField(
+          label: different
+              ? 'Motivo de la diferencia'
+              : 'Comentarios (opcional)',
           child: CascaInput(
             controller: notes,
             lines: 2,
@@ -165,8 +168,8 @@ class CloseWithdrawalStep extends StatelessWidget {
       spacing: CascaSpacing.space4,
       children: [
         ShiftAmountRow('Efectivo contado', countedCash, strong: true),
-        ShiftFieldLabel(
-          '¿Cuánto retiras?',
+        CascaField(
+          label: '¿Cuánto retiras?',
           child: ShiftMoneyInput(
             controller: controller,
             enabled: enabled,

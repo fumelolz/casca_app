@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
@@ -63,14 +64,7 @@ class _CustomerFormModalState extends ConsumerState<CustomerFormModal> {
     final saveState = ref.watch(customerFormControllerProvider);
     final saving = saveState.isLoading;
     Widget field(String label, Widget input) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space2,
-        children: [
-          Text(label, style: textTheme.bodyMedium),
-          input,
-        ],
-      );
+      return CascaField(label: label, child: input);
     }
 
     Text error(String message) => Text(

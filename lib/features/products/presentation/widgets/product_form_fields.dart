@@ -1,38 +1,10 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
-import 'package:casca_app/app/theme/casca_theme.dart';
-import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/shared/formatters/quantity_input_formatter.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _rowMinWidth = 420;
-
-class ProductField extends StatelessWidget {
-  const ProductField({super.key, required this.label, required this.child});
-
-  final String label;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: context.casca.textSecondary,
-            fontWeight: CascaFontWeight.medium,
-          ),
-        ),
-        const SizedBox(height: CascaSpacing.space2),
-        child,
-      ],
-    );
-  }
-}
 
 class ProductFieldRow extends StatelessWidget {
   const ProductFieldRow({super.key, required this.children});

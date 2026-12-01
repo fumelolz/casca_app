@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
@@ -144,7 +145,7 @@ class _InventoryMovementModalState
               enabled: !saving,
               onChanged: _changeDirection,
             ),
-            ProductField(
+            CascaField(
               label: 'Motivo',
               child: CascaSelect<MovementReason>(
                 key: ValueKey(_direction),
@@ -156,7 +157,7 @@ class _InventoryMovementModalState
                 onChanged: (reason) => setState(() => _reason = reason),
               ),
             ),
-            ProductField(
+            CascaField(
               label: 'Cantidad',
               child: ProductAmountInput(
                 controller: _quantity,
@@ -165,7 +166,7 @@ class _InventoryMovementModalState
               ),
             ),
             if (requiresUnitCost(_reason))
-              ProductField(
+              CascaField(
                 label: 'Costo unitario',
                 child: ProductAmountInput(
                   controller: _unitCost,

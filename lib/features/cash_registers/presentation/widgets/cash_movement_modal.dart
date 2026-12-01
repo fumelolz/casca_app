@@ -4,6 +4,7 @@ import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/features/cash_registers/data/current_shift_repository.dart';
 import 'package:casca_app/features/cash_registers/presentation/providers/current_shift_providers.dart';
 import 'package:casca_app/features/cash_registers/presentation/widgets/shift_money_field.dart';
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
@@ -78,8 +79,8 @@ class _CashMovementModalState extends ConsumerState<CashMovementModal> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CascaSpacing.space4,
           children: [
-            ShiftFieldLabel(
-              'Cantidad',
+            CascaField(
+              label: 'Cantidad',
               child: ShiftMoneyInput(
                 controller: _amount,
                 autofocus: true,
@@ -88,8 +89,8 @@ class _CashMovementModalState extends ConsumerState<CashMovementModal> {
                     : null,
               ),
             ),
-            ShiftFieldLabel(
-              'Motivo',
+            CascaField(
+              label: 'Motivo',
               child: CascaInput(
                 controller: _notes,
                 lines: 3,

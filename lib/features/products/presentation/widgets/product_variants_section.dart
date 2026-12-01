@@ -1,10 +1,10 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/features/products/domain/product_variant_rules.dart';
 import 'package:casca_app/features/products/presentation/providers/product_variants_provider.dart';
-import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_variant_option_editor.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_variants_table.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -68,7 +68,7 @@ class ProductVariantsSection extends ConsumerWidget {
               ),
             ),
           if (options.length > 1)
-            ProductField(
+            CascaField(
               label: 'Agrupar por',
               child: CascaSelect<String>(
                 options: [

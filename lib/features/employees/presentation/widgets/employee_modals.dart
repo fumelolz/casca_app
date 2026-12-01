@@ -1,3 +1,4 @@
+import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
@@ -15,15 +16,8 @@ import 'package:material_ui/material_ui.dart';
 
 const String _newScope = 'nuevo';
 
-Widget _labeled(BuildContext context, String label, Widget input) {
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: CascaSpacing.space2,
-    children: [
-      Text(label, style: Theme.of(context).textTheme.bodyMedium),
-      input,
-    ],
-  );
+Widget _labeled(String label, Widget input) {
+  return CascaField(label: label, child: input);
 }
 
 Widget _error(BuildContext context, Object error, String fallback) {
@@ -68,7 +62,6 @@ class _RoleField extends ConsumerWidget {
     }
 
     return _labeled(
-      context,
       'Rol',
       CascaSelect<String>(
         options: [
@@ -202,7 +195,6 @@ class _EmployeeFormModalState extends ConsumerState<EmployeeFormModal> {
           spacing: CascaSpacing.space3,
           children: [
             _labeled(
-              context,
               'Nombre',
               CascaInput(
                 controller: _name,
@@ -212,7 +204,6 @@ class _EmployeeFormModalState extends ConsumerState<EmployeeFormModal> {
               ),
             ),
             _labeled(
-              context,
               'Correo',
               CascaInput(
                 controller: _email,
@@ -224,7 +215,6 @@ class _EmployeeFormModalState extends ConsumerState<EmployeeFormModal> {
               ),
             ),
             _labeled(
-              context,
               'Teléfono',
               CascaInput(
                 controller: _phone,
