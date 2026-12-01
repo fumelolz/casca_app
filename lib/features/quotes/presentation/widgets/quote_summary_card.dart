@@ -1,10 +1,10 @@
-import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/customers/customer_model.dart';
 import 'package:casca_app/core/customers/customer_picker_modal.dart';
 import 'package:casca_app/core/customers/customer_rules.dart';
+import 'package:casca_app/core/customers/customer_selector.dart';
 import 'package:casca_app/features/quotes/data/models/quote_model.dart';
 import 'package:casca_app/features/quotes/domain/quote_rules.dart';
 import 'package:casca_app/features/quotes/presentation/providers/quote_editor_provider.dart';
@@ -91,48 +91,13 @@ class _QuoteSummaryCardState extends ConsumerState<QuoteSummaryCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CascaSpacing.space4,
         children: [
-          _Section(
-            title: 'Cliente',
-            child: Container(
-              padding: const EdgeInsets.all(CascaSpacing.space3),
-              decoration: BoxDecoration(
-                borderRadius: CascaRadius.md,
-                border: Border.all(color: colors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: CascaSpacing.space1,
-                children: [
-                  Text(
-                    customer?.name ?? 'Público en general',
-                    style: textTheme.titleSmall,
-                  ),
-                  if (customer?.phone case final phone?)
-                    Text(phone, style: textTheme.bodySmall),
-                  if (canViewCustomers)
-                    Wrap(
-                      spacing: CascaSpacing.space2,
-                      children: [
-                        CascaButton(
-                          label: customer == null
-                              ? 'Elegir cliente'
-                              : 'Cambiar',
-                          variant: CascaButtonVariant.text,
-                          size: CascaButtonSize.sm,
-                          onPressed: _chooseCustomer,
-                        ),
-                        if (customer != null)
-                          CascaButton(
-                            label: 'Quitar',
-                            variant: CascaButtonVariant.text,
-                            size: CascaButtonSize.sm,
-                            onPressed: () => _controller.setCustomer(null),
-                          ),
-                      ],
-                    ),
-                ],
-              ),
-            ),
+          CustomerSelector(
+            name: customer?.name,
+            phone: customer?.phone,
+            emptyLabel: 'Público en general',
+            editable: canViewCustomers,
+            onChoose: _chooseCustomer,
+            onClear: () => _controller.setCustomer(null),
           ),
           _Section(
             title: 'Vigencia',
