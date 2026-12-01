@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 const double _targetCardWidth = 180;
 const double _detailsHeight = 84;
+const double _imageHeightRatio = 0.75;
 const double _unavailableOpacity = 0.5;
 const double _pressedScale = 0.96;
 const Duration _pressDuration = Duration(milliseconds: 100);
@@ -57,7 +58,7 @@ class PosProductGrid extends StatelessWidget {
                 crossAxisCount: columns,
                 crossAxisSpacing: CascaSpacing.space3,
                 mainAxisSpacing: CascaSpacing.space3,
-                mainAxisExtent: cardWidth + _detailsHeight,
+                mainAxisExtent: cardWidth * _imageHeightRatio + _detailsHeight,
               ),
               itemCount: showSkeleton ? _skeletonCount : items.length,
               itemBuilder: (context, index) {

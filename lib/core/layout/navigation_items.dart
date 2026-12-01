@@ -67,7 +67,7 @@ const navigationModules = [
   ),
   NavigationItem(
     id: 'inventory-counts',
-    label: 'Conteos de inventario',
+    label: 'Conteos',
     icon: CascaIcons.clipboardList,
     route: AppRoutes.inventoryCounts,
     anyPermission: ['inventory.view', 'inventory.count'],

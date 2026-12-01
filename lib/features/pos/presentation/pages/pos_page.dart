@@ -271,26 +271,31 @@ class _ShiftNotice extends ConsumerWidget {
         color: colors.warningSoft,
         borderRadius: CascaRadius.md,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: CascaSpacing.space2,
+      child: Row(
+        spacing: CascaSpacing.space3,
         children: [
-          Text(
-            failed
-                ? 'No fue posible verificar el turno de caja.'
-                : 'No hay un turno de caja abierto',
-            style: textTheme.titleSmall,
-          ),
-          if (!failed)
-            Text(
-              canOpen
-                  ? 'Abre tu turno para poder registrar ventas.'
-                  : 'Pide a un administrador que te permita abrir un turno.',
-              style: textTheme.bodySmall,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CascaSpacing.space1,
+              children: [
+                Text(
+                  failed
+                      ? 'No fue posible verificar el turno de caja.'
+                      : 'No hay un turno de caja abierto',
+                  style: textTheme.titleSmall,
+                ),
+                if (!failed)
+                  Text(
+                    canOpen ? 'Abre tu turno para poder registrar ventas.' : 'Pide a un administrador que te permita abrir un turno.',
+                    style: textTheme.bodySmall,
+                  ),
+              ],
             ),
+          ),
           if (failed || canOpen)
             CascaButton(
-              label: failed ? 'Reintentar' : 'Ir a abrir turno',
+              label: failed ? 'Reintentar' : 'Abrir turno',
               size: CascaButtonSize.sm,
               variant: CascaButtonVariant.secondary,
               onPressed: failed

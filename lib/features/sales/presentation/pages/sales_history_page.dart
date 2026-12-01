@@ -66,13 +66,13 @@ final _wideColumns = <CascaTableColumn<SaleListItemModel>>[
     (sale) => salePaymentsLabel(sale.payments),
     sortable: true,
   ),
+  _text(SaleSortField.created.name, 'Fecha', _created, sortable: true),
   _text(
     'total',
     'Total',
     (sale) => formatMoney(sale.total),
     align: CascaTableAlign.end,
   ),
-  _text(SaleSortField.created.name, 'Fecha', _created, sortable: true),
 ];
 
 final _compactColumns = <CascaTableColumn<SaleListItemModel>>[

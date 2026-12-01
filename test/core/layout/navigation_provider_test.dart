@@ -33,7 +33,7 @@ void main() {
         'Turno actual',
         'Historial de turnos',
         'Productos',
-        'Conteos de inventario',
+        'Conteos',
       ]);
       expect(
         nav.sections.single.items.where((item) => item.hasChildren),
