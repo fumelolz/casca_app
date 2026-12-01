@@ -49,7 +49,7 @@ class _HomePageState extends ConsumerState<HomePage> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: pagePadding(context),
         child: Align(
-          alignment: Alignment.topCenter,
+          alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
             child: Column(

@@ -4,6 +4,7 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/layout/navigation_item.dart';
 import 'package:casca_app/core/layout/navigation_provider.dart';
+import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,9 +26,10 @@ class PreferencesHubPage extends ConsumerWidget {
 
     return ListView(
       key: const Key('preferences-hub'),
-      padding: const EdgeInsets.all(CascaSpacing.space4),
+      padding: pagePadding(context),
       children: [
-        Center(
+        Align(
+          alignment: Alignment.topLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
             child: Column(
