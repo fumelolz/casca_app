@@ -3,6 +3,8 @@ import 'package:casca_app/features/products/data/category_repository.dart';
 import 'package:casca_app/features/products/data/models/category_model.dart';
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
 import 'package:casca_app/features/products/data/product_repository.dart';
+import 'package:casca_app/features/products/data/product_variant_repository.dart';
+import 'package:casca_app/features/products/domain/product_form_rules.dart';
 import 'package:casca_app/features/products/presentation/providers/product_list_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,6 +31,7 @@ class ProductFormController extends Notifier<AsyncValue<void>> {
   Future<String?> save(
     Map<String, dynamic> request, {
     String? productId,
+    DefaultSaleUnitUpdate? defaultSaleUnit,
   }) async {
     if (state.isLoading) return null;
     state = const AsyncLoading();
@@ -40,7 +43,22 @@ class ProductFormController extends Notifier<AsyncValue<void>> {
         savedId = await repository.createProduct(request);
         return;
       }
-      await repository.updateProduct(productId, request);
+      var productRequest = request;
+      if (defaultSaleUnit != null) {
+        await ref
+            .read(productVariantRepositoryProvider)
+            .updateSaleUnit(
+              productId,
+              defaultSaleUnit.variantId,
+              defaultSaleUnit.saleUnitId,
+              defaultSaleUnit.request,
+            );
+        productRequest = {
+          ...request,
+          'version': (defaultSaleUnit.request['version'] as int) + 1,
+        };
+      }
+      await repository.updateProduct(productId, productRequest);
       savedId = productId;
     });
     if (ref.mounted) {

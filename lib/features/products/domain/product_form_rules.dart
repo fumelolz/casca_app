@@ -218,3 +218,38 @@ String? validateMaximumStock(String? value, {required double minimumStock}) {
   }
   return null;
 }
+
+typedef DefaultSaleUnitUpdate = ({
+  String variantId,
+  String saleUnitId,
+  Map<String, dynamic> request,
+});
+
+DefaultSaleUnitUpdate? toDefaultSaleUnitUpdate(
+  ProductFormValues values,
+  ProductDetailModel current,
+) {
+  final variantId = current.defaultVariantId;
+  final unit = current.baseUnit;
+  if (current.hasVariants || variantId == null || unit == null) return null;
+  if (unit.id.isEmpty) return null;
+
+  final barcode = _textOrNull(values.barcode);
+  if (values.price == unit.price && barcode == unit.barcode) return null;
+
+  return (
+    variantId: variantId,
+    saleUnitId: unit.id,
+    request: {
+      'displayName': '',
+      'unitOfMeasure': unit.unitOfMeasure,
+      'barcode': barcode,
+      'conversionFactor': unit.conversionFactor,
+      'price': values.price,
+      'affectsInventory': unit.affectsInventory,
+      'allowsDecimalQuantity': unit.allowsDecimalQuantity,
+      'isInventoryBaseUnit': unit.isInventoryBaseUnit,
+      'version': current.version,
+    },
+  );
+}

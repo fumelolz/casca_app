@@ -12,6 +12,7 @@ class ProductDetailModel {
     required this.iepsRate,
     required this.satUnitCode,
     this.variants = const [],
+    this.defaultVariantId,
     this.saleUnits = const [],
     this.isActive = true,
     this.description,
@@ -37,6 +38,11 @@ class ProductDetailModel {
             .where((unit) => unit['isInventoryBaseUnit'] == true)
             .firstOrNull ??
         units.firstOrNull;
+    final variants = (json['variants'] as List<dynamic>? ?? const [])
+        .cast<Map<String, dynamic>>();
+    final defaultVariant = variants
+        .where((variant) => variant['isDefault'] == true)
+        .firstOrNull;
     double? number(String key) => (json[key] as num?)?.toDouble();
 
     return ProductDetailModel(
@@ -59,10 +65,11 @@ class ProductDetailModel {
       maximumStock: number('maximumStock'),
       averageCost: number('averageCost'),
       stock: number('stock'),
-      variants: (json['variants'] as List<dynamic>? ?? const [])
-          .cast<Map<String, dynamic>>()
+      variants: variants
+          .where((variant) => variant['isDefault'] != true)
           .map(ProductVariantModel.fromJson)
           .toList(),
+      defaultVariantId: defaultVariant?['id'] as String?,
       saleUnits: units.map(ProductSaleUnitModel.fromJson).toList(),
       baseUnit: base == null ? null : ProductSaleUnitModel.fromJson(base),
       image: json['image'] == null
@@ -91,6 +98,7 @@ class ProductDetailModel {
   final double? averageCost;
   final double? stock;
   final List<ProductVariantModel> variants;
+  final String? defaultVariantId;
   final List<ProductSaleUnitModel> saleUnits;
   final ProductSaleUnitModel? baseUnit;
   final ProductImageModel? image;
@@ -102,22 +110,28 @@ class ProductDetailModel {
 
 class ProductSaleUnitModel {
   const ProductSaleUnitModel({
+    this.id = '',
     required this.unitOfMeasure,
     required this.price,
     required this.cost,
     this.barcode,
     this.isInventoryBaseUnit = false,
     this.allowsDecimalQuantity = false,
+    this.affectsInventory = true,
+    this.conversionFactor = 1,
   });
 
   factory ProductSaleUnitModel.fromJson(Map<String, dynamic> json) {
     return ProductSaleUnitModel(
+      id: json['id'] as String? ?? '',
       unitOfMeasure: json['unitOfMeasure'] as int,
       price: (json['price'] as num).toDouble(),
       cost: (json['cost'] as num?)?.toDouble() ?? 0,
       barcode: json['barcode'] as String?,
       isInventoryBaseUnit: json['isInventoryBaseUnit'] as bool? ?? false,
       allowsDecimalQuantity: json['allowsDecimalQuantity'] as bool? ?? false,
+      affectsInventory: json['affectsInventory'] as bool? ?? true,
+      conversionFactor: (json['conversionFactor'] as num?)?.toDouble() ?? 1,
     );
   }
 
@@ -126,5 +140,8 @@ class ProductSaleUnitModel {
   final double cost;
   final String? barcode;
   final bool isInventoryBaseUnit;
+  final String id;
   final bool allowsDecimalQuantity;
+  final bool affectsInventory;
+  final double conversionFactor;
 }

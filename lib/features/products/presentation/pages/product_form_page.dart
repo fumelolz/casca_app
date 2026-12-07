@@ -268,6 +268,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ? toCreateProductRequest(values)
               : toUpdateProductRequest(values, current),
           productId: current?.id,
+          defaultSaleUnit: current == null
+              ? null
+              : toDefaultSaleUnitUpdate(values, current),
         );
     if (savedId == null || !mounted) return;
     if (current != null) {
@@ -426,8 +429,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 controller: _price,
                 hintText: '0.00',
                 money: true,
-                enabled: !_isEdit,
-                validator: _isEdit ? null : validatePrice,
+                validator: validatePrice,
               ),
             ),
             CascaField(
@@ -471,7 +473,6 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 child: CascaInput(
                   controller: _barcode,
                   hintText: 'Opcional',
-                  enabled: !_isEdit,
                   maxLength: _maxBarcodeLength,
                   action: cascaScanButton(
                     context,
@@ -485,7 +486,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           ),
         if (_isEdit)
           Text(
-            'El precio, el costo, la unidad y el código todavía no se pueden cambiar aquí.',
+            'El costo y la unidad no se pueden cambiar aquí.',
             style: textTheme.bodySmall,
           ),
       ]),
