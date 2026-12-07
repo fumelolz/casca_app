@@ -3,7 +3,6 @@ class PosCatalogItemModel {
     required this.id,
     required this.productId,
     required this.sellableItemId,
-    required this.type,
     required this.displayName,
     required this.price,
     required this.sku,
@@ -32,7 +31,6 @@ class PosCatalogItemModel {
       productId: json['productId'] as String,
       productVariantId: json['productVariantId'] as String?,
       sellableItemId: json['sellableItemId'] as String,
-      type: json['type'] as int,
       displayName: json['displayName'] as String,
       price: (json['price'] as num).toDouble(),
       sku: json['sku'] as String? ?? '',
@@ -50,7 +48,6 @@ class PosCatalogItemModel {
   final String productId;
   final String? productVariantId;
   final String sellableItemId;
-  final int type;
   final String displayName;
   final double price;
   final String sku;

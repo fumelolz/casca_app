@@ -8,7 +8,6 @@ class QuoteDraftLine {
   const QuoteDraftLine({
     required this.productId,
     required this.sellableItemId,
-    required this.type,
     required this.name,
     required this.quantity,
     this.productVariantId,
@@ -22,7 +21,6 @@ class QuoteDraftLine {
       productId: product.productId,
       productVariantId: product.productVariantId,
       sellableItemId: product.sellableItemId,
-      type: product.type,
       name: product.displayName,
       sku: product.sku,
       quantity: 1,
@@ -36,7 +34,6 @@ class QuoteDraftLine {
       productId: item.productId,
       productVariantId: item.productVariantId,
       sellableItemId: item.sellableItemId,
-      type: item.type,
       name: item.displayName,
       sku: item.sku,
       quantity: item.quantity,
@@ -46,7 +43,6 @@ class QuoteDraftLine {
   final String productId;
   final String? productVariantId;
   final String sellableItemId;
-  final int type;
   final String name;
   final String? sku;
   final double quantity;
@@ -60,7 +56,6 @@ class QuoteDraftLine {
       productId: productId,
       productVariantId: productVariantId,
       sellableItemId: sellableItemId,
-      type: type,
       name: name,
       sku: sku,
       quantity: double.parse(quantity.toStringAsFixed(3)),
@@ -90,7 +85,6 @@ List<Map<String, Object?>> quoteItemsRequest(List<QuoteDraftLine> lines) {
         'productId': line.productId,
         'productVariantId': line.productVariantId,
         'sellableItemId': line.sellableItemId,
-        'type': line.type,
         'quantity': line.quantity,
       },
   ];

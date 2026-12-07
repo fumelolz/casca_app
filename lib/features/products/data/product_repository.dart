@@ -45,6 +45,18 @@ class ProductRepository {
     );
   }
 
+  Future<void> archiveProduct(String productId, int version) {
+    return _api.postVoid(
+      '${ProductEndpoints.byId(productId)}/archive?version=$version',
+    );
+  }
+
+  Future<void> restoreProduct(String productId, int version) {
+    return _api.postVoid(
+      '${ProductEndpoints.byId(productId)}/restore?version=$version',
+    );
+  }
+
   Future<PagedResponse<InventoryMovementModel>> getMovements(
     String productId, {
     int page = 1,
@@ -85,6 +97,7 @@ class ProductRepository {
     int pageSize = 10,
     ProductSortField sort = ProductSortField.created,
     bool descending = true,
+    bool archived = false,
   }) {
     return _api.get<PagedResponse<ProductListItemModel>>(
       ProductEndpoints.list,
@@ -94,6 +107,7 @@ class ProductRepository {
         'order': descending ? 'desc' : 'asc',
         'page': page,
         'pageSize': pageSize,
+        'archived': archived,
       },
       decode: (data) => PagedResponse.fromJson(
         data as Map<String, dynamic>,

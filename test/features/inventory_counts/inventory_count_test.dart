@@ -22,6 +22,7 @@ import '../../support/fake_auth_repository.dart';
 
 const _item = InventoryCountItemModel(
   productId: 'p1',
+  productVariantId: 'v1',
   productName: 'Anillo',
   expectedQuantity: 10,
   countedQuantity: 8,
@@ -51,6 +52,7 @@ class _Server {
     'items': [
       {
         'productId': 'p1',
+        'productVariantId': 'v1',
         'productName': 'Anillo',
         'expectedQuantity': reveal ? 10 : null,
         'countedQuantity': counted,
@@ -195,7 +197,7 @@ Future<void> _tap(WidgetTester tester, String text) async {
 }
 
 Finder get _quantity => find.descendant(
-  of: find.byKey(const ValueKey('p1:')),
+  of: find.byKey(const ValueKey('p1:v1')),
   matching: find.byType(TextField),
 );
 
@@ -277,7 +279,7 @@ void main() {
 
     expect(server.sent('PATCH', '/items/p1/quantity').single.data, {
       'quantity': 12.0,
-      'variantId': null,
+      'variantId': 'v1',
     });
     expect(find.text('+2'), findsOneWidget);
     await _leave(tester);
@@ -310,7 +312,7 @@ void main() {
 
     expect(server.sent('PATCH').single.data, {
       'quantity': 15.0,
-      'variantId': null,
+      'variantId': 'v1',
     });
   });
 

@@ -17,6 +17,7 @@ import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
+import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -134,6 +135,14 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                 searchController: _search,
                 searchHint: 'Buscar por nombre, SKU o código...',
                 onSearchChanged: queryController.setSearch,
+                filter: CascaSelect<bool>(
+                  options: const [
+                    CascaSelectOption(value: false, label: 'Activos'),
+                    CascaSelectOption(value: true, label: 'Archivados'),
+                  ],
+                  value: query.archived,
+                  onChanged: queryController.setArchived,
+                ),
               ),
               const SizedBox(height: CascaSpacing.space4),
               CascaTable<ProductListItemModel>(

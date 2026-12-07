@@ -157,6 +157,7 @@ class _EmptyProductRepository implements ProductRepository {
     int pageSize = 10,
     ProductSortField sort = ProductSortField.created,
     bool descending = true,
+    bool archived = false,
   }) async {
     return const PagedResponse(
       items: [],

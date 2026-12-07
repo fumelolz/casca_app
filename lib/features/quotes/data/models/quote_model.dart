@@ -73,7 +73,6 @@ class QuoteItemModel {
   const QuoteItemModel({
     required this.productId,
     required this.sellableItemId,
-    required this.type,
     required this.displayName,
     required this.unitPrice,
     required this.quantity,
@@ -87,7 +86,6 @@ class QuoteItemModel {
       productId: json['productId'] as String,
       productVariantId: json['productVariantId'] as String?,
       sellableItemId: json['sellableItemId'] as String,
-      type: json['type'] as int,
       displayName: json['displayName'] as String,
       unitPrice: _amount(json['unitPrice']),
       quantity: _amount(json['quantity']),
@@ -99,7 +97,6 @@ class QuoteItemModel {
   final String productId;
   final String? productVariantId;
   final String sellableItemId;
-  final int type;
   final String displayName;
   final double unitPrice;
   final double quantity;
@@ -187,7 +184,6 @@ class QuoteProductModel {
   const QuoteProductModel({
     required this.productId,
     required this.sellableItemId,
-    required this.type,
     required this.displayName,
     required this.price,
     required this.sku,
@@ -202,7 +198,6 @@ class QuoteProductModel {
       productId: json['productId'] as String,
       productVariantId: json['productVariantId'] as String?,
       sellableItemId: json['sellableItemId'] as String,
-      type: json['type'] as int,
       displayName: json['displayName'] as String,
       price: _amount(json['price']),
       sku: json['sku'] as String? ?? '',
@@ -217,7 +212,6 @@ class QuoteProductModel {
   final String productId;
   final String? productVariantId;
   final String sellableItemId;
-  final int type;
   final String displayName;
   final double price;
   final String sku;

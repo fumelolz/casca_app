@@ -58,7 +58,6 @@ class CartState {
         item.productId,
         item.productVariantId,
         item.sellableItemId,
-        item.type,
       );
       if (key == line.key) return item;
     }

@@ -12,6 +12,7 @@ import 'package:casca_app/features/products/domain/product_variant_view_rules.da
 import 'package:casca_app/features/products/presentation/providers/product_detail_providers.dart';
 import 'package:casca_app/features/products/presentation/providers/product_form_provider.dart';
 import 'package:casca_app/features/products/presentation/widgets/inventory_movement_modal.dart';
+import 'package:casca_app/features/products/presentation/widgets/product_archive_modal.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_delete_modal.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_detail_cards.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_label_modal.dart';
@@ -126,6 +127,13 @@ class _ProductDetail extends ConsumerWidget {
     );
   }
 
+  Future<void> _archive(BuildContext context) {
+    return showCascaModal<bool>(
+      context: context,
+      builder: (_) => ProductArchiveModal(product: product),
+    );
+  }
+
   Future<void> _delete(BuildContext context) async {
     final router = GoRouter.of(context);
     final deleted = await showCascaModal<bool>(
@@ -167,6 +175,12 @@ class _ProductDetail extends ConsumerWidget {
       if (can('product.delete'))
         CascaActionMenuSection(
           items: [
+            CascaActionMenuItem(
+              id: product.isArchived ? 'restore' : 'archive',
+              label: product.isArchived ? 'Restaurar' : 'Archivar',
+              icon: product.isArchived ? CascaIcons.eye : CascaIcons.eyeSlash,
+              onSelected: () => _archive(context),
+            ),
             CascaActionMenuItem(
               id: 'delete',
               label: 'Eliminar',

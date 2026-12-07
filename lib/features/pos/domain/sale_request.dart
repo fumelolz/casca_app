@@ -6,7 +6,6 @@ Map<String, dynamic> _itemRequest(CartLine line) {
     'productId': line.item.productId,
     'productVariantId': line.item.productVariantId,
     'sellableItemId': line.item.sellableItemId,
-    'type': line.item.type,
     'quantity': line.quantity,
     'customPrice': line.customPrice,
     'priceListId': line.priceListId,

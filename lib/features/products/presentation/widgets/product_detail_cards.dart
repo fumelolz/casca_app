@@ -181,7 +181,12 @@ class _HeroInfo extends StatelessWidget {
                 label: 'Servicio',
                 tone: CascaChipTone.info,
               ),
-            if (!product.isActive)
+            if (product.isArchived)
+              const CascaStatusChip(
+                label: 'Archivado',
+                tone: CascaChipTone.neutral,
+              )
+            else if (!product.isActive)
               const CascaStatusChip(
                 label: 'Inactivo',
                 tone: CascaChipTone.neutral,

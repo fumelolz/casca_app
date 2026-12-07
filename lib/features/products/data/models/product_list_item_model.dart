@@ -38,6 +38,7 @@ class ProductListItemModel {
     this.maximumStock,
     this.maxPrice,
     this.image,
+    this.isArchived = false,
   });
 
   factory ProductListItemModel.fromJson(Map<String, dynamic> json) {
@@ -57,6 +58,7 @@ class ProductListItemModel {
       maxPrice: (json['maxPrice'] as num?)?.toDouble(),
       variantCount: json['variantCount'] as int? ?? 0,
       image: image == null ? null : ProductImageModel.fromJson(image),
+      isArchived: json['isArchived'] as bool? ?? false,
     );
   }
 
@@ -73,6 +75,7 @@ class ProductListItemModel {
   final int productType;
   final bool hasVariants;
   final double? maxPrice;
+  final bool isArchived;
   final int variantCount;
   final ProductImageModel? image;
 

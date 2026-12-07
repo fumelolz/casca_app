@@ -28,12 +28,8 @@ class CartLine {
   final double? customPrice;
   final String? priceListId;
 
-  String get key => cartKey(
-    item.productId,
-    item.productVariantId,
-    item.sellableItemId,
-    item.type,
-  );
+  String get key =>
+      cartKey(item.productId, item.productVariantId, item.sellableItemId);
 
   CartLine withQuantity(double quantity) {
     return CartLine(
@@ -65,9 +61,8 @@ String cartKey(
   String productId,
   String? productVariantId,
   String sellableItemId,
-  int type,
 ) {
-  return '$productId|${productVariantId ?? ''}|$sellableItemId|$type';
+  return '$productId|${productVariantId ?? ''}|$sellableItemId';
 }
 
 bool isAvailable(PosCatalogItemModel item) {
@@ -123,7 +118,6 @@ SalePreviewModel untaxedPreview(List<CartLine> lines) {
         productId: line.item.productId,
         productVariantId: line.item.productVariantId,
         sellableItemId: line.item.sellableItemId,
-        type: line.item.type,
         unitPrice: line.customPrice ?? line.item.price,
         lineTotal: estimateAmount(
           line.quantity,

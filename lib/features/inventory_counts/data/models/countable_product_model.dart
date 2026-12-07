@@ -4,13 +4,13 @@ class CountableProductModel {
     required this.displayName,
     required this.sku,
     required this.affectsInventory,
-    this.productVariantId,
+    required this.productVariantId,
   });
 
   factory CountableProductModel.fromJson(Map<String, dynamic> json) {
     return CountableProductModel(
       productId: json['productId'] as String,
-      productVariantId: json['productVariantId'] as String?,
+      productVariantId: json['productVariantId'] as String,
       displayName: json['displayName'] as String,
       sku: json['sku'] as String? ?? '',
       affectsInventory: json['affectsInventory'] as bool,
@@ -18,12 +18,12 @@ class CountableProductModel {
   }
 
   final String productId;
-  final String? productVariantId;
+  final String productVariantId;
   final String displayName;
   final String sku;
   final bool affectsInventory;
 
-  String get key => '$productId:${productVariantId ?? ''}';
+  String get key => '$productId:$productVariantId';
 }
 
 class CountCategoryModel {

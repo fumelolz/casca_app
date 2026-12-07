@@ -155,6 +155,41 @@ class ProductDeleteController extends Notifier<AsyncValue<void>> {
   }
 }
 
+class ProductArchiveController extends Notifier<AsyncValue<void>> {
+  @override
+  AsyncValue<void> build() => const AsyncData(null);
+
+  Future<bool> change(
+    String productId,
+    int version, {
+    required bool archive,
+  }) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final keepAlive = ref.keepAlive();
+    final repository = ref.read(productRepositoryProvider);
+    final result = await AsyncValue.guard(
+      () => archive
+          ? repository.archiveProduct(productId, version)
+          : repository.restoreProduct(productId, version),
+    );
+    if (ref.mounted) {
+      if (!result.hasError) {
+        ref.invalidate(productListProvider);
+        ref.invalidate(productDetailProvider(productId));
+      }
+      state = result;
+    }
+    keepAlive.close();
+    return !result.hasError;
+  }
+}
+
+final productArchiveControllerProvider =
+    NotifierProvider.autoDispose<ProductArchiveController, AsyncValue<void>>(
+      ProductArchiveController.new,
+    );
+
 final productDeleteControllerProvider =
     NotifierProvider.autoDispose<ProductDeleteController, AsyncValue<void>>(
       ProductDeleteController.new,

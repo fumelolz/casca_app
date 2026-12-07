@@ -155,7 +155,7 @@ class CountEditorController extends Notifier<CountEditorState> {
     return ref.mounted && state.pending.isEmpty;
   }
 
-  Future<bool> addProduct(String productId, String? variantId) {
+  Future<bool> addProduct(String productId, String variantId) {
     return _action(
       'No fue posible registrar el producto.',
       () => _repository.scan(countId, productId, variantId),

@@ -14,6 +14,7 @@ class ProductListQuery {
     this.pageSize = 10,
     this.sort = ProductSortField.created,
     this.descending = true,
+    this.archived = false,
   });
 
   final String search;
@@ -21,12 +22,14 @@ class ProductListQuery {
   final int pageSize;
   final ProductSortField sort;
   final bool descending;
+  final bool archived;
 
   ProductListQuery copyWith({
     String? search,
     int? page,
     ProductSortField? sort,
     bool? descending,
+    bool? archived,
   }) {
     return ProductListQuery(
       search: search ?? this.search,
@@ -34,6 +37,7 @@ class ProductListQuery {
       pageSize: pageSize,
       sort: sort ?? this.sort,
       descending: descending ?? this.descending,
+      archived: archived ?? this.archived,
     );
   }
 }
@@ -69,6 +73,11 @@ class ProductListQueryController extends Notifier<ProductListQuery> {
     state = state.copyWith(sort: sort, descending: descending, page: 1);
   }
 
+  void setArchived(bool archived) {
+    if (archived == state.archived) return;
+    state = state.copyWith(archived: archived, page: 1);
+  }
+
   void resetSort() => setSort(ProductSortField.created, descending: true);
 }
 
@@ -86,5 +95,6 @@ final productListProvider =
         pageSize: query.pageSize,
         sort: query.sort,
         descending: query.descending,
+        archived: query.archived,
       );
     }, keptBetweenVisits: true);

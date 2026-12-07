@@ -53,9 +53,9 @@ class InventoryCountRepository {
     );
   }
 
-  Future<void> scan(String countId, String productId, String? variantId) {
+  Future<void> scan(String countId, String productId, String variantId) {
     final query = Uri(
-      queryParameters: {'productId': productId, 'variantId': ?variantId},
+      queryParameters: {'productId': productId, 'variantId': variantId},
     ).query;
     return _api.postVoid(
       '${InventoryCountEndpoints.scan(countId)}?$query',
@@ -67,7 +67,7 @@ class InventoryCountRepository {
     String countId,
     String productId, {
     required double quantity,
-    String? variantId,
+    required String variantId,
   }) {
     return _api.patch(
       InventoryCountEndpoints.quantity(countId, productId),

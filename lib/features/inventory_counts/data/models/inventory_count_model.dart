@@ -54,7 +54,7 @@ class InventoryCountItemModel {
     required this.productId,
     required this.productName,
     required this.countedQuantity,
-    this.productVariantId,
+    required this.productVariantId,
     this.variantName,
     this.expectedQuantity,
     this.unitCost,
@@ -67,7 +67,7 @@ class InventoryCountItemModel {
   factory InventoryCountItemModel.fromJson(Map<String, dynamic> json) {
     return InventoryCountItemModel(
       productId: json['productId'] as String,
-      productVariantId: json['productVariantId'] as String?,
+      productVariantId: json['productVariantId'] as String,
       productName: json['productName'] as String,
       variantName: json['variantName'] as String?,
       expectedQuantity: _number(json['expectedQuantity']),
@@ -81,7 +81,7 @@ class InventoryCountItemModel {
   }
 
   final String productId;
-  final String? productVariantId;
+  final String productVariantId;
   final String productName;
   final String? variantName;
   final double? expectedQuantity;
@@ -92,7 +92,7 @@ class InventoryCountItemModel {
   final bool inRecount;
   final double? firstRoundQuantity;
 
-  String get key => '$productId:${productVariantId ?? ''}';
+  String get key => '$productId:$productVariantId';
 
   InventoryCountItemModel withCounted(double quantity) {
     return InventoryCountItemModel(

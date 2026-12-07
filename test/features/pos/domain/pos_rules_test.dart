@@ -20,7 +20,6 @@ PosCatalogItemModel _item({
     id: id,
     productId: 'p1',
     sellableItemId: saleUnit,
-    type: 0,
     displayName: 'Arroz',
     price: price,
     sku: 'A1',

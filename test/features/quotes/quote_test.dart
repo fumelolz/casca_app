@@ -23,8 +23,8 @@ import '../../support/fake_auth_repository.dart';
 
 const _product = QuoteProductModel(
   productId: 'p1',
+  productVariantId: 'v1',
   sellableItemId: 'u1',
-  type: 0,
   displayName: 'Anillo de plata',
   price: 100,
   sku: 'ANI-1',
@@ -33,9 +33,8 @@ const _product = QuoteProductModel(
 
 Map<String, Object?> _item(num quantity) => {
   'productId': 'p1',
-  'productVariantId': null,
+  'productVariantId': 'v1',
   'sellableItemId': 'u1',
-  'type': 0,
   'displayName': 'Anillo de plata',
   'unitPrice': 100,
   'quantity': quantity,
@@ -88,8 +87,8 @@ class _Server {
           'items': [
             {
               'productId': 'p1',
+              'productVariantId': 'v1',
               'sellableItemId': 'u1',
-              'type': 0,
               'displayName': 'Anillo de plata',
               'price': 100,
               'sku': 'ANI-1',
@@ -287,9 +286,8 @@ void main() {
     expect(body['items'], [
       {
         'productId': 'p1',
-        'productVariantId': null,
+        'productVariantId': 'v1',
         'sellableItemId': 'u1',
-        'type': 0,
         'quantity': 1.0,
       },
     ]);

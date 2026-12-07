@@ -6,7 +6,6 @@ class SalePreviewLineModel {
   const SalePreviewLineModel({
     required this.productId,
     required this.sellableItemId,
-    required this.type,
     required this.unitPrice,
     required this.lineTotal,
     this.productVariantId,
@@ -23,7 +22,6 @@ class SalePreviewLineModel {
       productId: json['productId'] as String,
       productVariantId: json['productVariantId'] as String?,
       sellableItemId: json['sellableItemId'] as String,
-      type: json['type'] as int,
       unitPrice: _amount(json['unitPrice']),
       lineTotal: _amount(json['lineTotal']),
       ivaType: json['ivaType'] as int?,
@@ -38,7 +36,6 @@ class SalePreviewLineModel {
   final String productId;
   final String? productVariantId;
   final String sellableItemId;
-  final int type;
   final double unitPrice;
   final double lineTotal;
   final int? ivaType;

@@ -15,6 +15,7 @@ class ProductDetailModel {
     this.defaultVariantId,
     this.saleUnits = const [],
     this.isActive = true,
+    this.isArchived = false,
     this.description,
     this.categoryId,
     this.categoryName,
@@ -55,6 +56,7 @@ class ProductDetailModel {
       productType: json['productType'] as int,
       version: json['version'] as int,
       isActive: json['isActive'] as bool? ?? true,
+      isArchived: json['isArchived'] as bool? ?? false,
       ivaRate: json['defaultTaxRate'] as int,
       iepsRate: json['defaultIepsTaxRate'] as int,
       iepsQuantityFactor: number('iepsQuantityFactor'),
@@ -87,6 +89,7 @@ class ProductDetailModel {
   final int productType;
   final int version;
   final bool isActive;
+  final bool isArchived;
   final int ivaRate;
   final int iepsRate;
   final double? iepsQuantityFactor;

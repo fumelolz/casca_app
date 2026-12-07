@@ -100,6 +100,7 @@ void main() {
       'order': 'desc',
       'page': 1,
       'pageSize': 10,
+      'archived': false,
     });
     expect(find.text(r'+$3.00 (17%)'), findsNWidgets(2));
     expect(find.text(r'$18.00 – $25.00'), findsOneWidget);
