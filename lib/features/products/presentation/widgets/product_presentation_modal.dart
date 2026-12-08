@@ -10,6 +10,7 @@ import 'package:casca_app/features/products/presentation/widgets/product_choice_
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
+import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_delete_modal.dart';
 import 'package:casca_app/shared/ui/casca_field.dart';
@@ -44,6 +45,7 @@ class _ProductPresentationModalState
   final _quantity = TextEditingController();
   final _price = TextEditingController();
   final _barcode = TextEditingController();
+  bool _showBarcode = false;
   PresentationSize? _size;
   ProductUnit _unit = ProductUnit.piece;
   late String _containsId = _base?.id ?? '';
@@ -429,21 +431,31 @@ class _ProductPresentationModalState
                   validator: _validatePrice,
                 ),
               ),
-              CascaField(
-                key: const ValueKey('barcode'),
-                label: 'Código de barras (opcional)',
-                child: CascaInput(
-                  controller: _barcode,
-                  hintText: 'Escanea o escribe el código',
-                  maxLength: _maxBarcodeLength,
-                  action: cascaScanButton(
-                    context,
-                    ref,
+              if (!_showBarcode)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: CascaLink(
+                    key: const ValueKey('add-barcode'),
+                    label: '+ Agregar código de barras',
+                    onTap: () => setState(() => _showBarcode = true),
+                  ),
+                )
+              else
+                CascaField(
+                  key: const ValueKey('barcode'),
+                  label: 'Código de barras',
+                  child: CascaInput(
                     controller: _barcode,
+                    hintText: 'Escanea o escribe el código',
                     maxLength: _maxBarcodeLength,
+                    action: cascaScanButton(
+                      context,
+                      ref,
+                      controller: _barcode,
+                      maxLength: _maxBarcodeLength,
+                    ),
                   ),
                 ),
-              ),
               if (warning != null)
                 Text(
                   warning,

@@ -28,6 +28,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
+import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_segmented_control.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
@@ -144,6 +145,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late final _initialStock = _amount(_current?.stock);
   late final _minimumStock = _amount(_current?.minimumStock);
   late final _maximumStock = _amount(_current?.maximumStock);
+  late bool _showDescription =
+      _current?.description?.trim().isNotEmpty ?? false;
+  late bool _showMaximum = _current?.maximumStock != null;
+  late bool _showBarcode = _barcode.text.trim().isNotEmpty;
 
   bool get _isService => _kind == ProductKind.service;
   bool get _hasVariants => _current?.hasVariants ?? false;
@@ -405,15 +410,21 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             ],
           ),
         ),
-        CascaField(
-          label: 'Descripción',
-          child: CascaInput(
-            controller: _description,
-            hintText: 'Descripción del producto',
-            maxLength: _maxDescriptionLength,
-            lines: 3,
+        if (_showDescription)
+          CascaField(
+            label: 'Descripción',
+            child: CascaInput(
+              controller: _description,
+              hintText: 'Descripción del producto',
+              maxLength: _maxDescriptionLength,
+              lines: 3,
+            ),
+          )
+        else
+          _RevealLink(
+            label: '+ Agregar descripción',
+            onTap: () => setState(() => _showDescription = true),
           ),
-        ),
       ]),
     );
   }
@@ -470,21 +481,27 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                   onChanged: (unit) => setState(() => _unit = unit),
                 ),
               ),
-              CascaField(
-                label: 'Código de barras',
-                child: CascaInput(
-                  controller: _barcode,
-                  hintText: 'Opcional',
-                  maxLength: _maxBarcodeLength,
-                  action: cascaScanButton(
-                    context,
-                    ref,
+              if (_showBarcode)
+                CascaField(
+                  label: 'Código de barras',
+                  child: CascaInput(
                     controller: _barcode,
+                    hintText: 'Escanea o escribe el código',
                     maxLength: _maxBarcodeLength,
+                    action: cascaScanButton(
+                      context,
+                      ref,
+                      controller: _barcode,
+                      maxLength: _maxBarcodeLength,
+                    ),
                   ),
                 ),
-              ),
             ],
+          ),
+        if (!_isService && !_showBarcode)
+          _RevealLink(
+            label: '+ Agregar código de barras',
+            onTap: () => setState(() => _showBarcode = true),
           ),
         if (_isEdit)
           Text(
@@ -498,41 +515,49 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   Widget _inventoryCard() {
     return CascaCard(
       title: 'Inventario',
-      child: ProductFieldRow(
-        children: [
-          CascaField(
-            label: _isEdit ? 'Existencias' : 'Stock inicial',
-            child: ProductAmountInput(
-              controller: _initialStock,
-              hintText: '0',
-              unit: _unit.symbol,
-              enabled: !_isEdit,
-              validator: validateOptionalAmount,
-            ),
-          ),
-          CascaField(
-            label: 'Stock mínimo',
-            child: ProductAmountInput(
-              controller: _minimumStock,
-              hintText: '0',
-              unit: _unit.symbol,
-              validator: validateOptionalAmount,
-            ),
-          ),
-          CascaField(
-            label: 'Stock máximo',
-            child: ProductAmountInput(
-              controller: _maximumStock,
-              hintText: 'Opcional',
-              unit: _unit.symbol,
-              validator: (value) => validateMaximumStock(
-                value,
-                minimumStock: parseAmount(_minimumStock.text) ?? 0,
+      child: _FieldColumn([
+        ProductFieldRow(
+          children: [
+            CascaField(
+              label: _isEdit ? 'Existencias' : 'Stock inicial',
+              child: ProductAmountInput(
+                controller: _initialStock,
+                hintText: '0',
+                unit: _unit.symbol,
+                enabled: !_isEdit,
+                validator: validateOptionalAmount,
               ),
             ),
+            CascaField(
+              label: 'Stock mínimo',
+              child: ProductAmountInput(
+                controller: _minimumStock,
+                hintText: '0',
+                unit: _unit.symbol,
+                validator: validateOptionalAmount,
+              ),
+            ),
+            if (_showMaximum)
+              CascaField(
+                label: 'Stock máximo',
+                child: ProductAmountInput(
+                  controller: _maximumStock,
+                  hintText: 'Opcional',
+                  unit: _unit.symbol,
+                  validator: (value) => validateMaximumStock(
+                    value,
+                    minimumStock: parseAmount(_minimumStock.text) ?? 0,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (!_showMaximum)
+          _RevealLink(
+            label: '+ Agregar stock máximo',
+            onTap: () => setState(() => _showMaximum = true),
           ),
-        ],
-      ),
+      ]),
     );
   }
 
@@ -804,6 +829,21 @@ class _CardColumn extends StatelessWidget {
           card,
         ],
       ],
+    );
+  }
+}
+
+class _RevealLink extends StatelessWidget {
+  const _RevealLink({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: CascaLink(label: label, onTap: onTap),
     );
   }
 }

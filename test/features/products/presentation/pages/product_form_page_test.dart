@@ -311,6 +311,30 @@ void main() {
   });
 
   group('crear', () {
+    testWidgets('descripción y stock máximo se agregan solo si se piden', (
+      tester,
+    ) async {
+      final server = _Server();
+      await _pump(tester, server);
+      expect(find.text('Descripción'), findsNothing);
+      expect(find.text('Stock máximo'), findsNothing);
+
+      await _fillNewProduct(tester);
+      await tester.ensureVisible(find.text('+ Agregar descripción'));
+      await _tapText(tester, '+ Agregar descripción');
+      await _fill(tester, 'Descripción', 'Grano largo');
+      await tester.ensureVisible(find.text('+ Agregar stock máximo'));
+      await _tapText(tester, '+ Agregar stock máximo');
+      await _fill(tester, 'Stock máximo', '40');
+      expect(find.text('+ Agregar stock máximo'), findsNothing);
+
+      await _tapText(tester, 'Guardar');
+
+      final body = server.sent('POST').single.data as Map<String, dynamic>;
+      expect(body['description'], 'Grano largo');
+      expect(body['maximumStock'], 40);
+    });
+
     testWidgets('exige nombre, categoría y precio', (tester) async {
       final server = _Server();
       await _pump(tester, server);
@@ -328,6 +352,8 @@ void main() {
       await _fillNewProduct(tester);
       await _fill(tester, 'Costo', '12');
       await _fill(tester, 'Stock inicial', '10');
+      await tester.ensureVisible(find.text('+ Agregar código de barras'));
+      await _tapText(tester, '+ Agregar código de barras');
       await _fill(tester, 'Código de barras', '750100');
 
       await _tapText(tester, 'Guardar');
@@ -349,6 +375,8 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _Server(), scanned: ' 750999 ');
+      await tester.ensureVisible(find.text('+ Agregar código de barras'));
+      await _tapText(tester, '+ Agregar código de barras');
 
       await tester.tap(find.bySemanticsLabel('Escanear código de barras'));
       await tester.pumpAndSettle();
@@ -796,6 +824,8 @@ void main() {
     testWidgets('conserva marca y versión y no envía precios', (tester) async {
       final server = _Server()..saveStatus = 200;
       await _pump(tester, server, productId: 'p1');
+      expect(find.text('Descripción'), findsOneWidget);
+      expect(find.text('Stock máximo'), findsOneWidget);
       await _fill(tester, 'Nombre', 'Arroz integral');
 
       await _tapText(tester, 'Guardar');

@@ -397,6 +397,9 @@ void main() {
     await tester.pump();
 
     expect(find.text('1 kg ≈ 16.5 Pieza'), findsOneWidget);
+    expect(find.widgetWithText(CascaField, 'Código de barras'), findsNothing);
+    await _tapText(tester, '+ Agregar código de barras');
+    await _fill(tester, 'Código de barras', '7501');
 
     await _tapText(tester, 'Agregar');
 
@@ -405,6 +408,7 @@ void main() {
     expect(post.data, containsPair('unitOfMeasure', 1));
     expect(post.data, containsPair('conversionFactor', 16.5));
     expect(post.data, containsPair('name', 'Kilo'));
+    expect(post.data, containsPair('barcode', '7501'));
   });
 
   testWidgets('registra una compra por presentación en la unidad base', (
