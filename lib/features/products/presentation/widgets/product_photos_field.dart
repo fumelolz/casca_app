@@ -63,6 +63,9 @@ class ProductPhotosField extends ConsumerWidget {
       children: [
         CascaImageGrid(
           maxSecondary: maxSecondaryPhotos,
+          layout: CascaImageGridLayout.row,
+          emptyHint:
+              'Agrega hasta ${maxSecondaryPhotos + 1} fotos del producto.',
           busy: photos.busy,
           loading: photos.loading,
           main: main == null
@@ -116,6 +119,9 @@ class ProductPhotosField extends ConsumerWidget {
           ],
           onAdd: photos.freeSlots > 0 ? () => _choose(context, ref) : null,
           onReorder: controller.reorder,
+          onMakeMain: isEdit
+              ? null
+              : (index) => controller.makeMain(photos.secondary[index].id),
         ),
         if (error != null) ...[
           const SizedBox(height: CascaSpacing.space2),

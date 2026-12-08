@@ -433,7 +433,8 @@ void main() {
       final server = _Server();
       await _pump(tester, server);
       await _tapText(tester, 'Agregar foto');
-      expect(find.text('Principal'), findsOneWidget);
+      expect(find.text('Agregar foto'), findsNothing);
+      expect(find.bySemanticsLabel('Agregar imagen'), findsOneWidget);
       expect(server.sent('POST'), isEmpty);
       await _fillNewProduct(tester);
 

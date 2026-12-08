@@ -2,6 +2,7 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_image_grid.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +23,9 @@ Future<void> _pump(
   bool loading = false,
   double width = 390,
   VoidCallback? onAdd,
+  CascaImageGridLayout layout = CascaImageGridLayout.mosaic,
+  ValueChanged<int>? onMakeMain,
+  CascaImageReorder? onReorder,
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -36,6 +40,10 @@ Future<void> _pump(
           secondary: [for (final id in ids.skip(1)) _item(id)],
           loading: loading,
           onAdd: onAdd ?? () {},
+          layout: layout,
+          onMakeMain: onMakeMain,
+          onReorder: onReorder,
+          emptyHint: 'Agrega hasta 7 fotos.',
         ),
       ),
     ),
@@ -49,6 +57,74 @@ Future<void> _swipe(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('en fila la principal es más grande que las demás', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      ids: ['a', 'b', 'c'],
+      width: 1000,
+      layout: CascaImageGridLayout.row,
+    );
+
+    Size tile(String text) => tester.getSize(
+      find.ancestor(
+        of: find.text(text),
+        matching: find.byType(CascaActionMenu),
+      ),
+    );
+    expect(find.byType(PageView), findsNothing);
+    expect(find.text('mini a'), findsOneWidget);
+    expect(tile('mini b'), tile('mini c'));
+    expect(tile('mini a').height, greaterThan(tile('mini b').height));
+    expect(tile('mini a').height, lessThan(120));
+    Rect rect(String text) => tester.getRect(
+      find.ancestor(
+        of: find.text(text),
+        matching: find.byType(CascaActionMenu),
+      ),
+    );
+    expect(rect('mini b').bottom, closeTo(rect('mini a').bottom, 0.01));
+    expect(find.text('Principal'), findsNothing);
+    expect(find.bySemanticsLabel('Agregar imagen'), findsOneWidget);
+    expect(find.text('Agrega hasta 7 fotos.'), findsNothing);
+  });
+
+  testWidgets('en fila arrastrar una foto a la principal la vuelve principal', (
+    tester,
+  ) async {
+    int? promoted;
+    await _pump(
+      tester,
+      ids: ['a', 'b', 'c'],
+      width: 1000,
+      layout: CascaImageGridLayout.row,
+      onMakeMain: (index) => promoted = index,
+      onReorder: (_, _) {},
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('mini c')),
+    );
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    final target = tester.getCenter(find.text('mini a').first);
+    await gesture.moveBy(const Offset(-10, 0));
+    await tester.pump();
+    await gesture.moveTo(target);
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(promoted, 1);
+  });
+
+  testWidgets('en fila sin fotos muestra agregar y el aviso', (tester) async {
+    await _pump(tester, ids: const [], layout: CascaImageGridLayout.row);
+
+    expect(find.text('Agregar foto'), findsOneWidget);
+    expect(find.text('Agrega hasta 7 fotos.'), findsOneWidget);
+  });
+
   testWidgets('en escritorio la principal va junto a dos filas de tres', (
     tester,
   ) async {

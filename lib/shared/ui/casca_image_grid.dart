@@ -20,8 +20,12 @@ const double _optionsSize = 44;
 const double _selectedBorderWidth = 2;
 const int _loadingTiles = 2;
 const Duration _pageDuration = Duration(milliseconds: 250);
+const double _rowTileSize = 104;
+const double _rowSecondarySize = 72;
 
 typedef CascaImageReorder = void Function(int oldIndex, int newIndex);
+
+enum CascaImageGridLayout { mosaic, row }
 
 class CascaImageItem {
   const CascaImageItem({
@@ -47,6 +51,9 @@ class CascaImageGrid extends StatelessWidget {
     this.busy = false,
     this.loading = false,
     this.maxSecondary = _defaultMaxSecondary,
+    this.layout = CascaImageGridLayout.mosaic,
+    this.emptyHint,
+    this.onMakeMain,
   });
 
   final int maxSecondary;
@@ -56,9 +63,13 @@ class CascaImageGrid extends StatelessWidget {
   final CascaImageReorder? onReorder;
   final bool busy;
   final bool loading;
+  final CascaImageGridLayout layout;
+  final String? emptyHint;
+  final ValueChanged<int>? onMakeMain;
 
   @override
   Widget build(BuildContext context) {
+    if (layout == CascaImageGridLayout.row) return _Strip(this);
     if (MediaQuery.sizeOf(context).width <= mobileBreakpoint) {
       return _Carousel(this);
     }
@@ -627,6 +638,71 @@ class _AddTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Strip extends StatelessWidget {
+  const _Strip(this.grid);
+
+  final CascaImageGrid grid;
+
+  @override
+  Widget build(BuildContext context) {
+    final main = grid.main;
+    final add = grid.busy ? null : grid.onAdd;
+    final hint = grid.emptyHint;
+    final empty = main == null && grid.secondary.isEmpty && !grid.loading;
+    final addSize = main == null ? _rowTileSize : _rowSecondarySize;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        spacing: CascaSpacing.space3,
+        children: [
+          if (main != null) _mainTile(main),
+          for (final (position, item) in grid.secondary.indexed)
+            _Reorderable(
+              key: ValueKey(item.id),
+              index: position,
+              size: _rowSecondarySize,
+              preview: item.child,
+              onReorder: grid.busy ? null : grid.onReorder,
+              child: _ImageTile(item: item, size: _rowSecondarySize),
+            ),
+          if (grid.loading)
+            for (var i = 0; i < _loadingTiles; i++)
+              const CascaSkeleton(
+                width: _rowSecondarySize,
+                height: _rowSecondarySize,
+                borderRadius: CascaRadius.md,
+              ),
+          if (grid.onAdd != null && !grid.loading)
+            _AddTile(
+              width: addSize,
+              height: addSize,
+              label: main == null ? 'Agregar foto' : 'Agregar imagen',
+              showLabel: main == null,
+              busy: grid.busy,
+              onTap: add,
+            ),
+          if (empty && hint != null)
+            Text(hint, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
+
+  Widget _mainTile(CascaImageItem main) {
+    final tile = _ImageTile(item: main, size: _rowTileSize);
+    final makeMain = grid.busy ? null : grid.onMakeMain;
+    if (makeMain == null) return tile;
+
+    return DragTarget<int>(
+      onAcceptWithDetails: (details) => makeMain(details.data),
+      builder: (context, candidates, rejected) =>
+          Opacity(opacity: candidates.isEmpty ? 1 : 0.6, child: tile),
     );
   }
 }
