@@ -11,6 +11,8 @@ import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:casca_app/features/products/domain/product_form_rules.dart';
+import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -56,7 +58,11 @@ Map<String, dynamic> _variant(String id, String size, int position) => {
   ],
 };
 
-Map<String, dynamic> _detail({bool variants = false}) => {
+Map<String, dynamic> _detail({
+  bool variants = false,
+  bool presentations = false,
+  bool kilo = false,
+}) => {
   'id': 'p1',
   'name': 'Arroz',
   'sku': 'ARZ-1',
@@ -75,16 +81,47 @@ Map<String, dynamic> _detail({bool variants = false}) => {
   'image': {'webpThumbnailUrl': '/images/main.webp'},
   'variants': variants
       ? [_variant('v1', 'CH', 0), _variant('v2', 'M', 1)]
+      : presentations
+      ? [
+          {
+            ..._variant('dv', 'Arroz', 0),
+            'isDefault': true,
+            'options': <Object>[],
+          },
+        ]
       : <Object>[],
   'saleUnits': [
     {
-      'unitOfMeasure': 1,
+      'id': 'u1',
+      'unitOfMeasure': presentations ? 0 : 1,
       'barcode': '750',
       'price': 18,
       'cost': 0,
       'isInventoryBaseUnit': true,
       'allowsDecimalQuantity': false,
     },
+    if (kilo)
+      {
+        'id': 'u-kilo',
+        'name': 'Kilo',
+        'unitOfMeasure': 1,
+        'conversionFactor': 25,
+        'price': 60,
+        'cost': 0,
+        'isInventoryBaseUnit': false,
+        'allowsDecimalQuantity': true,
+      },
+    if (kilo)
+      {
+        'id': 'u-caja',
+        'name': 'Caja',
+        'unitOfMeasure': 0,
+        'conversionFactor': 120,
+        'price': 250,
+        'cost': 0,
+        'isInventoryBaseUnit': false,
+        'allowsDecimalQuantity': false,
+      },
   ],
 };
 
@@ -99,9 +136,15 @@ Map<String, dynamic> _movement(String name, double quantity, int reason) => {
 };
 
 class _Server {
-  _Server({this.variants = false});
+  _Server({
+    this.variants = false,
+    this.presentations = false,
+    this.kilo = false,
+  });
 
   final bool variants;
+  final bool presentations;
+  final bool kilo;
   final requests = <RequestOptions>[];
   int writeStatus = 200;
   int movementPages = 1;
@@ -147,7 +190,13 @@ class _Server {
         },
       }, 200);
     }
-    return jsonResponse({'data': _detail(variants: variants)}, 200);
+    return jsonResponse({
+      'data': _detail(
+        variants: variants,
+        presentations: presentations || kilo,
+        kilo: kilo,
+      ),
+    }, 200);
   }
 }
 
@@ -221,7 +270,8 @@ void main() {
     expect(find.text('Arroz'), findsOneWidget);
     expect(find.text('Categoría Abarrotes'), findsOneWidget);
     expect(find.text('SKU ARZ-1   ·   Cód. de barras 750'), findsOneWidget);
-    expect(find.text(r'$18.00'), findsOneWidget);
+    expect(find.text(r'$18.00'), findsNWidgets(2));
+    expect(find.text('Presentaciones'), findsOneWidget);
     expect(find.text('IVA 0%'), findsOneWidget);
     expect(find.text('Bajo'), findsOneWidget);
     expect(find.text(r'$12.50'), findsOneWidget);
@@ -284,6 +334,108 @@ void main() {
     });
     expect(find.text('Guardar'), findsNothing);
     expect(server.sent('GET').length, greaterThan(gets));
+  });
+
+  testWidgets('agrega una presentación suelta y avisa la conversión', (
+    tester,
+  ) async {
+    final server = _Server(presentations: true);
+    await _pump(tester, server);
+
+    await _tapText(tester, 'Agregar presentación');
+    expect(find.text('Por paquete o caja'), findsOneWidget);
+    expect(find.widgetWithText(CascaField, 'Nombre'), findsNothing);
+    await _tapText(tester, 'Suelto');
+    expect(find.text('¿Cuántos trae cada uno?'), findsOneWidget);
+    await _fill(tester, 'Hoy lo vendes como', 'Paquete');
+    await _fill(tester, 'Lo vas a vender por', 'Rollo');
+    await tester.pump();
+    await _fill(tester, '¿Cuántos Rollo trae un Paquete?', '12');
+    await tester.pump();
+    await _fill(tester, 'Precio por Rollo', '12');
+    await tester.pump();
+
+    expect(find.text('1 Paquete = 12 Rollo'), findsOneWidget);
+    expect(
+      find.text('Tu existencia se contará en Rollo: 20 Paquete → 240 Rollo.'),
+      findsOneWidget,
+    );
+
+    await _tapText(tester, 'Agregar');
+
+    final post = server.sent('POST').single;
+    expect(post.path, ProductEndpoints.variantBaseUnit('p1', 'dv'));
+    expect(post.data, {
+      'newUnitName': 'Rollo',
+      'currentUnitName': 'Paquete',
+      'unitsPerCurrentUnit': 12.0,
+      'price': 12.0,
+      'barcode': null,
+      'version': 3,
+    });
+    expect(find.text('Lo vas a vender por'), findsNothing);
+  });
+
+  testWidgets('agrega una presentación por kilo con equivalencia aproximada', (
+    tester,
+  ) async {
+    final server = _Server(presentations: true);
+    await _pump(tester, server);
+
+    await _tapText(tester, 'Agregar presentación');
+    await _tapText(tester, 'Por paquete o caja');
+    await tester.tap(
+      find.widgetWithText(CascaSelect<ProductUnit>, 'Por pieza'),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Por kilogramo').last);
+    await tester.pumpAndSettle();
+    await _fill(tester, 'Nombre', 'Kilo');
+    await tester.pump();
+    await _fill(tester, '1 kg trae aproximadamente (Pieza)', '16.5');
+    await _fill(tester, 'Precio de venta', '60');
+    await tester.pump();
+
+    expect(find.text('1 kg ≈ 16.5 Pieza'), findsOneWidget);
+
+    await _tapText(tester, 'Agregar');
+
+    final post = server.sent('POST').single;
+    expect(post.path, ProductEndpoints.variantSaleUnits('p1', 'dv'));
+    expect(post.data, containsPair('unitOfMeasure', 1));
+    expect(post.data, containsPair('conversionFactor', 16.5));
+    expect(post.data, containsPair('name', 'Kilo'));
+  });
+
+  testWidgets('registra una compra por presentación en la unidad base', (
+    tester,
+  ) async {
+    final server = _Server(kilo: true);
+    await _pump(tester, server);
+
+    await _tapText(tester, 'Ajustar existencias');
+    await tester.tap(find.byKey(const ValueKey('unit')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Caja').last);
+    await tester.pumpAndSettle();
+    await _fill(tester, 'Cantidad', '2');
+    await _fill(tester, 'Costo por Caja', '240');
+    await tester.pump();
+
+    expect(
+      find.text('= 240 Pieza · Existencia después del ajuste: 260'),
+      findsOneWidget,
+    );
+
+    await _tapText(tester, 'Guardar');
+
+    final post = server.sent('POST').single;
+    expect(post.data, {
+      'type': 0,
+      'quantity': 240.0,
+      'unitCost': 2.0,
+      'reason': 0,
+    });
   });
 
   testWidgets('una compra exige el costo unitario', (tester) async {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
+import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
 
 const int _quantityDecimals = 3;
@@ -66,7 +67,46 @@ String cartKey(
 }
 
 bool isAvailable(PosCatalogItemModel item) {
-  return !item.affectsInventory || item.quantity > 0;
+  if (!item.affectsInventory) return true;
+  return item.allowsDecimalQuantity
+      ? item.quantity > 0
+      : item.quantity + 1e-6 >= item.conversionFactor;
+}
+
+bool hasStock(PosCatalogItemModel item) =>
+    !item.affectsInventory || item.quantity > 0;
+
+int presentationsInCart(List<CartLine> lines, PosCatalogItemModel group) =>
+    lines.where((line) => _sharesStock(line.item, group)).length;
+
+bool _sharesStock(PosCatalogItemModel a, PosCatalogItemModel b) {
+  final variant = a.productVariantId;
+  return variant == null || variant.isEmpty
+      ? a.id == b.id
+      : variant == b.productVariantId;
+}
+
+double presentationsAvailable(PosCatalogItemModel item) {
+  if (item.conversionFactor <= 0) return 0;
+  final available = item.quantity / item.conversionFactor;
+  final precision = item.allowsDecimalQuantity ? 1000 : 1;
+  return math.max(0, (available * precision + 1e-6).floor() / precision);
+}
+
+String unitSymbol(int unitOfMeasure) => switch (unitOfMeasure) {
+  1 => 'kg',
+  2 => 'm',
+  _ => 'pz',
+};
+
+String presentationLabel(PosCatalogItemModel item) {
+  final name = item.presentationName?.trim() ?? '';
+  if (name.isNotEmpty) return name;
+  return switch (item.unitOfMeasure) {
+    1 => 'Kilogramo',
+    2 => 'Metro',
+    _ => 'Pieza',
+  };
 }
 
 bool isValidQuantity(PosCatalogItemModel item, double quantity) {
@@ -100,7 +140,7 @@ double maxQuantity(List<CartLine> lines, PosCatalogItemModel item, String key) {
   }
 
   final reservedByOthers = lines
-      .where((line) => line.key != key && line.item.id == item.id)
+      .where((line) => line.key != key && _sharesStock(line.item, item))
       .fold(
         0.0,
         (sum, line) => sum + line.quantity * line.item.conversionFactor,
@@ -131,4 +171,33 @@ SalePreviewModel untaxedPreview(List<CartLine> lines) {
   );
 
   return SalePreviewModel(items: items, subtotal: total, finalTotal: total);
+}
+
+String? measureSymbol(PosCatalogItemModel item) => switch (item.unitOfMeasure) {
+  1 => 'kg',
+  2 => 'm',
+  _ => null,
+};
+
+String quantityLabel(PosCatalogItemModel item) => switch (item.unitOfMeasure) {
+  1 => 'Peso',
+  2 => 'Largo',
+  _ => 'Cantidad',
+};
+
+double baseQuantityFor(PosCatalogItemModel item, double quantity) {
+  final base = roundQuantity(quantity * item.conversionFactor);
+  if (item.baseAllowsDecimals || base == base.truncateToDouble()) return base;
+  return math.max(1, base.roundToDouble());
+}
+
+String? baseEquivalence(PosCatalogItemModel item, double quantity) {
+  if (!item.affectsInventory ||
+      item.conversionFactor == 1 ||
+      item.unitOfMeasure == item.baseUnitOfMeasure) {
+    return null;
+  }
+  final name = item.baseUnitName?.trim() ?? '';
+  final unit = name.isNotEmpty ? name : unitSymbol(item.baseUnitOfMeasure);
+  return '≈ ${formatQuantity(baseQuantityFor(item, quantity))} $unit';
 }

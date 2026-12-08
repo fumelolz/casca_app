@@ -190,6 +190,33 @@ final productArchiveControllerProvider =
       ProductArchiveController.new,
     );
 
+class ProductPresentationController extends Notifier<AsyncValue<void>> {
+  @override
+  AsyncValue<void> build() => const AsyncData(null);
+
+  Future<bool> run(String productId, Future<void> Function() action) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final keepAlive = ref.keepAlive();
+    final result = await AsyncValue.guard(action);
+    if (ref.mounted) {
+      if (!result.hasError) {
+        ref.invalidate(productListProvider);
+        ref.invalidate(productDetailProvider(productId));
+      }
+      state = result;
+    }
+    keepAlive.close();
+    return !result.hasError;
+  }
+}
+
+final productPresentationControllerProvider =
+    NotifierProvider.autoDispose<
+      ProductPresentationController,
+      AsyncValue<void>
+    >(ProductPresentationController.new);
+
 final productDeleteControllerProvider =
     NotifierProvider.autoDispose<ProductDeleteController, AsyncValue<void>>(
       ProductDeleteController.new,

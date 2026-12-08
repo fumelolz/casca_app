@@ -26,6 +26,12 @@ abstract final class ProductEndpoints {
   static String variantImage(String productId, String variantId) =>
       '${variant(productId, variantId)}/image';
 
+  static String variantSaleUnits(String productId, String variantId) =>
+      '${variant(productId, variantId)}/sale-units';
+
+  static String variantBaseUnit(String productId, String variantId) =>
+      '${variant(productId, variantId)}/base-unit';
+
   static String variantSaleUnit(
     String productId,
     String variantId,

@@ -14,6 +14,14 @@ class PosCatalogItemModel {
     this.imagePaths = const [],
     this.thumbnailPaths = const [],
     this.fromPriceList = false,
+    this.groupName,
+    this.presentationName,
+    this.isBaseUnit = true,
+    this.presentationCount = 1,
+    this.unitOfMeasure = 0,
+    this.baseUnitName,
+    this.baseUnitOfMeasure = 0,
+    this.baseAllowsDecimals = false,
   });
 
   factory PosCatalogItemModel.fromJson(
@@ -41,6 +49,14 @@ class PosCatalogItemModel {
       imagePaths: paths(['webpMediumUrl', 'webpUrl', 'originalUrl']),
       thumbnailPaths: paths(['webpThumbnailUrl', 'thumbnailUrl', 'webpUrl']),
       fromPriceList: fromPriceList,
+      groupName: json['groupName'] as String?,
+      presentationName: json['presentationName'] as String?,
+      isBaseUnit: json['isBaseUnit'] as bool? ?? true,
+      presentationCount: json['presentationCount'] as int? ?? 1,
+      unitOfMeasure: json['unitOfMeasure'] as int? ?? 0,
+      baseUnitName: json['baseUnitName'] as String?,
+      baseUnitOfMeasure: json['baseUnitOfMeasure'] as int? ?? 0,
+      baseAllowsDecimals: json['baseAllowsDecimals'] as bool? ?? false,
     );
   }
 
@@ -58,6 +74,16 @@ class PosCatalogItemModel {
   final List<String> imagePaths;
   final List<String> thumbnailPaths;
   final bool fromPriceList;
+  final String? groupName;
+  final String? presentationName;
+  final bool isBaseUnit;
+  final int presentationCount;
+  final int unitOfMeasure;
+  final String? baseUnitName;
+  final int baseUnitOfMeasure;
+  final bool baseAllowsDecimals;
+
+  bool get hasPresentations => presentationCount > 1;
 }
 
 class PosCatalogPageModel {

@@ -69,4 +69,19 @@ void main() {
     expect(movementReasonLabel(7), 'Diferencia de conteo');
     expect(movementReasonLabel(null), '—');
   });
+
+  test(
+    'convierte la cantidad y el costo de una presentación a la unidad base',
+    () {
+      expect(toBaseQuantity(2, 120), 240);
+      expect(toBaseQuantity(2.3, 25), 57.5);
+      expect(toBaseQuantity(0.333, 16.5), 5.495);
+      expect(toBaseQuantity(0.5, 25, wholeUnits: true), 13);
+      expect(toBaseQuantity(0.49, 25, wholeUnits: true), 12);
+      expect(toBaseQuantity(0.01, 25, wholeUnits: true), 1);
+      expect(toBaseQuantity(2, 120, wholeUnits: true), 240);
+      expect(toBaseUnitCost(240, 120), 2);
+      expect(toBaseUnitCost(45, 16.5), 2.7273);
+    },
+  );
 }

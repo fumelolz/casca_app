@@ -4,6 +4,8 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/features/products/domain/inventory_movement_rules.dart';
 import 'package:casca_app/features/products/domain/product_form_rules.dart';
+import 'package:casca_app/features/products/domain/product_presentation_rules.dart';
+import 'package:casca_app/features/products/data/models/product_detail_model.dart';
 import 'package:casca_app/features/products/presentation/providers/product_detail_providers.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
@@ -22,6 +24,7 @@ class InventoryMovementModal extends ConsumerStatefulWidget {
     required this.currentStock,
     required this.allowsDecimals,
     this.variantId,
+    this.saleUnits = const [],
   });
 
   final String productId;
@@ -29,6 +32,7 @@ class InventoryMovementModal extends ConsumerStatefulWidget {
   final String name;
   final double currentStock;
   final bool allowsDecimals;
+  final List<ProductSaleUnitModel> saleUnits;
 
   @override
   ConsumerState<InventoryMovementModal> createState() =>
@@ -42,6 +46,31 @@ class _InventoryMovementModalState
   final _unitCost = TextEditingController();
   MovementDirection _direction = MovementDirection.entry;
   MovementReason _reason = MovementReason.purchase;
+  late String? _unitId = baseUnitOf(widget.saleUnits)?.id;
+
+  List<ProductSaleUnitModel> get _units =>
+      [...widget.saleUnits]
+        ..sort((a, b) => a.conversionFactor.compareTo(b.conversionFactor));
+
+  ProductSaleUnitModel? get _unit {
+    for (final unit in widget.saleUnits) {
+      if (unit.id == _unitId) return unit;
+    }
+    return null;
+  }
+
+  double get _factor => _unit?.conversionFactor ?? 1;
+  bool get _isBaseUnit => _unit?.isInventoryBaseUnit ?? true;
+  String get _baseName {
+    final base = baseUnitOf(widget.saleUnits);
+    return base == null ? '' : presentationName(base);
+  }
+
+  double _baseQuantity(String text) => toBaseQuantity(
+    parseAmount(text) ?? 0,
+    _factor,
+    wholeUnits: !widget.allowsDecimals,
+  );
 
   @override
   void dispose() {
@@ -59,12 +88,19 @@ class _InventoryMovementModalState
   }
 
   String? _validateQuantity(String? text) {
-    final error = validateMovementQuantity(
-      parseAmount(text),
-      direction: _direction,
-      currentStock: widget.currentStock,
-      allowsDecimals: widget.allowsDecimals,
-    );
+    final error =
+        validateMovementQuantity(
+          parseAmount(text) == null ? null : _baseQuantity(text!),
+          direction: _direction,
+          currentStock: widget.currentStock,
+          allowsDecimals: true,
+        ) ??
+        validateMovementQuantity(
+          parseAmount(text),
+          direction: MovementDirection.entry,
+          currentStock: 0,
+          allowsDecimals: _unit?.allowsDecimalQuantity ?? widget.allowsDecimals,
+        );
     return switch (error) {
       null => null,
       MovementQuantityError.required => 'Ingresa la cantidad',
@@ -89,8 +125,14 @@ class _InventoryMovementModalState
         .save(
           toMovementRequest(
             reason: _reason,
-            quantity: parseAmount(_quantity.text)!,
-            unitCost: parseAmount(_unitCost.text),
+            quantity: _baseQuantity(_quantity.text),
+            unitCost: switch (parseAmount(_unitCost.text)) {
+              final cost? => toBaseUnitCost(
+                cost,
+                _baseQuantity(_quantity.text) / parseAmount(_quantity.text)!,
+              ),
+              null => null,
+            },
           ),
           variantId: widget.variantId,
         );
@@ -159,15 +201,40 @@ class _InventoryMovementModalState
             ),
             CascaField(
               label: 'Cantidad',
-              child: ProductAmountInput(
-                controller: _quantity,
-                hintText: '0',
-                validator: _validateQuantity,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CascaSpacing.space2,
+                children: [
+                  Expanded(
+                    child: ProductAmountInput(
+                      controller: _quantity,
+                      hintText: '0',
+                      validator: _validateQuantity,
+                    ),
+                  ),
+                  if (_units.length > 1)
+                    Expanded(
+                      child: CascaSelect<String>(
+                        key: const ValueKey('unit'),
+                        options: [
+                          for (final unit in _units)
+                            CascaSelectOption(
+                              value: unit.id,
+                              label: presentationName(unit),
+                            ),
+                        ],
+                        value: _unitId,
+                        onChanged: (id) => setState(() => _unitId = id),
+                      ),
+                    ),
+                ],
               ),
             ),
             if (requiresUnitCost(_reason))
               CascaField(
-                label: 'Costo unitario',
+                label: _units.length > 1 && _unit != null
+                    ? 'Costo por ${presentationName(_unit!)}'
+                    : 'Costo unitario',
                 child: ProductAmountInput(
                   controller: _unitCost,
                   hintText: '0.00',
@@ -178,13 +245,19 @@ class _InventoryMovementModalState
             ValueListenableBuilder<TextEditingValue>(
               valueListenable: _quantity,
               builder: (context, value, _) {
+                final baseQuantity = _baseQuantity(value.text);
                 final stock = resultingStock(
                   widget.currentStock,
                   _direction,
-                  parseAmount(value.text) ?? 0,
+                  baseQuantity,
                 );
+                final unit = _unit;
+                final conversion =
+                    _isBaseUnit || unit == null || baseQuantity == 0
+                    ? ''
+                    : '${isMeasuredDifferently(unit.unitOfMeasure, baseUnitOf(widget.saleUnits)) ? '≈' : '='} ${formatQuantity(baseQuantity)} $_baseName · ';
                 return Text(
-                  'Existencia después del ajuste: ${formatQuantity(stock)}',
+                  '${conversion}Existencia después del ajuste: ${formatQuantity(stock)}',
                   style: textTheme.bodyMedium?.copyWith(
                     color: stock < 0 ? colors.danger : null,
                   ),

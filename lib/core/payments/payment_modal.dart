@@ -185,6 +185,18 @@ class _PaymentModalState extends State<PaymentModal> {
     );
   }
 
+  String? _changeText() {
+    final payment = switch (_view) {
+      _View.select => cashPayment(_total, _received.text),
+      _View.split => evaluateSplit(_total, {
+        for (final entry in _split.entries) entry.key: entry.value.text,
+      }).payment,
+      _View.single => null,
+    };
+    final change = payment?.changeCents;
+    return change == null ? null : _money(change);
+  }
+
   List<Widget> _selectView(bool submitting) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
@@ -307,19 +319,13 @@ class _PaymentModalState extends State<PaymentModal> {
     final short = evaluation.shortfallCents > 0;
 
     return [
-      if (touched)
+      if (touched && (short || evaluation.exceedsTotal))
         Text(
           evaluation.exceedsTotal
               ? 'Los pagos sin efectivo superan el total'
-              : short
-              ? 'Faltan ${_money(evaluation.shortfallCents)}'
-              : 'Cambio ${_money(evaluation.changeCents)}',
+              : 'Faltan ${_money(evaluation.shortfallCents)}',
           textAlign: TextAlign.center,
-          style: textTheme.titleMedium?.copyWith(
-            color: short || evaluation.exceedsTotal
-                ? colors.danger
-                : colors.success,
-          ),
+          style: textTheme.titleMedium?.copyWith(color: colors.danger),
         ),
       _Card(
         padded: false,
@@ -375,23 +381,7 @@ class _PaymentModalState extends State<PaymentModal> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CascaSpacing.space4,
         children: [
-          Column(
-            children: [
-              Text(
-                'Total a cobrar',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
-                ),
-              ),
-              Text(
-                _money(_total),
-                style: textTheme.headlineMedium?.copyWith(
-                  fontSize: CascaFontSize.xxl,
-                  fontWeight: CascaFontWeight.semibold,
-                ),
-              ),
-            ],
-          ),
+          _TotalHeader(total: _money(_total), change: _changeText()),
           if (failure != null)
             Text(
               failure,
@@ -540,6 +530,70 @@ class _Soon extends StatelessWidget {
       'Próximamente',
       style: Theme.of(context).textTheme.bodySmall
           ?.copyWith(color: context.casca.textMuted),
+    );
+  }
+}
+
+class _TotalHeader extends StatelessWidget {
+  const _TotalHeader({required this.total, required this.change});
+
+  final String total;
+  final String? change;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.casca;
+    final change = this.change;
+
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: CascaSpacing.space5,
+        children: [
+          _HeaderAmount(label: 'Total a cobrar', amount: total),
+          if (change != null) ...[
+            CascaIcon(CascaIcons.arrowRight, color: colors.textSecondary),
+            _HeaderAmount(
+              label: 'Cambio',
+              amount: change,
+              color: colors.success,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderAmount extends StatelessWidget {
+  const _HeaderAmount({required this.label, required this.amount, this.color});
+
+  final String label;
+  final String amount;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Column(
+      children: [
+        Text(
+          label,
+          style: textTheme.bodyMedium?.copyWith(
+            color: context.casca.textSecondary,
+          ),
+        ),
+        Text(
+          amount,
+          style: textTheme.headlineMedium?.copyWith(
+            fontSize: CascaFontSize.xxl,
+            fontWeight: CascaFontWeight.semibold,
+            color: color,
+          ),
+        ),
+      ],
     );
   }
 }

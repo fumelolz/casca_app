@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 enum MovementDirection { entry, exit }
 
 enum MovementReason {
@@ -86,3 +88,21 @@ String movementTypeLabel(int type) => _movementTypeLabels[type] ?? 'Movimiento';
 
 String movementReasonLabel(int? reason) =>
     reason == null ? '—' : _historyReasonLabels[reason] ?? '—';
+
+double _round(double value, int decimals) {
+  final factor = math.pow(10, decimals);
+  return (value * factor).roundToDouble() / factor;
+}
+
+double toBaseQuantity(
+  double quantity,
+  double conversionFactor, {
+  bool wholeUnits = false,
+}) {
+  final base = _round(quantity * conversionFactor, 3);
+  if (!wholeUnits || base == base.truncateToDouble()) return base;
+  return math.max(1, base.roundToDouble());
+}
+
+double toBaseUnitCost(double unitCost, double conversionFactor) =>
+    _round(unitCost / conversionFactor, 4);

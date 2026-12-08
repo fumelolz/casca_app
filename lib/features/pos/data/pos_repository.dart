@@ -29,11 +29,31 @@ class PosRepository {
         'page': page,
         'pageSize': posPageSize,
         'priceListId': ?priceListId,
+        'grouped': true,
       },
       decode: (data) => PosCatalogPageModel.fromJson(
         data as Map<String, dynamic>,
         fromPriceList: priceListId != null,
       ),
+    );
+  }
+
+  Future<List<PosCatalogItemModel>> presentations(
+    String variantId, {
+    String? priceListId,
+  }) {
+    return _api.get(
+      PosEndpoints.catalog,
+      query: {
+        'variantId': variantId,
+        'page': 1,
+        'pageSize': posPageSize,
+        'priceListId': ?priceListId,
+      },
+      decode: (data) => PosCatalogPageModel.fromJson(
+        data as Map<String, dynamic>,
+        fromPriceList: priceListId != null,
+      ).items,
     );
   }
 

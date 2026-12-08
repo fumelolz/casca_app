@@ -286,7 +286,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     final uploaded = await ref
         .read(productPhotosProvider(null).notifier)
         .uploadPending(productId);
-    if (uploaded && mounted) context.go(AppRoutes.products);
+    if (uploaded && mounted) {
+      context.go(AppRoutes.productDetailFor(productId));
+    }
   }
 
   Future<void> _addCategory() async {

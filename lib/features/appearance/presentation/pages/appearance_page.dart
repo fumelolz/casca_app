@@ -1,4 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
+import 'package:casca_app/app/theme/casca_theme.dart';
+import 'package:casca_app/core/appearance/pos_only_in_stock_controller.dart';
+import 'package:casca_app/core/appearance/pos_show_images_controller.dart';
 import 'package:casca_app/core/appearance/theme_mode_controller.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
@@ -28,6 +31,14 @@ class AppearancePage extends ConsumerWidget {
     final isMobile = MediaQuery.sizeOf(context).width <= mobileBreakpoint;
     void setCollapsed(bool value) =>
         ref.read(sidebarProvider.notifier).setCollapsed(value);
+
+    final onlyInStock = ref.watch(posOnlyInStockProvider);
+    void setOnlyInStock(bool value) =>
+        ref.read(posOnlyInStockProvider.notifier).select(value);
+
+    final showImages = ref.watch(posShowImagesProvider);
+    void setShowImages(bool value) =>
+        ref.read(posShowImagesProvider.notifier).select(value);
 
     return SingleChildScrollView(
       padding: pagePadding(context),
@@ -87,6 +98,53 @@ class AppearancePage extends ConsumerWidget {
                   ],
                 ),
               ],
+              const SizedBox(height: CascaSpacing.space6),
+              Text('Punto de venta', style: textTheme.titleMedium),
+              const SizedBox(height: CascaSpacing.space2),
+              Row(
+                children: [
+                  CascaCheckbox(
+                    value: onlyInStock,
+                    semanticLabel: 'Mostrar solo productos con existencias',
+                    onChanged: setOnlyInStock,
+                  ),
+                  Flexible(
+                    child: CascaPressable(
+                      onTap: () => setOnlyInStock(!onlyInStock),
+                      child: Text(
+                        'Mostrar solo productos con existencias',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: CascaSpacing.space2),
+              Row(
+                children: [
+                  CascaCheckbox(
+                    value: showImages,
+                    semanticLabel: 'Mostrar imágenes de los productos',
+                    onChanged: setShowImages,
+                  ),
+                  Flexible(
+                    child: CascaPressable(
+                      onTap: () => setShowImages(!showImages),
+                      child: Text(
+                        'Mostrar imágenes de los productos',
+                        style: textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: CascaSpacing.space1),
+              Text(
+                'Desactívalo para ahorrar datos y ver más productos en pantalla.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: context.casca.textSecondary,
+                ),
+              ),
             ],
           ),
         ),

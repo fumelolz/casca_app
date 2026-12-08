@@ -209,6 +209,11 @@ Future<void> _pump(
         path: AppRoutes.products,
         builder: (_, _) => const Text('lista de productos'),
       ),
+      GoRoute(
+        path: '${AppRoutes.products}/:productId',
+        builder: (_, state) =>
+            Text('detalle ${state.pathParameters['productId']}'),
+      ),
     ],
   );
   addTearDown(router.dispose);
@@ -317,7 +322,7 @@ void main() {
       expect(server.sent('POST'), isEmpty);
     });
 
-    testWidgets('envía el producto y vuelve a la lista', (tester) async {
+    testWidgets('envía el producto y abre su detalle', (tester) async {
       final server = _Server();
       await _pump(tester, server);
       await _fillNewProduct(tester);
@@ -337,7 +342,7 @@ void main() {
       final unit = (body['saleUnits'] as List).single;
       expect(unit, containsPair('price', 18.5));
       expect(unit, containsPair('barcode', '750100'));
-      expect(find.text('lista de productos'), findsOneWidget);
+      expect(find.text('detalle p9'), findsOneWidget);
     });
 
     testWidgets('escanear escribe el código y cierra el lector', (
@@ -411,7 +416,7 @@ void main() {
         ProductEndpoints.image('p9'),
         ProductEndpoints.gallery('p9'),
       ]);
-      expect(find.text('lista de productos'), findsOneWidget);
+      expect(find.text('detalle p9'), findsOneWidget);
     });
 
     testWidgets('si falla una foto reintenta sin duplicar el producto', (
@@ -436,7 +441,7 @@ void main() {
           .sent('POST')
           .where((r) => r.path == ProductEndpoints.list);
       expect(created, hasLength(1));
-      expect(find.text('lista de productos'), findsOneWidget);
+      expect(find.text('detalle p9'), findsOneWidget);
     });
 
     testWidgets('permite elegir como principal una foto secundaria', (

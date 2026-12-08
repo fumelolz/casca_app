@@ -2,7 +2,6 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/customers/customer_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-
 class SaleCustomerController extends Notifier<CustomerModel?> {
   @override
   CustomerModel? build() {
@@ -21,4 +20,3 @@ final saleCustomerProvider =
     NotifierProvider<SaleCustomerController, CustomerModel?>(
       SaleCustomerController.new,
     );
-

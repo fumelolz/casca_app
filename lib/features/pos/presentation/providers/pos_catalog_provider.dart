@@ -135,3 +135,16 @@ final activeShiftProvider = FutureProvider.autoDispose<bool>(
     return ref.watch(posRepositoryProvider).hasActiveShift();
   },
 );
+
+final posPresentationsProvider = FutureProvider.autoDispose
+    .family<List<PosCatalogItemModel>, String>((ref, variantId) {
+      ref.watch(
+        authControllerProvider.select((s) => s.session?.activeStore.id),
+      );
+      final priceListId = ref.watch(
+        cartProvider.select((cart) => cart.priceListId),
+      );
+      return ref
+          .watch(posRepositoryProvider)
+          .presentations(variantId, priceListId: priceListId);
+    });

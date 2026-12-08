@@ -45,6 +45,40 @@ class ProductRepository {
     );
   }
 
+  Future<void> addPresentation(
+    String productId,
+    String variantId,
+    Map<String, Object?> request,
+  ) {
+    return _api.postVoid(
+      ProductEndpoints.variantSaleUnits(productId, variantId),
+      body: request,
+    );
+  }
+
+  Future<void> splitBaseUnit(
+    String productId,
+    String variantId,
+    Map<String, Object?> request,
+  ) {
+    return _api.postVoid(
+      ProductEndpoints.variantBaseUnit(productId, variantId),
+      body: request,
+    );
+  }
+
+  Future<void> removePresentation(
+    String productId,
+    String variantId,
+    String saleUnitId,
+    int version,
+  ) {
+    return _api.delete(
+      ProductEndpoints.variantSaleUnit(productId, variantId, saleUnitId),
+      query: {'version': version},
+    );
+  }
+
   Future<void> archiveProduct(String productId, int version) {
     return _api.postVoid(
       '${ProductEndpoints.byId(productId)}/archive?version=$version',

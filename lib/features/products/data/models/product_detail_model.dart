@@ -122,6 +122,7 @@ class ProductSaleUnitModel {
     this.allowsDecimalQuantity = false,
     this.affectsInventory = true,
     this.conversionFactor = 1,
+    this.name,
   });
 
   factory ProductSaleUnitModel.fromJson(Map<String, dynamic> json) {
@@ -135,6 +136,7 @@ class ProductSaleUnitModel {
       allowsDecimalQuantity: json['allowsDecimalQuantity'] as bool? ?? false,
       affectsInventory: json['affectsInventory'] as bool? ?? true,
       conversionFactor: (json['conversionFactor'] as num?)?.toDouble() ?? 1,
+      name: json['name'] as String?,
     );
   }
 
@@ -147,4 +149,5 @@ class ProductSaleUnitModel {
   final bool allowsDecimalQuantity;
   final bool affectsInventory;
   final double conversionFactor;
+  final String? name;
 }

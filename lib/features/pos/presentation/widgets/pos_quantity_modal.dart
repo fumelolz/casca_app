@@ -1,4 +1,5 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
+import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
@@ -62,6 +63,8 @@ class _PosQuantityModalState extends State<PosQuantityModal> {
     required ValueChanged<String> onChanged,
     required int decimals,
     String? prefix,
+    String? suffix,
+    String? help,
     bool autofocus = false,
   }) {
     return Column(
@@ -74,6 +77,7 @@ class _PosQuantityModalState extends State<PosQuantityModal> {
           autofocus: autofocus,
           hintText: '0',
           prefixText: prefix,
+          suffixText: suffix,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           inputFormatters: [
             FilteringTextInputFormatter.allow(
@@ -83,12 +87,23 @@ class _PosQuantityModalState extends State<PosQuantityModal> {
           onChanged: onChanged,
           onFieldSubmitted: (_) => _confirm(),
         ),
+        if (help != null)
+          Text(
+            help,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.casca.textSecondary),
+          ),
       ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final item = widget.item;
+    final symbol = measureSymbol(item);
+    final value = _value;
+    final price = formatMoney(item.price);
+
     return CascaModal(
       title: widget.item.displayName,
       actions: [
@@ -107,12 +122,14 @@ class _PosQuantityModalState extends State<PosQuantityModal> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CascaSpacing.space4,
         children: [
-          Text('Precio: ${formatMoney(widget.item.price)}'),
+          Text('Precio: ${symbol == null ? price : '$price / $symbol'}'),
           _field(
-            'Cantidad',
+            quantityLabel(item),
             _quantity,
             onChanged: _quantityChanged,
             decimals: 3,
+            suffix: symbol,
+            help: value == null ? null : baseEquivalence(item, value),
             autofocus: true,
           ),
           _field(

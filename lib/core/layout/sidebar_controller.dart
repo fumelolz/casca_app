@@ -40,6 +40,11 @@ class SidebarController extends Notifier<SidebarState> {
     );
   }
 
+  void collapseWithoutSaving() {
+    _chosen = true;
+    if (!state.collapsed) state = state.copyWith(collapsed: true);
+  }
+
   Future<void> _restore() async {
     final stored = await ref
         .read(preferencesStorageProvider)

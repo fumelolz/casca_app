@@ -104,6 +104,7 @@ class _ProductDetail extends ConsumerWidget {
     required double stock,
     required bool allowsDecimals,
     String? variantId,
+    List<ProductSaleUnitModel> saleUnits = const [],
   }) {
     return showCascaModal<bool>(
       context: context,
@@ -113,6 +114,7 @@ class _ProductDetail extends ConsumerWidget {
         name: name,
         currentStock: stock,
         allowsDecimals: allowsDecimals,
+        saleUnits: saleUnits,
       ),
     );
   }
@@ -201,6 +203,7 @@ class _ProductDetail extends ConsumerWidget {
             name: product.name,
             stock: product.stock ?? 0,
             allowsDecimals: product.baseUnit?.allowsDecimalQuantity ?? false,
+            saleUnits: product.saleUnits,
           ),
         ),
       if (menu.isNotEmpty)
@@ -219,8 +222,11 @@ class _ProductDetail extends ConsumerWidget {
               ? (variant) => _adjustVariant(context, variant)
               : null,
         )
-      else if (product.saleUnits.length > 1)
-        ProductPricesCard(product: product),
+      else if (!product.isService)
+        ProductPresentationsCard(
+          product: product,
+          editable: can('product.update'),
+        ),
     ];
     final movements = tracksInventory && can('inventory.view')
         ? ProductMovementsCard(product: product)

@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import 'theme/casca_theme.dart';
 
+const Locale appLocale = Locale('es', 'MX');
+
 class CascaApp extends ConsumerWidget {
   const CascaApp({super.key});
 
@@ -13,6 +15,9 @@ class CascaApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Casca',
+      locale: appLocale,
+      supportedLocales: const [appLocale],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
       theme: CascaTheme.light,
       darkTheme: CascaTheme.dark,

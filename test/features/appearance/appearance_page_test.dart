@@ -1,3 +1,4 @@
+import 'package:casca_app/core/appearance/pos_show_images_controller.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/appearance/theme_mode_controller.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
@@ -85,10 +86,26 @@ void main() {
     expect(container.read(themeModeProvider), ThemeMode.system);
   });
 
+  testWidgets('ocultar las imágenes del punto de venta se guarda', (
+    tester,
+  ) async {
+    final container = await _pump(tester);
+    expect(container.read(posShowImagesProvider), isTrue);
+
+    await tester.tap(find.text('Mostrar imágenes de los productos'));
+    await tester.pumpAndSettle();
+
+    expect(container.read(posShowImagesProvider), isFalse);
+    expect(
+      await PreferencesStorage().read(PreferencesStorage.posShowImagesKey),
+      'false',
+    );
+  });
+
   testWidgets('contraer el menú se guarda y se recupera', (tester) async {
     final container = await _pump(tester);
 
-    await tester.tap(find.byType(CascaCheckbox));
+    await tester.tap(find.byType(CascaCheckbox).first);
     await tester.pumpAndSettle();
 
     expect(container.read(sidebarProvider).collapsed, isTrue);
@@ -104,7 +121,8 @@ void main() {
   ) async {
     await _pump(tester, width: 360);
 
-    expect(find.byType(CascaCheckbox), findsNothing);
+    expect(find.text('Mantener el menú contraído'), findsNothing);
+    expect(find.byType(CascaCheckbox), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

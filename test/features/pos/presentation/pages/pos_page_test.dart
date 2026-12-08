@@ -1,3 +1,5 @@
+import 'package:casca_app/core/appearance/pos_show_images_controller.dart';
+import 'package:casca_app/shared/ui/casca_remote_image.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/auth/auth_repository.dart';
@@ -21,20 +23,24 @@ Map<String, dynamic> _product(
   double price = 100,
   double stock = 5,
   bool decimals = false,
+  double factor = 1,
+  String? variant,
+  Map<String, Object?> extra = const {},
 }) => {
   'id': id,
   'productId': 'p-$id',
-  'productVariantId': null,
+  'productVariantId': variant,
   'sellableItemId': 'u-$id',
   'type': 0,
   'displayName': name,
   'price': price,
   'sku': id,
   'quantity': stock,
-  'conversionFactor': 1,
+  'conversionFactor': factor,
   'allowsDecimalQuantity': decimals,
   'affectsInventory': true,
   'image': null,
+  ...extra,
 };
 
 Map<String, dynamic> _previewLine(Map item, String? salePriceListId) {
@@ -75,12 +81,54 @@ class _Server {
             }, 400);
     }
     if (path.endsWith('/pos/catalog')) {
+      if (options.queryParameters['variantId'] == 'v-h') {
+        return jsonResponse({
+          'data': {
+            'items': [
+              _product(
+                'h',
+                'Huevo · Pieza',
+                price: 4,
+                stock: 60,
+                variant: 'v-h',
+              ),
+              _product(
+                'h30',
+                'Huevo · Casillero',
+                price: 75,
+                stock: 60,
+                factor: 30,
+                variant: 'v-h',
+                extra: {'presentationName': 'Casillero', 'isBaseUnit': false},
+              ),
+              _product(
+                'h120',
+                'Huevo · Caja',
+                price: 250,
+                stock: 60,
+                factor: 120,
+                variant: 'v-h',
+                extra: {'presentationName': 'Caja', 'isBaseUnit': false},
+              ),
+            ],
+            'hasNextPage': false,
+          },
+        }, 200);
+      }
       return jsonResponse({
         'data': {
           'items': [
             _product('a', 'Playera'),
             _product('b', 'Gorra', stock: 0),
             _product('c', 'Arroz', price: 30, decimals: true),
+            _product(
+              'h',
+              'Huevo · Pieza',
+              price: 4,
+              stock: 60,
+              variant: 'v-h',
+              extra: {'groupName': 'Huevo', 'presentationCount': 3},
+            ),
           ],
           'hasNextPage': false,
         },
@@ -151,6 +199,7 @@ Future<void> _pump(
   double width = 1200,
   List<String> extraPermissions = const [],
   void Function(ValueChanged<String> detect)? onCamera,
+  bool showImages = true,
 }) async {
   tester.view.physicalSize = Size(width, 1600);
   tester.view.devicePixelRatio = 1;
@@ -175,6 +224,7 @@ Future<void> _pump(
       }),
     ],
   );
+  if (!showImages) container.read(posShowImagesProvider.notifier).select(false);
   addTearDown(container.dispose);
   await container.read(authControllerProvider.notifier).restoreSession();
 
@@ -215,6 +265,54 @@ void main() {
     await _tap(tester, _card('a'));
 
     expect(find.text('Cobrar \$200.00'), findsOneWidget);
+  });
+
+  testWidgets('un producto con presentaciones se abre como carpeta', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server);
+
+    expect(find.text('3 presentaciones'), findsOneWidget);
+    expect(find.text('\$4.00 / Pieza'), findsOneWidget);
+    await _tap(tester, _card('h'));
+
+    expect(find.text('Volver'), findsOneWidget);
+    expect(find.text('Alcanza para 60'), findsOneWidget);
+    expect(find.text('Alcanza para 2'), findsOneWidget);
+    expect(find.text('Necesita 120'), findsOneWidget);
+    expect(
+      server.sent('/api/v1/pos/catalog').last.queryParameters['variantId'],
+      'v-h',
+    );
+
+    await _tap(tester, find.byKey(const ValueKey('pos-presentation-h30')));
+    await _tap(tester, find.byKey(const ValueKey('pos-presentation-h')));
+    expect(find.text('Volver'), findsOneWidget);
+    expect(find.text('Cobrar \$200.00'), findsOneWidget);
+
+    await _tap(tester, find.text('Volver'));
+    expect(find.text('Volver'), findsNothing);
+    expect(_card('a'), findsOneWidget);
+    expect(
+      find.descendant(of: _card('h'), matching: find.text('2')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('sin imágenes muestra tarjetas compactas', (tester) async {
+    await _pump(tester, _Server(), showImages: false);
+
+    expect(find.byType(CascaRemoteImage), findsNothing);
+    expect(tester.getSize(_card('a')).height, lessThan(140));
+    await _tap(tester, _card('a'));
+    expect(find.text('Cobrar \$100.00'), findsOneWidget);
+  });
+
+  testWidgets('con imágenes la cuadrícula usa miniaturas', (tester) async {
+    await _pump(tester, _Server());
+
+    expect(find.byType(CascaRemoteImage), findsWidgets);
   });
 
   testWidgets('no agrega un producto agotado', (tester) async {

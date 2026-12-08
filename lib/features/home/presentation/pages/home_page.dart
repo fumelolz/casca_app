@@ -19,7 +19,6 @@ import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _contentMaxWidth = 1100;
 const double _twoColumnBreakpoint = 720;
 const double _sideBySideBreakpoint = 440;
 const double _heroSkeletonHeight = 180;
@@ -48,39 +47,33 @@ class _HomePageState extends ConsumerState<HomePage> {
         key: const Key('home-page'),
         physics: const AlwaysScrollableScrollPhysics(),
         padding: pagePadding(context),
-        child: Align(
-          alignment: Alignment.topLeft,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: CascaSpacing.space4,
-              children: [
-                CascaPageHeader(
-                  title: name.isEmpty ? 'Hola' : 'Hola, $name',
-                  subtitle:
-                      '${session?.activeStore.name ?? ''} · '
-                      '${longDate(DateTime.now())}',
-                  action: canView
-                      ? CascaButton(
-                          label: 'Actualizar',
-                          variant: CascaButtonVariant.secondary,
-                          size: CascaButtonSize.sm,
-                          onPressed: () => _refreshKey.currentState?.show(),
-                        )
-                      : null,
-                ),
-                if (canView)
-                  const _DashboardContent()
-                else
-                  Text(
-                    'Usa el menú para empezar a trabajar.',
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: context.casca.textMuted),
-                  ),
-              ],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: CascaSpacing.space4,
+          children: [
+            CascaPageHeader(
+              title: name.isEmpty ? 'Hola' : 'Hola, $name',
+              subtitle:
+                  '${session?.activeStore.name ?? ''} · '
+                  '${longDate(DateTime.now())}',
+              action: canView
+                  ? CascaButton(
+                      label: 'Actualizar',
+                      variant: CascaButtonVariant.secondary,
+                      size: CascaButtonSize.sm,
+                      onPressed: () => _refreshKey.currentState?.show(),
+                    )
+                  : null,
             ),
-          ),
+            if (canView)
+              const _DashboardContent()
+            else
+              Text(
+                'Usa el menú para empezar a trabajar.',
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: context.casca.textMuted),
+              ),
+          ],
         ),
       ),
     );

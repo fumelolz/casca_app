@@ -2,10 +2,13 @@ import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/appearance/pos_only_in_stock_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
+import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
+import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_catalog_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_sale_provider.dart';
@@ -40,6 +43,14 @@ class _PosPageState extends ConsumerState<PosPage> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   String? _codeMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    Future(() {
+      if (mounted) ref.read(sidebarProvider.notifier).collapseWithoutSaving();
+    });
+  }
 
   @override
   void dispose() {
@@ -121,6 +132,11 @@ class _PosPageState extends ConsumerState<PosPage> {
     final controller = ref.read(posCatalogProvider.notifier);
     final canScan = ref.watch(barcodeCameraProvider) != null;
     final codeMessage = _codeMessage;
+    final onlyInStock =
+        ref.watch(posOnlyInStockProvider) && catalog.search.isEmpty;
+    final items = onlyInStock
+        ? catalog.items.where(isAvailable).toList()
+        : catalog.items;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -186,19 +202,22 @@ class _PosPageState extends ConsumerState<PosPage> {
               Expanded(
                 child: CascaRefresh(
                   onRefresh: _refresh,
-                  child: catalog.items.isEmpty && !catalog.loading
+                  child:
+                      items.isEmpty && !catalog.loading && !catalog.hasNextPage
                       ? error != null
                             ? const _Pullable(child: SizedBox.shrink())
                             : _Pullable(
                                 child: Text(
-                                  catalog.search.isEmpty
-                                      ? 'Aún no hay productos en tu catálogo.'
-                                      : 'No se encontraron productos.',
+                                  catalog.search.isNotEmpty
+                                      ? 'No se encontraron productos.'
+                                      : onlyInStock && catalog.items.isNotEmpty
+                                      ? 'No hay productos con existencias.'
+                                      : 'Aún no hay productos en tu catálogo.',
                                   textAlign: TextAlign.center,
                                 ),
                               )
                       : PosProductGrid(
-                          items: catalog.items,
+                          items: items,
                           loading: catalog.loading,
                           hasNextPage: catalog.hasNextPage,
                           quantityOf: cart.quantityOf,

@@ -11,9 +11,11 @@ import 'package:casca_app/features/products/data/models/product_variant_model.da
 import 'package:casca_app/features/products/domain/inventory_movement_rules.dart';
 import 'package:casca_app/features/products/domain/product_detail_rules.dart';
 import 'package:casca_app/features/products/domain/product_list_rules.dart';
+import 'package:casca_app/features/products/domain/product_presentation_rules.dart';
 import 'package:casca_app/features/products/domain/product_variant_view_rules.dart';
 import 'package:casca_app/features/products/presentation/providers/product_detail_providers.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_gallery.dart';
+import 'package:casca_app/features/products/presentation/widgets/product_presentation_modal.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_thumbnail.dart';
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
@@ -21,6 +23,7 @@ import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -520,44 +523,113 @@ class _VariantRow extends StatelessWidget {
   }
 }
 
-class ProductPricesCard extends StatelessWidget {
-  const ProductPricesCard({super.key, required this.product});
+class ProductPresentationsCard extends StatelessWidget {
+  const ProductPresentationsCard({
+    super.key,
+    required this.product,
+    required this.editable,
+  });
 
   final ProductDetailModel product;
+  final bool editable;
+
+  Future<void> _add(BuildContext context, String variantId) {
+    return showCascaModal<bool>(
+      context: context,
+      builder: (_) =>
+          ProductPresentationModal(product: product, variantId: variantId),
+    );
+  }
+
+  Future<void> _remove(
+    BuildContext context,
+    String variantId,
+    PresentationRow row,
+  ) {
+    return showCascaModal<bool>(
+      context: context,
+      builder: (_) => ProductPresentationRemoveModal(
+        product: product,
+        variantId: variantId,
+        row: row,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
+    final variantId = product.defaultVariantId;
+    final rows = buildPresentationRows(product.saleUnits);
+    final canEdit = editable && variantId != null;
 
     return CascaCard(
-      title: 'Unidades de venta',
+      title: 'Presentaciones',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final unit in product.saleUnits)
+          for (final row in rows)
             _TableRow(
               child: Row(
                 spacing: CascaSpacing.space2,
                 children: [
                   Expanded(
-                    child: Text(
-                      unit.barcode?.isNotEmpty ?? false
-                          ? unit.barcode!
-                          : 'Sin código de barras',
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.textSecondary,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: CascaSpacing.space1,
+                      children: [
+                        Row(
+                          spacing: CascaSpacing.space2,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                row.name,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodyMedium,
+                              ),
+                            ),
+                            if (row.isBase)
+                              const CascaStatusChip(
+                                label: 'Base',
+                                tone: CascaChipTone.info,
+                              ),
+                          ],
+                        ),
+                        Text(
+                          row.barcode?.isNotEmpty ?? false
+                              ? '${row.description} · ${row.barcode}'
+                              : row.description,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  if (unit.isInventoryBaseUnit)
-                    const CascaStatusChip(
-                      label: 'Base',
-                      tone: CascaChipTone.info,
+                  Text(formatMoney(row.price), style: textTheme.bodyMedium),
+                  if (canEdit && !row.isBase)
+                    CascaButton(
+                      label: 'Quitar',
+                      variant: CascaButtonVariant.text,
+                      size: CascaButtonSize.sm,
+                      onPressed: () => _remove(context, variantId, row),
                     ),
-                  Text(formatMoney(unit.price), style: textTheme.bodyMedium),
                 ],
+              ),
+            ),
+          if (canEdit)
+            Padding(
+              padding: const EdgeInsets.only(top: CascaSpacing.space3),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: CascaButton(
+                  label: 'Agregar presentación',
+                  variant: CascaButtonVariant.secondary,
+                  size: CascaButtonSize.sm,
+                  onPressed: () => _add(context, variantId),
+                ),
               ),
             ),
         ],

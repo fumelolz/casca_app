@@ -15,8 +15,10 @@ PosCatalogItemModel _item({
   bool decimals = false,
   bool inventory = true,
   String saleUnit = 'u1',
+  String? variant,
 }) {
   return PosCatalogItemModel(
+    productVariantId: variant,
     id: id,
     productId: 'p1',
     sellableItemId: saleUnit,
@@ -49,6 +51,82 @@ void main() {
       final lines = [CartLine(item: box, quantity: 2)];
 
       expect(maxQuantity(lines, piece, 'otra'), 1);
+    });
+
+    test(
+      'cada presentación de una variante descuenta de la misma existencia',
+      () {
+        final casillero = _item(id: 'c', stock: 60, factor: 30, variant: 'v1');
+        final huevo = _item(id: 'h', stock: 60, variant: 'v1');
+        final otro = _item(id: 'o', stock: 60, variant: 'v2');
+        final lines = [CartLine(item: casillero, quantity: 2)];
+
+        expect(maxQuantity(lines, huevo, 'otra'), 0);
+        expect(maxQuantity(lines, otro, 'otra'), 60);
+      },
+    );
+
+    test('el peso muestra cuántas piezas enteras descuenta', () {
+      PosCatalogItemModel kilo({bool baseDecimals = false, String? name}) =>
+          PosCatalogItemModel(
+            id: 'k',
+            productId: 'p1',
+            sellableItemId: 'k',
+            displayName: 'Huevo · Kilo',
+            price: 45,
+            sku: 'H',
+            quantity: 60,
+            conversionFactor: 25,
+            allowsDecimalQuantity: true,
+            affectsInventory: true,
+            unitOfMeasure: 1,
+            baseUnitName: name,
+            baseAllowsDecimals: baseDecimals,
+          );
+
+      expect(quantityLabel(kilo()), 'Peso');
+      expect(measureSymbol(kilo()), 'kg');
+      expect(baseEquivalence(kilo(name: 'Huevo'), 0.5), '≈ 13 Huevo');
+      expect(baseEquivalence(kilo(), 0.01), '≈ 1 pz');
+      expect(baseEquivalence(kilo(baseDecimals: true), 0.5), '≈ 12.5 pz');
+      expect(baseEquivalence(_item(), 2), isNull);
+      expect(quantityLabel(_item()), 'Cantidad');
+    });
+
+    test('cuenta las presentaciones de un producto en la venta', () {
+      final grupo = _item(id: 'h', stock: 60, variant: 'v1');
+      final lines = [
+        CartLine(
+          item: _item(id: 'c', factor: 30, variant: 'v1', saleUnit: 'c'),
+          quantity: 2,
+        ),
+        CartLine(
+          item: _item(id: 'h', variant: 'v1'),
+          quantity: 4,
+        ),
+        CartLine(
+          item: _item(id: 'o', variant: 'v2', saleUnit: 'o'),
+          quantity: 1,
+        ),
+      ];
+
+      expect(presentationsInCart(lines, grupo), 2);
+      expect(hasStock(_item(stock: 0)), isFalse);
+      expect(hasStock(_item(stock: 0, inventory: false)), isTrue);
+    });
+
+    test('una presentación solo está disponible si alcanza la existencia', () {
+      expect(isAvailable(_item(stock: 60, factor: 120)), isFalse);
+      expect(isAvailable(_item(stock: 60, factor: 30)), isTrue);
+      expect(
+        isAvailable(_item(stock: 0.5, factor: 25, decimals: true)),
+        isTrue,
+      );
+      expect(presentationsAvailable(_item(stock: 60, factor: 30)), 2);
+      expect(
+        presentationsAvailable(_item(stock: 50, factor: 16.5, decimals: true)),
+        3.03,
+      );
     });
 
     test('suma los importes sin errores de redondeo', () {
