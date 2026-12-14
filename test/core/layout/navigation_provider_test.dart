@@ -20,10 +20,14 @@ void main() {
       expect(nav.preferences, isEmpty);
     });
 
-    test('con todos los permisos muestra los módulos al mismo nivel', () {
+    test('con todos los permisos agrupa los módulos por sección', () {
       final nav = buildNavigation(fullAccessSession());
 
-      expect(nav.sections.map((s) => s.label), ['']);
+      expect(nav.sections.map((s) => s.label), [
+        'Principal',
+        'Operación',
+        'Catálogo',
+      ]);
       expect(_labels(nav), [
         'Inicio',
         'Vender',
@@ -36,7 +40,7 @@ void main() {
         'Conteos',
       ]);
       expect(
-        nav.sections.single.items.where((item) => item.hasChildren),
+        nav.sections.expand((s) => s.items).where((item) => item.hasChildren),
         isEmpty,
       );
     });

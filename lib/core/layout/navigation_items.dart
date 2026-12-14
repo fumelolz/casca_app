@@ -12,6 +12,7 @@ const navigationModules = [
   NavigationItem(
     id: 'dashboard',
     label: 'Inicio',
+    section: 'Principal',
     icon: CascaIcons.house,
     route: AppRoutes.home,
     permission: 'dashboard.view',
@@ -19,6 +20,7 @@ const navigationModules = [
   NavigationItem(
     id: 'pos',
     label: 'Vender',
+    section: 'Principal',
     icon: CascaIcons.cashRegister,
     route: '/pos',
     permission: 'sale.create',
@@ -26,6 +28,7 @@ const navigationModules = [
   NavigationItem(
     id: 'sales-history',
     label: 'Ventas realizadas',
+    section: 'Principal',
     icon: CascaIcons.receipt,
     route: '/sales',
     permission: 'sale.view',
@@ -33,6 +36,7 @@ const navigationModules = [
   NavigationItem(
     id: 'quotes',
     label: 'Cotizaciones',
+    section: 'Principal',
     icon: CascaIcons.pencilSimple,
     route: AppRoutes.quotes,
     permission: 'quote.view',
@@ -40,6 +44,7 @@ const navigationModules = [
   NavigationItem(
     id: 'customers',
     label: 'Clientes',
+    section: 'Principal',
     icon: CascaIcons.addressBook,
     route: '/customers',
     permission: 'customer.view',
@@ -47,6 +52,7 @@ const navigationModules = [
   NavigationItem(
     id: 'cash-register-current-shift',
     label: 'Turno actual',
+    section: 'Operación',
     icon: CascaIcons.clock,
     route: '/cash-register/current-shift',
     anyPermission: shiftWorkPermissions,
@@ -54,6 +60,7 @@ const navigationModules = [
   NavigationItem(
     id: 'shift-history',
     label: 'Historial de turnos',
+    section: 'Operación',
     icon: CascaIcons.clockRotateLeft,
     route: '/cash-register/shift-history',
     permission: 'cashregister.shifts.view',
@@ -61,6 +68,7 @@ const navigationModules = [
   NavigationItem(
     id: 'products',
     label: 'Productos',
+    section: 'Catálogo',
     icon: CascaIcons.cube,
     route: AppRoutes.products,
     permission: 'product.view',
@@ -68,6 +76,7 @@ const navigationModules = [
   NavigationItem(
     id: 'inventory-counts',
     label: 'Conteos',
+    section: 'Catálogo',
     icon: CascaIcons.clipboardList,
     route: AppRoutes.inventoryCounts,
     anyPermission: ['inventory.view', 'inventory.count'],
