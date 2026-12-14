@@ -7,6 +7,8 @@ import 'package:casca_app/features/home/data/dashboard_repository.dart';
 import 'package:casca_app/features/home/data/models/dashboard_summary_model.dart';
 import 'package:casca_app/features/home/domain/dashboard_rules.dart';
 import 'package:casca_app/app/router/app_router.dart';
+import 'package:casca_app/core/layout/system_fullscreen.dart';
+import 'package:casca_app/shared/ui/casca_icon_button.dart';
 import 'package:casca_app/app/theme/casca_colors.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_repository.dart';
@@ -172,6 +174,16 @@ class _EmptyProductRepository implements ProductRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class _FakeFullscreen implements SystemFullscreen {
+  final calls = <String>[];
+
+  @override
+  Future<void> enter() async => calls.add('enter');
+
+  @override
+  Future<void> exit() async => calls.add('exit');
+}
+
 const _desktop = Size(1100, 800);
 const _phone = Size(400, 800);
 
@@ -180,6 +192,7 @@ Future<void> _openApp(
   Size size = _desktop,
   SessionState? session,
   FakeViewPadding padding = FakeViewPadding.zero,
+  SystemFullscreen? fullscreen,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -208,6 +221,9 @@ Future<void> _openApp(
           _NoCurrentShiftRepository(),
         ),
         salesRepositoryProvider.overrideWithValue(_EmptySalesRepository()),
+        systemFullscreenProvider.overrideWithValue(
+          fullscreen ?? _FakeFullscreen(),
+        ),
       ],
       child: Consumer(
         builder: (context, ref, _) => MaterialApp.router(
@@ -302,6 +318,26 @@ void main() {
       expect(_inSidebar('Ventas realizadas'), findsOneWidget);
       expect(_inSidebar('Vender'), findsNothing);
       expect(_inSidebar('Productos'), findsNothing);
+    });
+
+    testWidgets('el punto de venta entra y sale de pantalla completa', (
+      tester,
+    ) async {
+      final fullscreen = _FakeFullscreen();
+      await _openApp(tester, fullscreen: fullscreen);
+      await _tap(tester, _inSidebar('Vender'));
+
+      await _tap(tester, find.byType(CascaIconButton));
+
+      expect(find.byType(Sidebar), findsNothing);
+      expect(find.byType(Topbar), findsNothing);
+      expect(fullscreen.calls, ['enter']);
+
+      await _tap(tester, find.byType(CascaIconButton));
+
+      expect(find.byType(Sidebar), findsOneWidget);
+      expect(find.byType(Topbar), findsOneWidget);
+      expect(fullscreen.calls, ['enter', 'exit']);
     });
 
     testWidgets('al tocar un módulo navega y lo marca como activo', (

@@ -60,6 +60,8 @@ abstract final class CascaIcons {
   static const String userShield = 'assets/icons/user-shield.svg';
   static const String users = 'assets/icons/users.svg';
   static const String wallet = 'assets/icons/wallet.svg';
+  static const String arrowsOut = 'assets/icons/arrows-out.svg';
+  static const String arrowsIn = 'assets/icons/arrows-in.svg';
 }
 
 class CascaIcon extends StatelessWidget {

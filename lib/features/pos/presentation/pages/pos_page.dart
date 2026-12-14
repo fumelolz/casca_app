@@ -3,6 +3,7 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/core/appearance/pos_only_in_stock_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
+import 'package:casca_app/core/layout/fullscreen_controller.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
@@ -21,6 +22,7 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_icon_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
@@ -41,10 +43,12 @@ class _PosPageState extends ConsumerState<PosPage> {
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   String? _codeMessage;
+  late final FullscreenController _fullscreen;
 
   @override
   void initState() {
     super.initState();
+    _fullscreen = ref.read(fullscreenProvider.notifier);
     Future(() {
       if (mounted) ref.read(sidebarProvider.notifier).collapseWithoutSaving();
     });
@@ -52,6 +56,7 @@ class _PosPageState extends ConsumerState<PosPage> {
 
   @override
   void dispose() {
+    if (_fullscreen.active) Future(_fullscreen.exit);
     _search.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -130,6 +135,7 @@ class _PosPageState extends ConsumerState<PosPage> {
     final controller = ref.read(posCatalogProvider.notifier);
     final canScan = ref.watch(barcodeCameraProvider) != null;
     final codeMessage = _codeMessage;
+    final fullscreen = ref.watch(fullscreenProvider);
     final onlyInStock =
         ref.watch(posOnlyInStockProvider) && catalog.search.isEmpty;
     final items = onlyInStock
@@ -148,27 +154,50 @@ class _PosPageState extends ConsumerState<PosPage> {
             spacing: CascaSpacing.space3,
             children: [
               if (!wide) const PosShiftStatus(),
-              CascaInput(
-                controller: _search,
-                hintText: 'Buscar por nombre, SKU o código de barras',
-                iconStart: CascaIcons.magnifyingGlass,
-                clearable: true,
-                textInputAction: TextInputAction.search,
-                focusNode: _searchFocus,
-                onChanged: (text) {
-                  if (_codeMessage != null) {
-                    setState(() => _codeMessage = null);
-                  }
-                  controller.setSearch(text);
-                },
-                onFieldSubmitted: _submitCode,
-                action: canScan
-                    ? CascaInputButton(
-                        label: 'Escanear código de barras',
-                        icon: CascaIcons.barcode,
-                        onPressed: _scan,
-                      )
-                    : null,
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: CascaSpacing.space2,
+                  children: [
+                    Expanded(
+                      child: CascaInput(
+                        controller: _search,
+                        hintText: 'Buscar por nombre, SKU o código de barras',
+                        iconStart: CascaIcons.magnifyingGlass,
+                        clearable: true,
+                        textInputAction: TextInputAction.search,
+                        focusNode: _searchFocus,
+                        onChanged: (text) {
+                          if (_codeMessage != null) {
+                            setState(() => _codeMessage = null);
+                          }
+                          controller.setSearch(text);
+                        },
+                        onFieldSubmitted: _submitCode,
+                        action: canScan
+                            ? CascaInputButton(
+                                label: 'Escanear código de barras',
+                                icon: CascaIcons.barcode,
+                                onPressed: _scan,
+                              )
+                            : null,
+                      ),
+                    ),
+                    AspectRatio(
+                      aspectRatio: 1,
+                      child: CascaIconButton(
+                        icon: fullscreen
+                            ? CascaIcons.arrowsIn
+                            : CascaIcons.arrowsOut,
+                        label: fullscreen
+                            ? 'Salir de pantalla completa'
+                            : 'Pantalla completa',
+                        size: null,
+                        onPressed: _fullscreen.toggle,
+                      ),
+                    ),
+                  ],
+                ),
               ),
               if (codeMessage != null)
                 Text(

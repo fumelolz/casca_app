@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:casca_app/app/theme/casca_theme.dart';
+import 'package:casca_app/core/layout/fullscreen_controller.dart';
 import 'package:casca_app/core/layout/mobile_bottom_bar.dart';
 import 'package:casca_app/core/layout/mobile_drawer.dart';
 import 'package:casca_app/core/layout/preferences_nav.dart';
@@ -30,6 +31,7 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   final _history = NavigationHistory();
+  final _pageKey = GlobalKey();
 
   String get location => widget.location;
 
@@ -59,6 +61,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final colors = context.casca;
     final sidebar = ref.watch(sidebarProvider);
     final canExit = !sidebar.mobileOpen && _history.previous == null;
+    final fullscreen =
+        ref.watch(fullscreenProvider) && location == AppRoutes.pos;
 
     final shell = LayoutBuilder(
       builder: (context, constraints) {
@@ -77,7 +81,9 @@ class _AppShellState extends ConsumerState<AppShell> {
           },
           child: Material(
             color: colors.background,
-            child: isMobile
+            child: fullscreen
+                ? _buildFullscreen(isMobile: isMobile)
+                : isMobile
                 ? _buildMobile(context, sidebar, constraints.maxWidth)
                 : _buildDesktop(sidebar),
           ),
@@ -94,12 +100,19 @@ class _AppShellState extends ConsumerState<AppShell> {
     );
   }
 
+  Widget get _page => KeyedSubtree(key: _pageKey, child: widget.child);
+
+  Widget _buildFullscreen({required bool isMobile}) {
+    final page = ClipRect(child: _page);
+    return isMobile ? SafeArea(child: page) : page;
+  }
+
   Widget _buildPage({required bool isMobile}) {
     final page = Expanded(
       child: ClipRect(
         child: isMobile
-            ? SafeArea(top: false, bottom: false, child: widget.child)
-            : widget.child,
+            ? SafeArea(top: false, bottom: false, child: _page)
+            : _page,
       ),
     );
 
