@@ -27,20 +27,34 @@ class TicketPrintButton extends ConsumerStatefulWidget {
 }
 
 class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
-  bool _autoPrinted = false;
+  bool _saleHandled = false;
 
-  void _print() {
+  String get _drawerId => 'cajon-${widget.sale.saleNumber}';
+
+  void _print({bool openDrawer = false}) {
     unawaited(
       ref
           .read(ticketPrintControllerProvider(widget.sale.saleNumber).notifier)
-          .printSale(widget.sale, reprint: widget.reprint),
+          .printSale(
+            widget.sale,
+            reprint: widget.reprint,
+            openDrawer: openDrawer,
+          ),
     );
   }
 
-  void _printAutomatically() {
-    _autoPrinted = true;
+  void _completeSale(TicketPrinterSettings settings) {
+    _saleHandled = true;
+    final openDrawer = opensCashDrawer(settings, widget.sale);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _print();
+      if (!mounted) return;
+      if (settings.autoPrint) return _print(openDrawer: openDrawer);
+      if (!openDrawer) return;
+      unawaited(
+        ref
+            .read(ticketPrintControllerProvider(_drawerId).notifier)
+            .openCashDrawer(),
+      );
     });
   }
 
@@ -52,8 +66,9 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
     final printing = ref.watch(
       ticketPrintControllerProvider(widget.sale.saleNumber),
     );
-    if (widget.justSold && configured && settings.autoPrint && !_autoPrinted) {
-      _printAutomatically();
+    final drawer = ref.watch(ticketPrintControllerProvider(_drawerId));
+    if (widget.justSold && configured && !_saleHandled) {
+      _completeSale(settings);
     }
     Text message(String text, Color color) => Text(
       text,
@@ -71,7 +86,7 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
           variant: CascaButtonVariant.secondary,
           fullWidth: true,
           loading: printing.isLoading,
-          onPressed: configured ? _print : null,
+          onPressed: configured ? () => _print() : null,
         ),
         if (!configured)
           message(
@@ -80,6 +95,11 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
           ),
         if (printing.error case final error?)
           message(printerErrorMessage(error), colors.danger),
+        if (drawer.error case final error?)
+          message(
+            'No se pudo abrir el cajón. ${printerErrorMessage(error)}',
+            colors.danger,
+          ),
         if (!printing.isLoading && printing.value == true)
           message('Se envió el ticket a la impresora.', colors.success),
       ],

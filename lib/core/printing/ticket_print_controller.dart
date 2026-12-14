@@ -1,11 +1,20 @@
+import 'dart:typed_data';
+
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/core/printing/device_printer.dart';
+import 'package:casca_app/core/printing/escpos_encoder.dart';
 import 'package:casca_app/core/printing/print_queue.dart';
 import 'package:casca_app/core/printing/sale_ticket.dart';
 import 'package:casca_app/core/printing/sale_ticket_layout.dart';
 import 'package:casca_app/core/printing/ticket_printer_settings.dart';
 import 'package:casca_app/core/printing/ticket_renderer.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+bool opensCashDrawer(TicketPrinterSettings settings, SaleTicket sale) {
+  return settings.openDrawer &&
+      sale.payments.any((payment) => payment.method == PaymentMethod.cash.code);
+}
 
 class TicketPrintController extends Notifier<AsyncValue<bool>> {
   TicketPrintController(this.ticketId);
@@ -15,7 +24,11 @@ class TicketPrintController extends Notifier<AsyncValue<bool>> {
   @override
   AsyncValue<bool> build() => const AsyncData(false);
 
-  Future<void> printSale(SaleTicket sale, {bool reprint = false}) {
+  Future<void> printSale(
+    SaleTicket sale, {
+    bool reprint = false,
+    bool openDrawer = false,
+  }) {
     final session = ref.read(authControllerProvider).session;
     final header = TicketHeader(
       storeName: session?.activeStore.name ?? '',
@@ -29,7 +42,11 @@ class TicketPrintController extends Notifier<AsyncValue<bool>> {
     return _print([
       buildSaleTicket(header, sale, reprintedAt: reprintedAt),
       if (withDuplicate) buildSaleTicket(header, sale, duplicate: true),
-    ]);
+    ], openDrawer: openDrawer);
+  }
+
+  Future<void> openCashDrawer({List<Duration> retryDelays = const []}) {
+    return _print(const [], openDrawer: true, retryDelays: retryDelays);
   }
 
   Future<void> printTest() {
@@ -62,7 +79,11 @@ class TicketPrintController extends Notifier<AsyncValue<bool>> {
     ]);
   }
 
-  Future<void> _print(List<List<TicketBlock>> tickets) async {
+  Future<void> _print(
+    List<List<TicketBlock>> tickets, {
+    bool openDrawer = false,
+    List<Duration> retryDelays = const [],
+  }) async {
     final settings = ref.read(ticketPrinterSettingsProvider);
     final device = settings.device;
     if (state.isLoading || device == null) return;
@@ -72,12 +93,32 @@ class TicketPrintController extends Notifier<AsyncValue<bool>> {
     final queue = ref.read(printQueueProvider);
     final link = ref.keepAlive();
     state = const AsyncLoading();
+    Future<void> send() => queue.add(() async {
+      final jobs = [
+        for (final blocks in tickets) await encode(blocks, settings.paper),
+      ];
+      if (openDrawer && jobs.isEmpty) {
+        jobs.add(Uint8List.fromList(escPosCashDrawerPulse));
+      } else if (openDrawer) {
+        jobs.first = Uint8List.fromList([
+          ...escPosCashDrawerPulse,
+          ...jobs.first,
+        ]);
+      }
+      for (final job in jobs) {
+        await printer.send(device.id, job);
+      }
+    });
     final result = await AsyncValue.guard(() async {
-      await queue.add(() async {
-        for (final blocks in tickets) {
-          await printer.send(device.id, await encode(blocks, settings.paper));
+      for (final delay in retryDelays) {
+        try {
+          await send();
+          return true;
+        } catch (_) {
+          await Future<void>.delayed(delay);
         }
-      });
+      }
+      await send();
       return true;
     });
     if (ref.mounted) state = result;

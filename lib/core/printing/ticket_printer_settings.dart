@@ -6,13 +6,14 @@ import 'package:casca_app/core/storage/preferences_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum TicketPaper {
-  mm58(58, 384),
-  mm80(80, 576);
+  mm58(58, 384, 32),
+  mm80(80, 576, 48);
 
-  const TicketPaper(this.widthMm, this.dots);
+  const TicketPaper(this.widthMm, this.dots, this.columns);
 
   final int widthMm;
   final int dots;
+  final int columns;
 }
 
 class TicketPrinterSettings {
@@ -21,6 +22,7 @@ class TicketPrinterSettings {
     this.paper = TicketPaper.mm80,
     this.autoPrint = false,
     this.duplicate = false,
+    this.openDrawer = false,
   });
 
   factory TicketPrinterSettings.decode(String? raw) {
@@ -39,6 +41,7 @@ class TicketPrinterSettings {
         ),
         autoPrint: json['autoPrint'] == true,
         duplicate: json['duplicate'] == true,
+        openDrawer: json['openDrawer'] == true,
       );
     } catch (_) {
       return const TicketPrinterSettings();
@@ -49,17 +52,20 @@ class TicketPrinterSettings {
   final TicketPaper paper;
   final bool autoPrint;
   final bool duplicate;
+  final bool openDrawer;
 
   TicketPrinterSettings copyWith({
     TicketPaper? paper,
     bool? autoPrint,
     bool? duplicate,
+    bool? openDrawer,
   }) {
     return TicketPrinterSettings(
       device: device,
       paper: paper ?? this.paper,
       autoPrint: autoPrint ?? this.autoPrint,
       duplicate: duplicate ?? this.duplicate,
+      openDrawer: openDrawer ?? this.openDrawer,
     );
   }
 
@@ -69,6 +75,7 @@ class TicketPrinterSettings {
       paper: paper,
       autoPrint: autoPrint,
       duplicate: duplicate,
+      openDrawer: openDrawer,
     );
   }
 
@@ -79,6 +86,7 @@ class TicketPrinterSettings {
       'paperWidthMm': paper.widthMm,
       'autoPrint': autoPrint,
       'duplicate': duplicate,
+      'openDrawer': openDrawer,
     });
   }
 }
@@ -106,6 +114,10 @@ class TicketPrinterSettingsController extends Notifier<TicketPrinterSettings> {
 
   void setDuplicate(bool duplicate) {
     _save(state.copyWith(duplicate: duplicate));
+  }
+
+  void setOpenDrawer(bool openDrawer) {
+    _save(state.copyWith(openDrawer: openDrawer));
   }
 
   void _save(TicketPrinterSettings settings) {

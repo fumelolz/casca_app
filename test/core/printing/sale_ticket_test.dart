@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:casca_app/app/theme/casca_theme.dart';
@@ -89,13 +90,19 @@ void main() {
     expect(SaleTicket.tryParse(const {'saleNumber': 'V-1'}), isNull);
   });
 
-  test('convierte la imagen a comandos ESC/POS', () {
+  test('convierte la imagen a comandos ESC/POS raster', () {
     final pixels = Uint8List(16 * 2 * 4)..fillRange(0, 16 * 2 * 4, 255);
     pixels.fillRange(0, 3, 0);
+    final writer = EscPosWriter()..image(pixels, width: 16);
 
-    expect(encodeEscPosImage(pixels, width: 16), [
+    expect(writer.finish(), [
       0x1B,
       0x40,
+      0x1C,
+      0x2E,
+      0x1B,
+      0x74,
+      0x02,
       0x1D,
       0x76,
       0x30,
@@ -118,7 +125,40 @@ void main() {
     ]);
   });
 
-  testWidgets('dibuja el ticket con el ancho del papel', (tester) async {
+  test('codifica acentos y eñes en la página PC850', () {
+    expect(encodePc850('Atendió: Ñoño ¡€'), [
+      ...'Atendi'.codeUnits,
+      0xA2,
+      ...': '.codeUnits,
+      0xA5,
+      0x6F,
+      0xA4,
+      0x6F,
+      0x20,
+      0xAD,
+      0x3F,
+    ]);
+  });
+
+  test('parte el texto en palabras al ancho del papel', () {
+    expect(wrapTicketText('Arroz blanco super extra', 12), [
+      'Arroz blanco',
+      'super extra',
+    ]);
+    expect(wrapTicketText('ABCDEFGHIJ', 4), ['ABCD', 'EFGH', 'IJ']);
+  });
+
+  test('alinea el importe a la derecha de la fila', () {
+    expect(ticketRowLines('TOTAL:', r'$116.00', 20), [r'TOTAL:       $116.00']);
+    expect(ticketRowLines('Efectivo recibido:', r'$1,000.00', 20), [
+      'Efectivo recibido:',
+      r'           $1,000.00',
+    ]);
+  });
+
+  testWidgets('imprime el ticket como texto con el ancho del papel', (
+    tester,
+  ) async {
     final blocks = buildSaleTicket(
       const TicketHeader(storeName: 'Centro'),
       SaleTicket.tryParse(_json)!,
@@ -127,41 +167,117 @@ void main() {
     final bytes = await tester.runAsync(
       () => encodeTicket(blocks, TicketPaper.mm58),
     );
+    final printed = latin1.decode(bytes!, allowInvalid: true);
 
-    expect(bytes!.sublist(0, 8), [0x1B, 0x40, 0x1D, 0x76, 0x30, 0, 48, 0]);
+    expect(printed, contains('-' * 32));
+    expect(printed, contains('Arroz'));
+    expect(bytes.sublist(bytes.length - 4), [0x1D, 0x56, 0x42, 0x03]);
   });
 
-  testWidgets('imprime el QR de la página módulo por módulo', (tester) async {
-    const paperBytes = 48;
-    const moduleDots = 6;
-
+  testWidgets('solo el total y el cambio salen a doble altura', (tester) async {
     final bytes = await tester.runAsync(
-      () =>
-          encodeTicket(const [TicketQr(marketingQrModules)], TicketPaper.mm58),
+      () => encodeTicket(const [
+        TicketText('Casca Administracion', style: TicketTextStyle.brand),
+        TicketText(
+          'Abarrotes y Novedades La Esperanza',
+          style: TicketTextStyle.brand,
+        ),
+        TicketText('Centro', style: TicketTextStyle.bold),
+        TicketRow('TOTAL:', r'$1', style: TicketTextStyle.bold),
+      ], TicketPaper.mm80),
     );
 
-    const imageStart = 10;
-    final left = (384 - marketingQrModules.length * moduleDots) ~/ 2;
-    const top = 24;
+    List<int> sizeBefore(String text) {
+      final printed = latin1.decode(bytes!, allowInvalid: true);
+      final start = printed.indexOf(text);
+      return bytes.sublist(start - 3, start);
+    }
+
+    expect(sizeBefore('Casca Administracion'), [0x1D, 0x21, 0x11]);
+    expect(sizeBefore('Abarrotes y Novedades'), [0x1D, 0x21, 0x01]);
+    expect(sizeBefore('Centro'), [0x1D, 0x21, 0x00]);
+    expect(sizeBefore('TOTAL:'), [0x1D, 0x21, 0x01]);
+  });
+
+  test('dibuja el QR de la página módulo por módulo', () {
+    const moduleDots = 6;
+    final size = marketingQrModules.length * moduleDots;
+    final bytesPerRow = (size + 7) ~/ 8;
+
+    final packed = qrBitmap(marketingQrModules, moduleDots);
     final printed = [
       for (var row = 0; row < marketingQrModules.length; row++)
         [
           for (var column = 0; column < marketingQrModules.length; column++)
             () {
-              final x = left + column * moduleDots + moduleDots ~/ 2;
-              var y = top + row * moduleDots + moduleDots ~/ 2;
-              var offset = imageStart;
-              while (y >= 128) {
-                offset += 128 * paperBytes + 8;
-                y -= 128;
-              }
-              final byte = bytes![offset + y * paperBytes + (x >> 3)];
+              final x = column * moduleDots + moduleDots ~/ 2;
+              final y = row * moduleDots + moduleDots ~/ 2;
+              final byte = packed[y * bytesPerRow + (x >> 3)];
               return byte & (0x80 >> (x & 7)) != 0 ? '#' : '.';
             }(),
         ].join(),
     ];
 
     expect(printed, marketingQrModules);
+  });
+
+  testWidgets('al cobrar en efectivo abre el cajón antes del ticket', (
+    tester,
+  ) async {
+    final printer = _FakePrinter();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          devicePrinterProvider.overrideWithValue(printer),
+          preferencesStorageProvider.overrideWithValue(
+            _Storage(',"autoPrint":true,"openDrawer":true'),
+          ),
+          ticketEncoderProvider.overrideWithValue(
+            (blocks, paper) async => Uint8List.fromList([7]),
+          ),
+        ],
+        child: MaterialApp(
+          theme: CascaTheme.light,
+          home: Scaffold(
+            body: TicketPrintButton(
+              sale: SaleTicket.tryParse(_json)!,
+              justSold: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(printer.sent.single, [...escPosCashDrawerPulse, 7]);
+  });
+
+  testWidgets('sin impresión automática solo abre el cajón', (tester) async {
+    final printer = _FakePrinter();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(FakeAuthRepository()),
+          devicePrinterProvider.overrideWithValue(printer),
+          preferencesStorageProvider.overrideWithValue(
+            _Storage(',"openDrawer":true'),
+          ),
+        ],
+        child: MaterialApp(
+          theme: CascaTheme.light,
+          home: Scaffold(
+            body: TicketPrintButton(
+              sale: SaleTicket.tryParse(_json)!,
+              justSold: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(printer.sent.single, escPosCashDrawerPulse);
   });
 
   testWidgets('al vender imprime solo, con su duplicado marcado', (
