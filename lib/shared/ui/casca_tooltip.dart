@@ -74,6 +74,7 @@ class _CascaTooltipState extends State<CascaTooltip> {
   @override
   Widget build(BuildContext context) {
     return OverlayPortal(
+      overlayLocation: OverlayChildLocation.rootOverlay,
       controller: _portal,
       overlayChildBuilder: _buildTooltip,
       child: CompositedTransformTarget(
