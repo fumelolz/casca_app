@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/auth/auth_repository.dart';
@@ -6,6 +8,9 @@ import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/current_shift_page.dart';
 import 'package:casca_app/core/cash_registers/close_shift_modal.dart';
+import 'package:casca_app/core/printing/device_printer.dart';
+import 'package:casca_app/core/printing/escpos_encoder.dart';
+import 'package:casca_app/core/storage/preferences_storage.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:cookie_jar/cookie_jar.dart';
@@ -153,12 +158,49 @@ class _Server {
   }
 }
 
+class _FakePrinter implements DevicePrinter {
+  final sent = <Uint8List>[];
+  int attempts = 0;
+  bool offline = false;
+
+  @override
+  bool get supported => true;
+
+  @override
+  PrinterTransport get transport => PrinterTransport.usb;
+
+  @override
+  Stream<PrinterDevice> scan() => const Stream.empty();
+
+  @override
+  Future<void> send(String deviceId, Uint8List data) async {
+    attempts++;
+    if (offline) throw const PrinterException(PrinterFailure.connection);
+    sent.add(data);
+  }
+}
+
+class _Storage extends PreferencesStorage {
+  _Storage(this.preferences);
+
+  final String preferences;
+
+  @override
+  Future<String?> read(String key) async {
+    return key == PreferencesStorage.ticketPrinterKey
+        ? '{"deviceId":"POS-80C","paperWidthMm":58$preferences}'
+        : null;
+  }
+}
+
 Future<void> _pump(
   WidgetTester tester,
   _Server server, {
   String location = AppRoutes.currentShift,
   List<String> permissions = _everything,
   double width = 1200,
+  _FakePrinter? printer,
+  String? printerPreferences,
 }) async {
   tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1;
@@ -175,6 +217,11 @@ Future<void> _pump(
         ),
       ),
       apiClientProvider.overrideWithValue(ApiClient(dio, DefaultCookieJar())),
+      if (printer != null) devicePrinterProvider.overrideWithValue(printer),
+      if (printerPreferences != null)
+        preferencesStorageProvider.overrideWithValue(
+          _Storage(printerPreferences),
+        ),
     ],
   );
   addTearDown(container.dispose);
@@ -358,6 +405,92 @@ void main() {
       'notes': 'Pago a proveedor',
     });
     expect(find.byType(CascaInput), findsNothing);
+  });
+
+  testWidgets(
+    'un ingreso abre el cajón si la apertura automática está activa',
+    (tester) async {
+      final printer = _FakePrinter();
+      await _pump(
+        tester,
+        _Server(),
+        printer: printer,
+        printerPreferences: ',"openDrawer":true',
+      );
+      await _tap(tester, _button('Ingresar'));
+
+      await _type(tester, 0, '100');
+      await _type(tester, 1, 'Cambio');
+      await _tap(tester, _button('Ingresar dinero'));
+
+      expect(printer.sent.single, escPosCashDrawerPulse);
+    },
+  );
+
+  testWidgets(
+    'si la impresora no responde reintenta, avisa y permite reintentar',
+    (tester) async {
+      final printer = _FakePrinter()..offline = true;
+      await _pump(
+        tester,
+        _Server(),
+        printer: printer,
+        printerPreferences: ',"openDrawer":true',
+      );
+      await _tap(tester, _button('Retirar'));
+
+      await _type(tester, 0, '200');
+      await _type(tester, 1, 'Pago a proveedor');
+      await tester.tap(_button('Retirar dinero'));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(printer.attempts, 3);
+      expect(find.text('Retiro de \$200.00 registrado'), findsOneWidget);
+      expect(
+        find.text('No se pudo enviar la orden de apertura'),
+        findsOneWidget,
+      );
+
+      printer.offline = false;
+      await tester.tap(_button('Reintentar apertura'));
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      expect(printer.sent.single, escPosCashDrawerPulse);
+      expect(find.text('Retiro de \$200.00 registrado'), findsNothing);
+    },
+  );
+
+  testWidgets('sin apertura automática un retiro no abre el cajón', (
+    tester,
+  ) async {
+    final printer = _FakePrinter();
+    await _pump(tester, _Server(), printer: printer, printerPreferences: '');
+    await _tap(tester, _button('Retirar'));
+
+    await _type(tester, 0, '100');
+    await _type(tester, 1, 'Pago a proveedor');
+    await _tap(tester, _button('Retirar dinero'));
+
+    expect(printer.sent, isEmpty);
+  });
+
+  testWidgets('un ingreso rechazado no abre el cajón', (tester) async {
+    final printer = _FakePrinter();
+    await _pump(
+      tester,
+      _Server()..failure = 'La sesión de caja está cerrada',
+      printer: printer,
+      printerPreferences: ',"openDrawer":true',
+    );
+    await _tap(tester, _button('Ingresar'));
+
+    await _type(tester, 0, '100');
+    await _type(tester, 1, 'Cambio');
+    await _tap(tester, _button('Ingresar dinero'));
+
+    expect(printer.sent, isEmpty);
   });
 
   testWidgets('un ingreso rechazado muestra el motivo del servidor', (
