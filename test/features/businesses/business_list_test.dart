@@ -80,7 +80,11 @@ class _Server {
       invited = false;
       return jsonResponse({'data': null}, 200);
     }
-    return jsonResponse({'data': _sessionJson(_stores.last)}, 200);
+    final storeId = options.path.contains('switch-store')
+        ? (options.data as Map)['storeId']
+        : 's3';
+    final store = _stores.firstWhere((store) => store['id'] == storeId);
+    return jsonResponse({'data': _sessionJson(store)}, 200);
   }
 }
 
@@ -158,8 +162,8 @@ void main() {
   ) async {
     await _pump(tester, _Server());
 
-    expect(find.text('2 sucursales vinculadas'), findsOneWidget);
-    expect(find.text('1 sucursal vinculada'), findsOneWidget);
+    expect(find.textContaining('2 sucursales vinculadas'), findsOneWidget);
+    expect(find.textContaining('1 sucursal vinculada'), findsOneWidget);
     expect(find.text('Negocio activo'), findsOneWidget);
     expect(find.text('Sucursal en uso'), findsOneWidget);
     expect(find.text('Disponible'), findsOneWidget);
@@ -227,9 +231,36 @@ void main() {
       'name': 'Plasticos Lupita',
       'businessType': 'otro',
     });
+    expect(
+      find.text('¿Deseas cambiar a la sucursal Taxco de Plasticos Lupita?'),
+      findsOneWidget,
+    );
+
+    await _tap(tester, _button('Cambiar de sucursal'));
+
     expect(_activeStore(container), 's3');
     expect(find.text('Inicio'), findsOneWidget);
     expect(find.byType(CascaSelect<Object>), findsNothing);
+  });
+
+  testWidgets('al crear un negocio puede quedarse en su sucursal', (
+    tester,
+  ) async {
+    final server = _Server();
+    final container = await _pump(tester, server);
+    await _tap(tester, _button('Agregar negocio'));
+    await tester.enterText(find.byType(CascaInput), 'Plasticos Lupita');
+    await _tap(tester, find.byWidgetPredicate((w) => w is CascaSelect));
+    await _tap(tester, find.text('Otro').last);
+    await _tap(tester, _button('Crear negocio'));
+
+    await _tap(tester, _button('Quedarme aquí'));
+
+    expect(server.posts.last.path, '/api/v1/auth/switch-store');
+    expect(server.posts.last.data, {'storeId': 's1'});
+    expect(_activeStore(container), 's1');
+    expect(find.text('Inicio'), findsNothing);
+    expect(find.text('Plasticos Lupita'), findsOneWidget);
   });
 
   testWidgets('solo un administrador puede agregar negocios', (tester) async {

@@ -4,14 +4,15 @@ import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/features/employees/data/models/employee_models.dart';
 import 'package:casca_app/features/employees/presentation/providers/employee_providers.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
-import 'package:casca_app/shared/ui/casca_card.dart';
+import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_settings_group.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-class CashRegisterAccessCard extends ConsumerStatefulWidget {
-  const CashRegisterAccessCard({
+class CashRegisterAccessRow extends ConsumerStatefulWidget {
+  const CashRegisterAccessRow({
     super.key,
     required this.employee,
     required this.canManage,
@@ -21,12 +22,11 @@ class CashRegisterAccessCard extends ConsumerStatefulWidget {
   final bool canManage;
 
   @override
-  ConsumerState<CashRegisterAccessCard> createState() =>
-      _CashRegisterAccessCardState();
+  ConsumerState<CashRegisterAccessRow> createState() =>
+      _CashRegisterAccessRowState();
 }
 
-class _CashRegisterAccessCardState
-    extends ConsumerState<CashRegisterAccessCard> {
+class _CashRegisterAccessRowState extends ConsumerState<CashRegisterAccessRow> {
   Set<String>? _draft;
 
   String get _scope => 'cajas-${widget.employee.id}';
@@ -52,18 +52,22 @@ class _CashRegisterAccessCardState
         employee.isActive &&
         !employee.hasFullCashRegisterAccess;
 
-    return CascaCard(
+    final textTheme = Theme.of(context).textTheme;
+    final full = employee.hasFullCashRegisterAccess;
+
+    return CascaSettingsRow(
+      icon: CascaIcons.wallet,
       title: 'Acceso a cajas',
-      child: editable
-          ? _editor(context)
-          : Text(
-              employee.hasFullCashRegisterAccess
-                  ? 'Acceso total: puede operar todas las cajas por su rol.'
-                  : employee.cashRegisterNames.isEmpty
-                  ? 'No tiene cajas asignadas.'
-                  : employee.cashRegisterNames.join(', '),
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+      description: full
+          ? 'Puede operar todas las cajas por su rol.'
+          : editable
+          ? 'Cajas que puede abrir y operar. Quitar una no cierra un turno '
+                'abierto.'
+          : employee.cashRegisterNames.isEmpty
+          ? 'No tiene cajas asignadas.'
+          : employee.cashRegisterNames.join(', '),
+      trailing: full ? Text('Acceso total', style: textTheme.bodyMedium) : null,
+      footer: editable ? _editor(context) : null,
     );
   }
 
@@ -115,11 +119,6 @@ class _CashRegisterAccessCardState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CascaSpacing.space2,
       children: [
-        Text(
-          'Cajas que puede abrir y operar. Quitar una no cierra un turno '
-          'abierto.',
-          style: textTheme.bodySmall,
-        ),
         for (final register in registers)
           Row(
             children: [
@@ -135,10 +134,14 @@ class _CashRegisterAccessCardState
               Expanded(child: Text(register.name, style: textTheme.bodyMedium)),
             ],
           ),
-        CascaButton(
-          label: 'Guardar accesos',
-          loading: action.isLoading,
-          onPressed: dirty ? () => _save(selected) : null,
+        Align(
+          alignment: Alignment.centerLeft,
+          child: CascaButton(
+            label: 'Guardar accesos',
+            variant: CascaButtonVariant.secondary,
+            loading: action.isLoading,
+            onPressed: dirty ? () => _save(selected) : null,
+          ),
         ),
         if (action.error case final error?)
           Text(

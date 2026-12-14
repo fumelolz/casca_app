@@ -1,20 +1,19 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
-import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/features/inventory_counts/presentation/providers/inventory_count_list_providers.dart';
 import 'package:casca_app/features/inventory_counts/presentation/widgets/count_widgets.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
-import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
-import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_settings_group.dart';
+import 'package:casca_app/shared/ui/casca_settings_page.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _formMaxWidth = 560;
+const double _amountFieldWidth = 160;
 final RegExp _amountPattern = RegExp(r'^\d*\.?\d{0,2}');
 
 class InventoryCountSettingsPage extends ConsumerWidget {
@@ -25,52 +24,37 @@ class InventoryCountSettingsPage extends ConsumerWidget {
     final threshold = ref.watch(approvalThresholdProvider);
     final error = threshold.error;
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space5,
-        children: [
-          const CascaPageHeader(
-            title: 'Conteos de inventario',
-            subtitle: 'Controla quién puede cerrar un conteo con merma alta.',
-          ),
-          Align(
-            alignment: Alignment.topLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: _formMaxWidth),
-              child: CascaCard(
-                title: 'Aprobación de merma',
-                child: threshold.isLoading
-                    ? const CascaSkeleton(height: CascaSpacing.space8)
-                    : error != null
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        spacing: CascaSpacing.space3,
-                        children: [
-                          Text(
-                            apiErrorMessage(
-                              error,
-                              'No fue posible obtener el umbral.',
-                              forbidden:
-                                  'No tienes permiso para configurar el '
-                                  'umbral.',
-                            ),
-                          ),
-                          CascaButton(
-                            label: 'Reintentar',
-                            variant: CascaButtonVariant.secondary,
-                            onPressed: () =>
-                                ref.invalidate(approvalThresholdProvider),
-                          ),
-                        ],
-                      )
-                    : _ThresholdForm(initial: threshold.value),
-              ),
-            ),
-          ),
-        ],
-      ),
+    return CascaSettingsPage(
+      title: 'Conteos de inventario',
+      subtitle: 'Controla quién puede cerrar un conteo con merma alta.',
+      children: [
+        CascaSettingsGroup(
+          label: 'Aprobación de merma',
+          rows: [
+            if (threshold.isLoading)
+              const Padding(
+                padding: EdgeInsets.all(CascaSpacing.space4),
+                child: CascaSkeleton(height: CascaSpacing.space8),
+              )
+            else if (error != null)
+              CascaSettingsRow(
+                title: apiErrorMessage(
+                  error,
+                  'No fue posible obtener el umbral.',
+                  forbidden: 'No tienes permiso para configurar el umbral.',
+                ),
+                trailing: CascaButton(
+                  label: 'Reintentar',
+                  variant: CascaButtonVariant.secondary,
+                  onPressed: () => ref.invalidate(approvalThresholdProvider),
+                ),
+                stackTrailing: true,
+              )
+            else
+              _ThresholdForm(initial: threshold.value),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -116,51 +100,62 @@ class _ThresholdFormState extends ConsumerState<_ThresholdForm> {
     final error = action.error;
     final saved = _saved;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CascaSpacing.space4,
-      children: [
-        Text(
+    final notices = [
+      if (error != null)
+        CountNotice(
+          apiErrorMessage(
+            error,
+            'No fue posible guardar el umbral.',
+            forbidden: 'No tienes permiso para configurar el umbral.',
+          ),
+          tone: CascaChipTone.danger,
+        ),
+      if (saved != null) CountNotice(saved, tone: CascaChipTone.success),
+    ];
+
+    return CascaSettingsRow(
+      title: 'Monto máximo sin aprobación (MXN)',
+      description:
           'Si la merma de un conteo supera este monto, solo un usuario con '
-          'permiso para aprobar conteos podrá completarlo.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-        CountField(
-          label: 'Monto máximo de merma sin aprobación (MXN)',
-          hint: 'Déjalo vacío para no pedir aprobación.',
-          child: CascaInput(
-            controller: _amount,
-            prefixText: r'$',
-            hintText: 'Sin umbral',
-            enabled: !action.isLoading,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(_amountPattern),
-            ],
-            onChanged: (_) {
-              if (_saved != null) setState(() => _saved = null);
-            },
-          ),
-        ),
-        if (error != null)
-          CountNotice(
-            apiErrorMessage(
-              error,
-              'No fue posible guardar el umbral.',
-              forbidden: 'No tienes permiso para configurar el umbral.',
+          'permiso para aprobar conteos podrá completarlo. Déjalo vacío para '
+          'no pedir aprobación.',
+      footer: notices.isEmpty
+          ? null
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CascaSpacing.space2,
+              children: notices,
             ),
-            tone: CascaChipTone.danger,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: CascaSpacing.space2,
+        children: [
+          SizedBox(
+            width: _amountFieldWidth,
+            child: CascaInput(
+              controller: _amount,
+              prefixText: r'$',
+              hintText: 'Sin umbral',
+              enabled: !action.isLoading,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(_amountPattern),
+              ],
+              onChanged: (_) {
+                if (_saved != null) setState(() => _saved = null);
+              },
+            ),
           ),
-        if (saved != null) CountNotice(saved, tone: CascaChipTone.success),
-        Align(
-          alignment: Alignment.centerRight,
-          child: CascaButton(
+          CascaButton(
             label: 'Guardar',
             loading: action.isLoading,
             onPressed: _save,
           ),
-        ),
-      ],
+        ],
+      ),
+      stackTrailing: true,
     );
   }
 }

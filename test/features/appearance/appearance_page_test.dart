@@ -5,7 +5,7 @@ import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/core/storage/preferences_storage.dart';
 import 'package:casca_app/features/appearance/presentation/pages/appearance_page.dart';
 import 'package:casca_app/features/appearance/presentation/widgets/theme_option_card.dart';
-import 'package:casca_app/shared/ui/casca_checkbox.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,7 +92,7 @@ void main() {
     final container = await _pump(tester);
     expect(container.read(posShowImagesProvider), isTrue);
 
-    await tester.tap(find.text('Mostrar imágenes de los productos'));
+    await tester.tap(find.text('Imágenes de los productos'));
     await tester.pumpAndSettle();
 
     expect(container.read(posShowImagesProvider), isFalse);
@@ -105,7 +105,7 @@ void main() {
   testWidgets('contraer el menú se guarda y se recupera', (tester) async {
     final container = await _pump(tester);
 
-    await tester.tap(find.byType(CascaCheckbox).first);
+    await tester.tap(find.byType(CascaSwitch).first);
     await tester.pumpAndSettle();
 
     expect(container.read(sidebarProvider).collapsed, isTrue);
@@ -121,8 +121,8 @@ void main() {
   ) async {
     await _pump(tester, width: 360);
 
-    expect(find.text('Mantener el menú contraído'), findsNothing);
-    expect(find.byType(CascaCheckbox), findsNWidgets(2));
+    expect(find.text('Menú contraído'), findsNothing);
+    expect(find.byType(CascaSwitch), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 }

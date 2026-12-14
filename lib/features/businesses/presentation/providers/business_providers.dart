@@ -56,6 +56,32 @@ class BusinessActionController extends Notifier<BusinessActionState> {
     }
   }
 
+  Future<void> stayInStore(SessionState created, SessionStore previous) async {
+    if (state.busy) return;
+    state = BusinessActionState(switchingTo: previous);
+    final keepAlive = ref.keepAlive();
+    final auth = ref.read(authControllerProvider.notifier);
+    try {
+      // El backend activa la sucursal del negocio nuevo al crearlo, así que
+      // quedarse en la actual exige volver a ella.
+      auth.applySession(
+        await ref.read(businessRepositoryProvider).switchStore(previous.id),
+      );
+      if (ref.mounted) state = const BusinessActionState();
+    } catch (error) {
+      auth.applySession(created);
+      if (ref.mounted) {
+        state = BusinessActionState(
+          error: error,
+          failure:
+              'Se creó el negocio, pero no fue posible volver a tu sucursal.',
+        );
+      }
+    } finally {
+      keepAlive.close();
+    }
+  }
+
   Future<void> respond(String invitationId, {required bool accept}) async {
     if (state.busy) return;
     state = BusinessActionState(respondingTo: invitationId);
@@ -95,23 +121,24 @@ class CreateBusinessController extends Notifier<AsyncValue<void>> {
   @override
   AsyncValue<void> build() => const AsyncData(null);
 
-  Future<bool> create({
+  Future<SessionState?> create({
     required String name,
     required BusinessType businessType,
   }) async {
-    if (state.isLoading) return false;
+    if (state.isLoading) return null;
     state = const AsyncLoading();
     final keepAlive = ref.keepAlive();
     final repository = ref.read(businessRepositoryProvider);
-    final auth = ref.read(authControllerProvider.notifier);
+    SessionState? created;
     final result = await AsyncValue.guard(() async {
-      auth.applySession(
-        await repository.createBusiness(name: name, businessType: businessType),
+      created = await repository.createBusiness(
+        name: name,
+        businessType: businessType,
       );
     });
     if (ref.mounted) state = result;
     keepAlive.close();
-    return !result.hasError;
+    return created;
   }
 }
 

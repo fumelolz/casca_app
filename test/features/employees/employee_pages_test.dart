@@ -4,6 +4,7 @@ import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/features/employees/data/employee_repository.dart';
+import 'package:casca_app/features/employees/domain/employee_rules.dart';
 import 'package:casca_app/features/employees/presentation/pages/employee_detail_page.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
@@ -43,6 +44,14 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  test('las iniciales usan el nombre y el primer apellido', () {
+    expect(employeeInitials('Kevin Daniel Magadan Urcina'), 'KM');
+    expect(employeeInitials('Ana López García'), 'AL');
+    expect(employeeInitials('Ana López'), 'AL');
+    expect(employeeInitials('ana'), 'A');
+    expect(employeeInitials('  '), '?');
+  });
+
   testWidgets('desactiva al empleado y guarda sus cajas', (tester) async {
     tester.view.physicalSize = const Size(360, 1600);
     tester.view.devicePixelRatio = 1;
@@ -92,6 +101,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    expect(find.text('Detalle del empleado'), findsOneWidget);
+    expect(find.text('AL'), findsOneWidget);
+    expect(find.text('INFORMACIÓN PERSONAL'), findsOneWidget);
+    expect(find.text('Desactivar empleado'), findsOneWidget);
 
     await _tap(
       tester,

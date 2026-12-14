@@ -94,3 +94,17 @@ Map<String, dynamic> saveRoleRequest({
     'permissionKeys': permissionKeys.toList()..sort(),
   };
 }
+
+List<List<int>> balanceColumns(List<int> heights, int columns) {
+  final split = [for (var i = 0; i < columns; i++) <int>[]];
+  final totals = List.filled(columns, 0);
+  for (var index = 0; index < heights.length; index++) {
+    var shortest = 0;
+    for (var column = 1; column < columns; column++) {
+      if (totals[column] < totals[shortest]) shortest = column;
+    }
+    split[shortest].add(index);
+    totals[shortest] += heights[index];
+  }
+  return split;
+}

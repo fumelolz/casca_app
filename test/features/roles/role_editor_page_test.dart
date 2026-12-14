@@ -7,7 +7,9 @@ import 'package:casca_app/features/roles/data/models/role_models.dart';
 import 'package:casca_app/features/roles/domain/permission_rules.dart';
 import 'package:casca_app/features/roles/presentation/pages/role_editor_page.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
-import 'package:casca_app/shared/ui/casca_checkbox.dart';
+import 'package:casca_app/shared/ui/casca_input.dart';
+import 'package:casca_app/shared/ui/casca_more_button.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,6 +46,16 @@ final _session = SessionState.fromJson({
 });
 
 void main() {
+  test('reparte los grupos en la columna más corta', () {
+    expect(balanceColumns([9, 3, 3, 3, 2], 2), [
+      [0, 4],
+      [1, 2, 3],
+    ]);
+    expect(balanceColumns([2, 2], 1), [
+      [0, 1],
+    ]);
+  });
+
   test('marcar un grupo no toca lo que no se puede asignar', () {
     expect(groupValue(_group, {'sale.view'}), isNull);
     expect(groupValue(_group, {'sale.view', 'sale.create'}), isTrue);
@@ -133,6 +145,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.text('Todos los permisos'), findsWidgets);
 
     CascaButton save() => tester.widget<CascaButton>(
       find.widgetWithText(CascaButton, 'Guardar cambios'),
@@ -142,18 +155,28 @@ void main() {
     await tester.tap(
       find.byWidgetPredicate(
         (widget) =>
-            widget is CascaCheckbox &&
+            widget is CascaSwitch &&
             widget.semanticLabel == 'Registrar ventas',
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byType(CascaMoreButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Editar nombre y descripción'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('+ Agregar descripción', findRichText: true));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(CascaInput).last, 'Cobra en caja');
+    await tester.tap(find.widgetWithText(CascaButton, 'Aceptar'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cobra en caja'), findsOneWidget);
     await tester.tap(find.widgetWithText(CascaButton, 'Guardar cambios'));
     await tester.pumpAndSettle();
 
     final saved = requests.singleWhere((request) => request.method == 'PUT');
     expect(saved.data, {
       'name': 'Cajero',
-      'description': null,
+      'description': 'Cobra en caja',
       'permissionKeys': ['sale.create', 'sale.view'],
     });
     expect(find.text('lista'), findsOneWidget);

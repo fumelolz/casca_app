@@ -38,7 +38,7 @@ class _BusinessFormModalState extends ConsumerState<BusinessFormModal> {
     final created = await ref
         .read(createBusinessProvider.notifier)
         .create(name: _name.text.trim(), businessType: _businessType!);
-    if (created && mounted) Navigator.of(context).pop(true);
+    if (created != null && mounted) Navigator.of(context).pop(created);
   }
 
   @override

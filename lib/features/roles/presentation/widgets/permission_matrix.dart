@@ -1,12 +1,14 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
-import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/features/roles/data/models/role_models.dart';
 import 'package:casca_app/features/roles/domain/permission_rules.dart';
-import 'package:casca_app/shared/ui/casca_card.dart';
+import 'package:casca_app/shared/ui/casca_settings_group.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
 import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:material_ui/material_ui.dart';
+
+const double _twoColumnsWidth = 900;
 
 class PermissionMatrix extends StatefulWidget {
   const PermissionMatrix({
@@ -38,7 +40,7 @@ class _PermissionMatrixState extends State<PermissionMatrix> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CascaSpacing.space3,
+      spacing: CascaSpacing.space4,
       children: [
         CascaFilterBar(
           searchHint: 'Buscar permiso...',
@@ -55,12 +57,44 @@ class _PermissionMatrixState extends State<PermissionMatrix> {
             'Ningún permiso coincide con la búsqueda.',
             style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
           ),
-        for (final group in visible)
-          _group(
-            context,
-            group,
-            widget.groups.firstWhere((other) => other.key == group.key),
-          ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            Widget build(PermissionGroupModel group) => _group(
+              context,
+              group,
+              widget.groups.firstWhere((other) => other.key == group.key),
+            );
+            final columns = constraints.maxWidth >= _twoColumnsWidth ? 2 : 1;
+            if (columns == 1) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: CascaSpacing.space5,
+                children: [for (final group in visible) build(group)],
+              );
+            }
+            final split = balanceColumns([
+              for (final group in visible) group.permissions.length + 1,
+            ], columns);
+
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: CascaSpacing.space5,
+              children: [
+                for (var column = 0; column < columns; column++)
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: CascaSpacing.space5,
+                      children: [
+                        for (final index in split[column])
+                          build(visible[index]),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -70,75 +104,50 @@ class _PermissionMatrixState extends State<PermissionMatrix> {
     PermissionGroupModel shown,
     PermissionGroupModel whole,
   ) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = context.casca;
     final canToggleGroup = !widget.readOnly && grantableKeys(whole).isNotEmpty;
     final count = whole.permissions
         .where((permission) => widget.selected.contains(permission.key))
         .length;
 
-    return CascaCard(
-      padding: const EdgeInsets.symmetric(
-        horizontal: CascaSpacing.space3,
-        vertical: CascaSpacing.space2,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              CascaCheckbox(
-                value: groupValue(whole, widget.selected),
-                semanticLabel: 'Todos los permisos de ${whole.label}',
-                onChanged: canToggleGroup
-                    ? (checked) => widget.onChanged(
-                        setGroup(whole, widget.selected, checked: checked),
-                      )
-                    : null,
-              ),
-              Expanded(
-                child: Text(
-                  whole.label,
-                  style: textTheme.bodyMedium?.copyWith(
-                    fontWeight: CascaFontWeight.semibold,
-                  ),
-                ),
-              ),
-              Text(
-                '$count de ${whole.permissions.length}',
-                style: textTheme.bodySmall,
-              ),
-            ],
+    return CascaSettingsGroup(
+      label: whole.label,
+      rows: [
+        CascaSettingsRow(
+          title: 'Todos los permisos',
+          description: '$count de ${whole.permissions.length} activos',
+          trailing: CascaCheckbox(
+            value: groupValue(whole, widget.selected),
+            semanticLabel: 'Todos los permisos de ${whole.label}',
+            onChanged: canToggleGroup
+                ? (checked) => widget.onChanged(
+                    setGroup(whole, widget.selected, checked: checked),
+                  )
+                : null,
           ),
-          Divider(height: 1, color: colors.border),
-          for (final permission in shown.permissions)
-            Row(
-              children: [
-                CascaCheckbox(
-                  value: widget.selected.contains(permission.key),
-                  semanticLabel: permission.description,
-                  onChanged: widget.readOnly || !permission.grantable
-                      ? null
-                      : (checked) => widget.onChanged(
-                          togglePermission(
-                            widget.selected,
-                            permission.key,
-                            checked: checked,
-                          ),
-                        ),
-                ),
-                Expanded(
-                  child: Text(
-                    permission.grantable || widget.readOnly
-                        ? permission.description
-                        : '${permission.description} (no puedes asignarlo)',
-                    style: textTheme.bodyMedium,
-                  ),
-                ),
-              ],
-            ),
-        ],
+        ),
+        for (final permission in shown.permissions) _permission(permission),
+      ],
+    );
+  }
+
+  Widget _permission(PermissionModel permission) {
+    final active = widget.selected.contains(permission.key);
+    final editable = !widget.readOnly && permission.grantable;
+    void toggle(bool checked) => widget.onChanged(
+      togglePermission(widget.selected, permission.key, checked: checked),
+    );
+
+    return CascaSettingsRow(
+      title: permission.description,
+      description: permission.grantable || widget.readOnly
+          ? null
+          : 'No puedes asignarlo.',
+      trailing: CascaSwitch(
+        value: active,
+        semanticLabel: permission.description,
+        onChanged: editable ? toggle : null,
       ),
+      onTap: editable ? () => toggle(!active) : null,
     );
   }
 }

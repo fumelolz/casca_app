@@ -1,7 +1,5 @@
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
-import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
-import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
@@ -21,6 +19,7 @@ import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_more_button.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,8 +28,6 @@ import 'package:material_ui/material_ui.dart';
 
 const double _contentMaxWidth = 1200;
 const double _skeletonImageHeight = 220;
-const double _menuSize = CascaSpacing.space8;
-const double _hoverMix = 0.18;
 
 class ProductDetailPage extends ConsumerWidget {
   const ProductDetailPage({super.key, required this.productId});
@@ -210,7 +207,7 @@ class _ProductDetail extends ConsumerWidget {
         CascaActionMenu(
           semanticLabel: 'Más acciones del producto',
           sections: menu,
-          child: const _MoreButton(),
+          child: const CascaMoreButton(),
         ),
     ];
 
@@ -294,45 +291,6 @@ class _TopBar extends StatelessWidget {
           children: actions,
         ),
       ],
-    );
-  }
-}
-
-class _MoreButton extends StatefulWidget {
-  const _MoreButton();
-
-  @override
-  State<_MoreButton> createState() => _MoreButtonState();
-}
-
-class _MoreButtonState extends State<_MoreButton> {
-  bool _hovered = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.casca;
-
-    return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() => _hovered = false),
-      child: Container(
-        width: _menuSize,
-        height: _menuSize,
-        decoration: BoxDecoration(
-          color: _hovered
-              ? Color.lerp(colors.surfaceHover, colors.border, _hoverMix)
-              : colors.surfaceHover,
-          borderRadius: CascaRadius.sm,
-          border: Border.all(color: colors.border),
-        ),
-        child: Center(
-          child: CascaIcon(
-            CascaIcons.dotsThreeVertical,
-            size: CascaSpacing.space5,
-            color: colors.text,
-          ),
-        ),
-      ),
     );
   }
 }

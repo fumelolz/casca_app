@@ -1,27 +1,27 @@
-import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
-import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/core/routing/unsaved_changes.dart';
 import 'package:casca_app/features/roles/domain/permission_rules.dart';
 import 'package:casca_app/features/roles/presentation/providers/role_providers.dart';
 import 'package:casca_app/features/roles/presentation/widgets/permission_matrix.dart';
+import 'package:casca_app/features/roles/presentation/widgets/role_info_modal.dart';
+import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
-import 'package:casca_app/shared/ui/casca_card.dart';
+import 'package:casca_app/shared/ui/casca_settings_group.dart';
+import 'package:casca_app/shared/ui/casca_settings_page.dart';
 import 'package:casca_app/shared/ui/casca_delete_modal.dart';
-import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
-import 'package:casca_app/shared/ui/casca_page_header.dart';
+import 'package:casca_app/shared/ui/casca_more_button.dart';
+import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-const int _descriptionLines = 2;
 const double _skeletonHeight = 120;
 
 class RoleEditorPage extends ConsumerStatefulWidget {
@@ -72,7 +72,12 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
   void _fill(RoleEditorData data) {
     _loaded = data;
     final role = data.role;
-    if (role == null) return;
+    if (role == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _editInfo();
+      });
+      return;
+    }
 
     final copying = widget.roleId == null;
     _name.text = copying ? copyName(role.name) : role.name;
@@ -90,6 +95,22 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
   }
 
   void _back() => context.go(AppRoutes.roles);
+
+  Future<void> _editInfo() async {
+    final info = await showCascaModal<RoleInfo>(
+      context: context,
+      size: CascaModalSize.sm,
+      builder: (_) => RoleInfoModal(
+        info: (name: _name.text, description: _description.text),
+        creating: widget.roleId == null,
+      ),
+    );
+    if (info == null || !mounted) return;
+    setState(() {
+      _name.text = info.name;
+      _description.text = info.description;
+    });
+  }
 
   Future<void> _save() async {
     final saved = await ref
@@ -147,35 +168,35 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
 
     if (loaded == null) {
       final error = state.error;
-      return SingleChildScrollView(
-        padding: pagePadding(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CascaSpacing.space4,
-          children: error == null
-              ? const [
-                  CascaSkeleton(height: _skeletonHeight),
-                  CascaSkeleton(height: _skeletonHeight),
-                ]
-              : [
-                  Text(
-                    apiErrorMessage(
-                      error,
-                      'No fue posible cargar el rol.',
-                      forbidden: 'No tienes permiso para ver los roles.',
+      return CascaSettingsPage(
+        title: widget.roleId == null ? 'Nuevo rol' : 'Rol',
+        subtitle: 'Elige qué puede hacer quien tenga este rol.',
+        parent: CascaCrumb(label: 'Roles', onTap: _back),
+        children: error == null
+            ? const [
+                CascaSkeleton(height: _skeletonHeight),
+                CascaSkeleton(height: _skeletonHeight),
+              ]
+            : [
+                CascaSettingsGroup(
+                  rows: [
+                    CascaSettingsRow(
+                      title: apiErrorMessage(
+                        error,
+                        'No fue posible cargar el rol.',
+                        forbidden: 'No tienes permiso para ver los roles.',
+                      ),
+                      trailing: CascaButton(
+                        label: 'Reintentar',
+                        variant: CascaButtonVariant.secondary,
+                        onPressed: () =>
+                            ref.invalidate(roleEditorProvider(_key)),
+                      ),
+                      stackTrailing: true,
                     ),
-                    textAlign: TextAlign.center,
-                  ),
-                  CascaButton(
-                    label: 'Reintentar',
-                    variant: CascaButtonVariant.secondary,
-                    onPressed: () => ref.invalidate(roleEditorProvider(_key)),
-                  ),
-                  CascaBreadcrumb(
-                    parent: CascaCrumb(label: 'Roles', onTap: _back),
-                  ),
-                ],
-        ),
+                  ],
+                ),
+              ],
       );
     }
 
@@ -185,91 +206,76 @@ class _RoleEditorPageState extends ConsumerState<RoleEditorPage> {
     final system = role?.isSystem ?? false;
     final readOnly = system || !can(creating ? 'role.create' : 'role.update');
     final canSave = !readOnly && _name.text.trim().isNotEmpty && _isDirty();
-    Widget labeled(String label, Widget input) =>
-        CascaField(label: label, child: input);
+    final name = _name.text.trim();
+    final description = _description.text.trim();
+    final menu = [
+      if (!readOnly)
+        CascaActionMenuItem(
+          id: 'edit',
+          label: 'Editar nombre y descripción',
+          icon: CascaIcons.pencilSimple,
+          onSelected: _editInfo,
+        ),
+      if (role != null && can('role.create'))
+        CascaActionMenuItem(
+          id: 'copy',
+          label: 'Duplicar',
+          icon: CascaIcons.plus,
+          onSelected: () => context.go(AppRoutes.roleCopyOf(role.id)),
+        ),
+      if (role != null && can('role.delete') && !system)
+        CascaActionMenuItem(
+          id: 'delete',
+          label: 'Eliminar',
+          icon: CascaIcons.trash,
+          danger: true,
+          onSelected: () => _delete(role.name),
+        ),
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            padding: pagePadding(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: CascaSpacing.space4,
-              children: [
-                CascaPageHeader(
-                  parent: CascaCrumb(label: 'Roles', onTap: _back),
-                  title: creating ? 'Nuevo rol' : role!.name,
-                  subtitle: role == null
-                      ? 'Elige qué puede hacer quien tenga este rol.'
-                      : '${role.employeeCount} '
-                            '${role.employeeCount == 1 ? 'empleado' : 'empleados'} '
-                            'con este rol',
-                ),
-                if (system)
-                  Text(
-                    'Rol del sistema: tiene todos los permisos y no se puede '
-                    'modificar. Duplícalo para crear uno propio.',
-                    style: textTheme.bodyMedium?.copyWith(color: colors.info),
+          child: CascaSettingsPage(
+            maxWidth: double.infinity,
+            inlineAction: true,
+            parent: CascaCrumb(label: 'Roles', onTap: _back),
+            title: name.isNotEmpty
+                ? name
+                : creating
+                ? 'Nuevo rol'
+                : role!.name,
+            subtitle: [
+              if (description.isNotEmpty) description,
+              if (role != null)
+                '${role.employeeCount} '
+                    '${role.employeeCount == 1 ? 'empleado' : 'empleados'} '
+                    'con este rol'
+              else if (description.isEmpty)
+                'Elige qué puede hacer quien tenga este rol.',
+            ].join(' · '),
+            action: menu.isEmpty
+                ? null
+                : CascaActionMenu(
+                    semanticLabel: 'Más acciones del rol',
+                    sections: [CascaActionMenuSection(items: menu)],
+                    child: const CascaMoreButton(),
                   ),
-                if (role != null && (can('role.create') || can('role.delete')))
-                  Wrap(
-                    spacing: CascaSpacing.space3,
-                    runSpacing: CascaSpacing.space2,
-                    children: [
-                      if (can('role.create'))
-                        CascaButton(
-                          label: 'Duplicar',
-                          variant: CascaButtonVariant.secondary,
-                          onPressed: () =>
-                              context.go(AppRoutes.roleCopyOf(role.id)),
-                        ),
-                      if (can('role.delete') && !system)
-                        CascaButton(
-                          label: 'Eliminar',
-                          variant: CascaButtonVariant.danger,
-                          onPressed: () => _delete(role.name),
-                        ),
-                    ],
-                  ),
-                CascaCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    spacing: CascaSpacing.space3,
-                    children: [
-                      labeled(
-                        'Nombre',
-                        CascaInput(
-                          controller: _name,
-                          enabled: !readOnly,
-                          hintText: 'Por ejemplo: Supervisor de turno',
-                          maxLength: maxRoleName,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                      labeled(
-                        'Descripción',
-                        CascaInput(
-                          controller: _description,
-                          enabled: !readOnly,
-                          hintText: 'Para qué sirve este rol',
-                          maxLength: maxRoleDescription,
-                          lines: _descriptionLines,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ),
-                    ],
-                  ),
+            children: [
+              if (system)
+                Text(
+                  'Rol del sistema: tiene todos los permisos y no se puede '
+                  'modificar. Duplícalo para crear uno propio.',
+                  style: textTheme.bodyMedium?.copyWith(color: colors.info),
                 ),
-                PermissionMatrix(
-                  groups: loaded.groups,
-                  selected: _selected,
-                  readOnly: readOnly,
-                  onChanged: (selected) => setState(() => _selected = selected),
-                ),
-              ],
-            ),
+              PermissionMatrix(
+                groups: loaded.groups,
+                selected: _selected,
+                readOnly: readOnly,
+                onChanged: (selected) => setState(() => _selected = selected),
+              ),
+            ],
           ),
         ),
         Container(

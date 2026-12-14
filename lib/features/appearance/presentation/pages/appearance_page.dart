@@ -1,18 +1,14 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
-import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/appearance/pos_only_in_stock_controller.dart';
 import 'package:casca_app/core/appearance/pos_show_images_controller.dart';
 import 'package:casca_app/core/appearance/theme_mode_controller.dart';
-import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/features/appearance/presentation/widgets/theme_option_card.dart';
-import 'package:casca_app/shared/ui/casca_checkbox.dart';
-import 'package:casca_app/shared/ui/casca_page_header.dart';
-import 'package:casca_app/shared/ui/casca_pressable.dart';
+import 'package:casca_app/shared/ui/casca_settings_group.dart';
+import 'package:casca_app/shared/ui/casca_settings_page.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-
-const double _contentMaxWidth = 640;
 
 const Map<ThemeMode, String> _themeLabels = {
   ThemeMode.light: 'Claro',
@@ -25,7 +21,6 @@ class AppearancePage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final textTheme = Theme.of(context).textTheme;
     final themeMode = ref.watch(themeModeProvider);
     final collapsed = ref.watch(sidebarProvider.select((s) => s.collapsed));
     final isMobile = MediaQuery.sizeOf(context).width <= mobileBreakpoint;
@@ -40,28 +35,20 @@ class AppearancePage extends ConsumerWidget {
     void setShowImages(bool value) =>
         ref.read(posShowImagesProvider.notifier).select(value);
 
-    return SingleChildScrollView(
-      padding: pagePadding(context),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const CascaPageHeader(
-                title: 'Apariencia',
-                subtitle: 'Elige cómo se ve Casca en este dispositivo.',
-              ),
-              const SizedBox(height: CascaSpacing.space5),
-              Text('Tema', style: textTheme.titleMedium),
-              const SizedBox(height: CascaSpacing.space3),
-              Row(
+    return CascaSettingsPage(
+      title: 'Apariencia',
+      subtitle: 'Elige cómo se ve Casca en este dispositivo.',
+      children: [
+        CascaSettingsGroup(
+          label: 'Tema',
+          rows: [
+            Padding(
+              padding: const EdgeInsets.all(CascaSpacing.space4),
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: CascaSpacing.space3,
                 children: [
-                  for (final (index, entry)
-                      in _themeLabels.entries.indexed) ...[
-                    if (index > 0) const SizedBox(width: CascaSpacing.space3),
+                  for (final entry in _themeLabels.entries)
                     Expanded(
                       child: ThemeOptionCard(
                         label: entry.value,
@@ -72,83 +59,55 @@ class AppearancePage extends ConsumerWidget {
                             .select(entry.key),
                       ),
                     ),
-                  ],
                 ],
               ),
-              if (!isMobile) ...[
-                const SizedBox(height: CascaSpacing.space6),
-                Text('Menú lateral', style: textTheme.titleMedium),
-                const SizedBox(height: CascaSpacing.space2),
-                Row(
-                  children: [
-                    CascaCheckbox(
-                      value: collapsed,
-                      semanticLabel: 'Mantener el menú contraído',
-                      onChanged: setCollapsed,
-                    ),
-                    Flexible(
-                      child: CascaPressable(
-                        onTap: () => setCollapsed(!collapsed),
-                        child: Text(
-                          'Mantener el menú contraído',
-                          style: textTheme.bodyMedium,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-              const SizedBox(height: CascaSpacing.space6),
-              Text('Punto de venta', style: textTheme.titleMedium),
-              const SizedBox(height: CascaSpacing.space2),
-              Row(
-                children: [
-                  CascaCheckbox(
-                    value: onlyInStock,
-                    semanticLabel: 'Mostrar solo productos con existencias',
-                    onChanged: setOnlyInStock,
-                  ),
-                  Flexible(
-                    child: CascaPressable(
-                      onTap: () => setOnlyInStock(!onlyInStock),
-                      child: Text(
-                        'Mostrar solo productos con existencias',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: CascaSpacing.space2),
-              Row(
-                children: [
-                  CascaCheckbox(
-                    value: showImages,
-                    semanticLabel: 'Mostrar imágenes de los productos',
-                    onChanged: setShowImages,
-                  ),
-                  Flexible(
-                    child: CascaPressable(
-                      onTap: () => setShowImages(!showImages),
-                      child: Text(
-                        'Mostrar imágenes de los productos',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: CascaSpacing.space1),
-              Text(
-                'Desactívalo para ahorrar datos y ver más productos en pantalla.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: context.casca.textSecondary,
+            ),
+          ],
+        ),
+        if (!isMobile)
+          CascaSettingsGroup(
+            label: 'Menú lateral',
+            rows: [
+              CascaSettingsRow(
+                title: 'Menú contraído',
+                onTap: () => setCollapsed(!collapsed),
+                description: 'Mantener el menú lateral contraído.',
+                trailing: CascaSwitch(
+                  value: collapsed,
+                  semanticLabel: 'Menú contraído',
+                  onChanged: setCollapsed,
                 ),
               ),
             ],
           ),
+        CascaSettingsGroup(
+          label: 'Punto de venta',
+          rows: [
+            CascaSettingsRow(
+              title: 'Solo productos con existencias',
+              onTap: () => setOnlyInStock(!onlyInStock),
+              description: 'Ocultar los productos agotados al vender.',
+              trailing: CascaSwitch(
+                value: onlyInStock,
+                semanticLabel: 'Solo productos con existencias',
+                onChanged: setOnlyInStock,
+              ),
+            ),
+            CascaSettingsRow(
+              title: 'Imágenes de los productos',
+              onTap: () => setShowImages(!showImages),
+              description:
+                  'Desactívalo para ahorrar datos y ver más productos en '
+                  'pantalla.',
+              trailing: CascaSwitch(
+                value: showImages,
+                semanticLabel: 'Imágenes de los productos',
+                onChanged: setShowImages,
+              ),
+            ),
+          ],
         ),
-      ),
+      ],
     );
   }
 }

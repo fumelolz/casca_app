@@ -100,3 +100,13 @@ String? validateEmployeePhone(String? value) {
           warning: true,
         );
 }
+
+String employeeInitials(String name) {
+  final words = name.trim().split(RegExp(r'\s+'));
+  if (words.first.isEmpty) return '?';
+  final last = words.length >= 3 ? words[words.length - 2] : words.last;
+  return [
+    words.first,
+    if (words.length > 1) last,
+  ].map((word) => String.fromCharCode(word.runes.first)).join().toUpperCase();
+}

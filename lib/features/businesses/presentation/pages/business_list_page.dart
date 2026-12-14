@@ -1,20 +1,18 @@
-import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
-import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/businesses/domain/business_rules.dart';
 import 'package:casca_app/features/businesses/presentation/providers/business_providers.dart';
-import 'package:casca_app/features/businesses/presentation/widgets/business_card.dart';
 import 'package:casca_app/features/businesses/presentation/widgets/business_form_modal.dart';
-import 'package:casca_app/features/businesses/presentation/widgets/business_section_title.dart';
-import 'package:casca_app/features/businesses/presentation/widgets/invitation_card.dart';
+import 'package:casca_app/features/businesses/presentation/widgets/business_stores_group.dart';
+import 'package:casca_app/features/businesses/presentation/widgets/invitation_row.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_overlay_loader.dart';
-import 'package:casca_app/shared/ui/casca_page_header.dart';
-import 'package:casca_app/shared/ui/casca_refresh.dart';
+import 'package:casca_app/shared/ui/casca_settings_group.dart';
+import 'package:casca_app/shared/ui/casca_settings_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,13 +20,36 @@ import 'package:material_ui/material_ui.dart';
 class BusinessListPage extends ConsumerWidget {
   const BusinessListPage({super.key});
 
-  Future<void> _create(BuildContext context) async {
-    final created = await showCascaModal<bool>(
+  Future<void> _create(
+    BuildContext context,
+    WidgetRef ref,
+    SessionStore previous,
+  ) async {
+    final created = await showCascaModal<SessionState>(
       context: context,
       size: CascaModalSize.sm,
       builder: (_) => const BusinessFormModal(),
     );
-    if ((created ?? false) && context.mounted) context.go(AppRoutes.home);
+    if (created == null || !context.mounted) return;
+
+    final store = created.activeStore;
+    final change = await showCascaConfirm(
+      context: context,
+      title: 'Negocio creado',
+      message:
+          '¿Deseas cambiar a la sucursal ${store.name} de '
+          '${store.tenantName}?',
+      confirmLabel: 'Cambiar de sucursal',
+      cancelLabel: 'Quedarme aquí',
+    );
+    if (change) {
+      ref.read(authControllerProvider.notifier).applySession(created);
+      if (context.mounted) context.go(AppRoutes.home);
+      return;
+    }
+    await ref
+        .read(businessActionProvider.notifier)
+        .stayInStore(created, previous);
   }
 
   @override
@@ -47,8 +68,11 @@ class BusinessListPage extends ConsumerWidget {
     final error = action.error;
     final failure = action.failure;
 
-    Widget card(BusinessGroup business) => BusinessCard(
+    final active = businesses.where((business) => business.isActive);
+    final others = businesses.where((business) => !business.isActive).toList();
+    Widget group(BusinessGroup business, String? label) => BusinessStoresGroup(
       key: ValueKey(business.tenantId),
+      label: label,
       business: business,
       activeStoreId: session.activeStore.id,
       onUseStore: action.busy
@@ -61,60 +85,52 @@ class BusinessListPage extends ConsumerWidget {
 
     return Stack(
       children: [
-        CascaRefresh(
+        CascaSettingsPage(
+          title: 'Negocios',
+          subtitle: 'Cambia de sucursal o agrega otro negocio.',
+          action: canCreateBusiness(session)
+              ? CascaButton(
+                  label: 'Agregar negocio',
+                  onPressed: action.busy
+                      ? null
+                      : () => _create(context, ref, session.activeStore),
+                )
+              : null,
           onRefresh: () => Future.wait([
             ref.read(authControllerProvider.notifier).refreshSession(),
             ref.read(invitationsProvider.notifier).refresh(),
           ]),
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: pagePadding(context),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              spacing: CascaSpacing.space4,
-              children: [
-                CascaPageHeader(
-                  title: 'Negocios',
-                  subtitle: 'Cambia de sucursal o agrega otro negocio.',
-                  action: canCreateBusiness(session)
-                      ? CascaButton(
-                          label: 'Agregar negocio',
-                          onPressed: action.busy
-                              ? null
-                              : () => _create(context),
-                        )
-                      : null,
+          children: [
+            if (error != null && failure != null)
+              Text(
+                apiErrorMessage(
+                  error,
+                  failure,
+                  forbidden: 'No tienes permiso para esta acción.',
                 ),
-                if (error != null && failure != null)
-                  Text(
-                    apiErrorMessage(
-                      error,
-                      failure,
-                      forbidden: 'No tienes permiso para esta acción.',
+                style: textTheme.bodyMedium?.copyWith(color: colors.danger),
+              ),
+            if (invitations.hasError && !invitations.isLoading)
+              CascaSettingsGroup(
+                label: 'Invitaciones pendientes',
+                rows: [
+                  CascaSettingsRow(
+                    title: 'No fue posible consultar tus invitaciones.',
+                    trailing: CascaButton(
+                      label: 'Reintentar',
+                      variant: CascaButtonVariant.secondary,
+                      onPressed: () => ref.invalidate(invitationsProvider),
                     ),
-                    style: textTheme.bodyMedium?.copyWith(color: colors.danger),
+                    stackTrailing: true,
                   ),
-                if (invitations.hasError && !invitations.isLoading)
-                  Wrap(
-                    spacing: CascaSpacing.space3,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text(
-                        'No fue posible consultar tus invitaciones.',
-                        style: textTheme.bodyMedium,
-                      ),
-                      CascaButton(
-                        label: 'Reintentar',
-                        size: CascaButtonSize.sm,
-                        variant: CascaButtonVariant.text,
-                        onPressed: () => ref.invalidate(invitationsProvider),
-                      ),
-                    ],
-                  ),
-                if (pending.isNotEmpty) ...[
-                  Text('Invitaciones pendientes', style: textTheme.titleMedium),
+                ],
+              ),
+            if (pending.isNotEmpty)
+              CascaSettingsGroup(
+                label: 'Invitaciones pendientes',
+                rows: [
                   for (final invitation in pending)
-                    InvitationCard(
+                    InvitationRow(
                       key: ValueKey(invitation.id),
                       invitation: invitation,
                       accepting: action.respondingTo == invitation.id,
@@ -130,17 +146,11 @@ class BusinessListPage extends ConsumerWidget {
                             ),
                     ),
                 ],
-                const BusinessSectionTitle('Negocio en uso'),
-                for (final business in businesses)
-                  if (business.isActive) card(business),
-                if (businesses.any((business) => !business.isActive)) ...[
-                  const BusinessSectionTitle('Otros negocios'),
-                  for (final business in businesses)
-                    if (!business.isActive) card(business),
-                ],
-              ],
-            ),
-          ),
+              ),
+            for (final business in active) group(business, 'Negocio en uso'),
+            for (final (index, business) in others.indexed)
+              group(business, index == 0 ? 'Otros negocios' : null),
+          ],
         ),
         CascaOverlayLoader(
           visible: target != null,

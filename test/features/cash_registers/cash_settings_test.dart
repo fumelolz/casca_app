@@ -2,7 +2,7 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/cash_settings_page.dart';
-import 'package:casca_app/shared/ui/casca_checkbox.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -42,14 +42,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(CascaCheckbox));
+    await tester.tap(find.byType(CascaSwitch));
     await tester.pumpAndSettle();
 
     expect(requests.where((r) => r.method == 'PUT').single.data, {
       'blindClose': true,
     });
     expect(
-      tester.widget<CascaCheckbox>(find.byType(CascaCheckbox)).value,
+      tester.widget<CascaSwitch>(find.byType(CascaSwitch)).value,
       isTrue,
     );
   });
