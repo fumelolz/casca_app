@@ -1,4 +1,4 @@
-import 'package:casca_app/features/cash_registers/domain/shift_rules.dart';
+double roundMoney(double value) => (value * 100).round() / 100;
 
 enum CountMethod {
   cash(0, 'Efectivo'),

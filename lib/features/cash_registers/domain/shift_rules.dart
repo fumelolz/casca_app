@@ -1,4 +1,5 @@
 import 'package:casca_app/features/cash_registers/data/models/shift_model.dart';
+import 'package:casca_app/core/cash_registers/close_shift_rules.dart';
 
 const int _cashMethod = 0;
 const List<(int, String)> _countedMethods = [
@@ -7,8 +8,6 @@ const List<(int, String)> _countedMethods = [
   (3, 'Tarjeta de Débito'),
   (1, 'Transferencia'),
 ];
-
-double roundMoney(double value) => (value * 100).round() / 100;
 
 String paymentMethodLabel(String method) {
   return switch (method) {

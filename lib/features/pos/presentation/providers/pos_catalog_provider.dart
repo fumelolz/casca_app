@@ -89,7 +89,12 @@ class PosCatalogController extends Notifier<PosCatalogState> {
     while (page < loadedPages && hasNextPage) {
       final result = await ref
           .read(posRepositoryProvider)
-          .catalog(search, ++page, priceListId: priceListId);
+          .catalog(
+            search,
+            ++page,
+            priceListId: priceListId,
+            grouped: search.isEmpty,
+          );
       if (!ref.mounted || request != _request) return;
       items.addAll(result.items);
       hasNextPage = result.hasNextPage;
@@ -108,6 +113,7 @@ class PosCatalogController extends Notifier<PosCatalogState> {
             state.search,
             page,
             priceListId: ref.read(cartProvider).priceListId,
+            grouped: state.search.isEmpty,
           );
       if (!ref.mounted || request != _request) return;
       state = state.copyWith(
@@ -128,14 +134,6 @@ final posCatalogProvider =
       PosCatalogController.new,
     );
 
-final activeShiftProvider = FutureProvider.autoDispose<bool>(
-  retry: (_, _) => null,
-  (ref) {
-    ref.watch(authControllerProvider.select((s) => s.session?.activeStore.id));
-    return ref.watch(posRepositoryProvider).hasActiveShift();
-  },
-);
-
 final posPresentationsProvider = FutureProvider.autoDispose
     .family<List<PosCatalogItemModel>, String>((ref, variantId) {
       ref.watch(
@@ -147,4 +145,17 @@ final posPresentationsProvider = FutureProvider.autoDispose
       return ref
           .watch(posRepositoryProvider)
           .presentations(variantId, priceListId: priceListId);
+    });
+
+final posProductVariantsProvider = FutureProvider.autoDispose
+    .family<List<PosCatalogItemModel>, String>((ref, productId) {
+      ref.watch(
+        authControllerProvider.select((s) => s.session?.activeStore.id),
+      );
+      final priceListId = ref.watch(
+        cartProvider.select((cart) => cart.priceListId),
+      );
+      return ref
+          .watch(posRepositoryProvider)
+          .productVariants(productId, priceListId: priceListId);
     });

@@ -1,7 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
-import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
-import 'package:casca_app/features/cash_registers/presentation/widgets/shift_amounts.dart';
+import 'package:casca_app/core/cash_registers/current_shift_model.dart';
+import 'package:casca_app/core/cash_registers/shift_amounts.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:material_ui/material_ui.dart';

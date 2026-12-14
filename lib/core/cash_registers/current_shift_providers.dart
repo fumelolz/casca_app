@@ -1,8 +1,7 @@
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/utils/refreshable_notifier.dart';
-import 'package:casca_app/features/cash_registers/data/current_shift_repository.dart';
-import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
-import 'package:casca_app/features/cash_registers/presentation/providers/shift_providers.dart';
+import 'package:casca_app/core/cash_registers/current_shift_repository.dart';
+import 'package:casca_app/core/cash_registers/current_shift_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 final currentShiftProvider = refreshableProvider<CurrentShiftModel?>((read) {
@@ -107,7 +106,6 @@ class CloseShiftController extends Notifier<AsyncValue<ClosedShiftModel?>> {
     if (ref.mounted) {
       state = result;
       ref.invalidate(currentShiftProvider);
-      ref.invalidate(shiftListProvider);
     }
     keepAlive.close();
   }

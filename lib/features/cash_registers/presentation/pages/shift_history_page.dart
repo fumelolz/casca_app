@@ -5,7 +5,7 @@ import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/cash_registers/data/models/shift_model.dart';
 import 'package:casca_app/features/cash_registers/presentation/providers/shift_providers.dart';
-import 'package:casca_app/features/cash_registers/presentation/widgets/shift_amounts.dart';
+import 'package:casca_app/core/cash_registers/shift_amounts.dart';
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';

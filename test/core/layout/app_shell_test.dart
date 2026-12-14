@@ -18,8 +18,8 @@ import 'package:casca_app/core/layout/sidebar.dart';
 import 'package:casca_app/core/layout/topbar.dart';
 import 'package:casca_app/core/layout/topbar_icon_button.dart';
 import 'package:casca_app/core/network/paged_response.dart';
-import 'package:casca_app/features/cash_registers/data/current_shift_repository.dart';
-import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
+import 'package:casca_app/core/cash_registers/current_shift_repository.dart';
+import 'package:casca_app/core/cash_registers/current_shift_model.dart';
 import 'package:casca_app/features/cash_registers/data/models/shift_model.dart';
 import 'package:casca_app/features/cash_registers/data/shift_repository.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
@@ -98,12 +98,10 @@ class _EmptyPosRepository implements PosRepository {
     String search,
     int page, {
     String? priceListId,
+    bool grouped = true,
   }) async {
     return const PosCatalogPageModel(items: [], hasNextPage: false);
   }
-
-  @override
-  Future<bool> hasActiveShift() async => true;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -283,13 +281,11 @@ Future<void> _collapse(WidgetTester tester) async {
 
 void main() {
   group('escritorio', () {
-    testWidgets('muestra los módulos permitidos sin secciones', (
-      tester,
-    ) async {
+    testWidgets('muestra los módulos permitidos por sección', (tester) async {
       await _openApp(tester);
 
-      expect(find.text('PRINCIPAL'), findsNothing);
-      expect(find.text('OPERACIÓN'), findsNothing);
+      expect(find.text('PRINCIPAL'), findsOneWidget);
+      expect(find.text('OPERACIÓN'), findsOneWidget);
       expect(_inSidebar('Ventas realizadas'), findsOneWidget);
       expect(_inSidebar('Turno actual'), findsOneWidget);
       expect(_inSidebar('Resumen de reportes'), findsNothing);
@@ -414,9 +410,7 @@ void main() {
       expect(find.text('Vender'), findsNothing);
     });
 
-    testWidgets('contraído, el turno actual navega sin flyout', (
-      tester,
-    ) async {
+    testWidgets('contraído, el turno actual navega sin flyout', (tester) async {
       await _openApp(tester);
       await _collapse(tester);
 

@@ -2,10 +2,10 @@ import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
+import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
-import 'package:casca_app/features/pos/presentation/providers/pos_catalog_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_price_list_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_customer_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_list_field.dart';
@@ -315,7 +315,7 @@ class PosCartFooter extends ConsumerWidget {
     final taxesShown =
         cart.preview != null &&
         (cart.preview!.ivaTotal != 0 || cart.preview!.iepsTotal != 0);
-    final shiftOpen = ref.watch(activeShiftProvider).value ?? false;
+    final shiftOpen = ref.watch(currentShiftProvider).value != null;
     final preview = cart.preview;
     final total = cart.payableTotal;
 

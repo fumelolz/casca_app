@@ -8,6 +8,4 @@ abstract final class PosEndpoints {
   static const String salePreview = '$sales/preview';
 
   static const String priceLists = '/api/v1/price-lists';
-
-  static const String activeShift = '/api/v1/cash-registers/active';
 }

@@ -5,11 +5,13 @@ import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/appearance/pos_show_images_controller.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/variant_picker_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_catalog_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_remote_image.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +20,6 @@ import 'package:material_ui/material_ui.dart';
 const double _targetCardWidth = 140;
 const double _detailsHeight = 76;
 const double _imageHeightRatio = 0.75;
-const double _compactHeaderHeight = CascaSpacing.space8;
 const double _unavailableOpacity = 0.5;
 const double _pressedScale = 0.96;
 const Duration _pressDuration = Duration(milliseconds: 100);
@@ -51,16 +52,41 @@ class PosProductGrid extends ConsumerStatefulWidget {
 
 class _PosProductGridState extends ConsumerState<PosProductGrid> {
   PosCatalogItemModel? _open;
+  PosCatalogItemModel? _product;
+  Map<String, String> _selection = const {};
 
   @override
   void didUpdateWidget(PosProductGrid oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.items, widget.items)) _open = null;
+    if (!identical(oldWidget.items, widget.items)) {
+      _open = null;
+      _product = null;
+    }
   }
 
-  void _close() => setState(() => _open = null);
+  void _close() => setState(() {
+    if (_open != null) {
+      _open = null;
+    } else {
+      _product = null;
+      _selection = const {};
+    }
+  });
+
+  void _toggleOption(String name, String value) => setState(() {
+    _selection = _selection[name] == value
+        ? ({..._selection}..remove(name))
+        : {..._selection, name: value};
+  });
 
   void _tap(PosCatalogItemModel item) {
+    if (item.hasVariants) {
+      setState(() {
+        _product = item;
+        _selection = const {};
+      });
+      return;
+    }
     if (item.hasPresentations && item.productVariantId != null) {
       setState(() => _open = item);
       return;
@@ -73,10 +99,11 @@ class _PosProductGridState extends ConsumerState<PosProductGrid> {
   @override
   Widget build(BuildContext context) {
     final open = _open;
+    final product = _product;
     final showImages = ref.watch(posShowImagesProvider);
 
     return PopScope(
-      canPop: open == null,
+      canPop: open == null && product == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _close();
       },
@@ -93,9 +120,7 @@ class _PosProductGridState extends ConsumerState<PosProductGrid> {
             crossAxisSpacing: CascaSpacing.space3,
             mainAxisSpacing: CascaSpacing.space3,
             mainAxisExtent:
-                (showImages
-                    ? cardWidth * _imageHeightRatio
-                    : _compactHeaderHeight) +
+                (showImages ? cardWidth * _imageHeightRatio : 0) +
                 _detailsHeight,
           );
 
@@ -111,9 +136,11 @@ class _PosProductGridState extends ConsumerState<PosProductGrid> {
                 child: child,
               ),
             ),
-            child: open == null
-                ? _catalog(delegate)
-                : _presentations(open, delegate),
+            child: open != null
+                ? _presentations(open, delegate)
+                : product != null
+                ? _variants(product, delegate)
+                : _catalog(delegate),
           );
         },
       ),
@@ -141,6 +168,17 @@ class _PosProductGridState extends ConsumerState<PosProductGrid> {
               );
             }
             final item = items[index];
+            if (item.hasVariants) {
+              return _ProductCard(
+                showImage: showImages,
+                key: ValueKey('pos-item-${item.id}'),
+                item: item,
+                title: item.productName ?? item.displayName,
+                priceText: groupPriceText(item),
+                quantity: variantsInCart(lines, item).toDouble(),
+                onTap: groupHasStock(item) ? () => _tap(item) : null,
+              );
+            }
             final grouped = item.hasPresentations;
             return _ProductCard(
               showImage: showImages,
@@ -231,6 +269,97 @@ class _PosProductGridState extends ConsumerState<PosProductGrid> {
     );
   }
 
+  Widget _variants(PosCatalogItemModel group, SliverGridDelegate delegate) {
+    final showImages = ref.watch(posShowImagesProvider);
+    final colors = context.casca;
+    final textTheme = Theme.of(context).textTheme;
+    final lines = ref.watch(cartProvider.select((cart) => cart.lines));
+    final variants = ref.watch(posProductVariantsProvider(group.productId));
+    final all = variants.value ?? const <PosCatalogItemModel>[];
+    final loading = variants.isLoading && !variants.hasValue;
+    final shown = variantsMatching(all, _selection);
+
+    return CustomScrollView(
+      key: ValueKey('pos-variants-${group.productId}'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        for (final option in optionGroupsOf(all))
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: CascaSpacing.space3),
+              child: Wrap(
+                spacing: CascaSpacing.space2,
+                runSpacing: CascaSpacing.space2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(option.name, style: textTheme.labelMedium),
+                  for (final value in option.values)
+                    _OptionChip(
+                      key: ValueKey('pos-option-${option.name}-$value'),
+                      label: value,
+                      selected: _selection[option.name] == value,
+                      onTap:
+                          canSelectOption(
+                            all,
+                            {..._selection}..remove(option.name),
+                            option.name,
+                            value,
+                          )
+                          ? () => _toggleOption(option.name, value)
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        SliverGrid.builder(
+          gridDelegate: delegate,
+          itemCount: 1 + (loading ? _presentationSkeletonCount : shown.length),
+          itemBuilder: (context, index) {
+            if (index == 0) return _BackCard(onTap: _close);
+            if (loading) {
+              return const CascaSkeleton(
+                height: double.infinity,
+                borderRadius: CascaRadius.md,
+              );
+            }
+            final item = shown[index - 1];
+            final grouped = item.hasPresentations;
+            final available = grouped ? hasStock(item) : isAvailable(item);
+            return _ProductCard(
+              showImage: showImages,
+              key: ValueKey('pos-variant-${item.id}'),
+              item: item,
+              title: variantLabel(item),
+              tag: grouped ? '${item.presentationCount} presentaciones' : null,
+              note: available && item.affectsInventory
+                  ? 'Quedan ${formatQuantity(item.quantity)}'
+                  : null,
+              quantity: grouped
+                  ? presentationsInCart(lines, item).toDouble()
+                  : widget.quantityOf(item),
+              onTap: !available
+                  ? null
+                  : grouped
+                  ? () => setState(() => _open = item)
+                  : () => widget.onAdd(item),
+            );
+          },
+        ),
+        if (variants.hasError)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(CascaSpacing.space4),
+              child: Text(
+                'No fue posible cargar las variantes.',
+                style: textTheme.bodyMedium?.copyWith(color: colors.danger),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   String? _availability(PosCatalogItemModel item, bool available) {
     if (!item.affectsInventory) return null;
     if (!available) {
@@ -294,6 +423,7 @@ class _ProductCard extends StatefulWidget {
     this.note,
     this.priceUnit,
     this.showImage = true,
+    this.priceText,
   });
 
   final PosCatalogItemModel item;
@@ -304,6 +434,7 @@ class _ProductCard extends StatefulWidget {
   final String? note;
   final String? priceUnit;
   final bool showImage;
+  final String? priceText;
 
   @override
   State<_ProductCard> createState() => _ProductCardState();
@@ -328,9 +459,11 @@ class _ProductCardState extends State<_ProductCard> {
     final title = widget.title ?? item.displayName;
     final tag = widget.tag;
     final note = widget.note;
-    final price = widget.priceUnit == null
-        ? formatMoney(item.price)
-        : '${formatMoney(item.price)} / ${widget.priceUnit}';
+    final price =
+        widget.priceText ??
+        (widget.priceUnit == null
+            ? formatMoney(item.price)
+            : '${formatMoney(item.price)} / ${widget.priceUnit}');
 
     return Semantics(
       button: true,
@@ -361,40 +494,41 @@ class _ProductCardState extends State<_ProductCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ColoredBox(
-                          color: colors.backgroundHover,
-                          child: widget.showImage
-                              ? CascaRemoteImage(
-                                  paths: item.thumbnailPaths,
-                                  iconSize: CascaSpacing.space7,
-                                )
-                              : null,
-                        ),
-                        if (tag != null)
-                          Positioned(
-                            top: CascaSpacing.space2,
-                            left: CascaSpacing.space2,
-                            child: _Tag(tag),
+                  if (widget.showImage)
+                    Expanded(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ColoredBox(
+                            color: colors.backgroundHover,
+                            child: widget.showImage
+                                ? CascaRemoteImage(
+                                    paths: item.thumbnailPaths,
+                                    iconSize: CascaSpacing.space7,
+                                  )
+                                : null,
                           ),
-                        if (note != null)
-                          Positioned(
-                            left: CascaSpacing.space2,
-                            bottom: CascaSpacing.space2,
-                            child: _Tag(note),
-                          ),
-                        if (selected)
-                          Positioned(
-                            top: CascaSpacing.space2,
-                            right: CascaSpacing.space2,
-                            child: _Badge(formatQuantity(quantity)),
-                          ),
-                      ],
+                          if (tag != null)
+                            Positioned(
+                              top: CascaSpacing.space2,
+                              left: CascaSpacing.space2,
+                              child: _Tag(tag),
+                            ),
+                          if (note != null)
+                            Positioned(
+                              left: CascaSpacing.space2,
+                              bottom: CascaSpacing.space2,
+                              child: _Tag(note),
+                            ),
+                          if (selected)
+                            Positioned(
+                              top: CascaSpacing.space2,
+                              right: CascaSpacing.space2,
+                              child: _Badge(formatQuantity(quantity)),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
                   SizedBox(
                     height: _detailsHeight,
                     child: Padding(
@@ -404,11 +538,25 @@ class _ProductCardState extends State<_ProductCard> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Flexible(
-                            child: Text(
-                              title,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodySmall,
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.bodySmall,
+                                  ),
+                                ),
+                                if (selected && !widget.showImage)
+                                  Padding(
+                                    padding: const EdgeInsets.only(
+                                      left: CascaSpacing.space2,
+                                    ),
+                                    child: _Badge(formatQuantity(quantity)),
+                                  ),
+                              ],
                             ),
                           ),
                           Text(
@@ -487,6 +635,59 @@ class _Badge extends StatelessWidget {
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
           color: colors.onPrimary,
           fontWeight: CascaFontWeight.semibold,
+        ),
+      ),
+    );
+  }
+}
+
+class _OptionChip extends StatelessWidget {
+  const _OptionChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.casca;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      child: Opacity(
+        opacity: onTap == null ? _unavailableOpacity : 1,
+        child: CascaPressable(
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: _pressDuration,
+            padding: const EdgeInsets.symmetric(
+              horizontal: CascaSpacing.space3,
+              vertical: CascaSpacing.space2,
+            ),
+            decoration: BoxDecoration(
+              color: selected ? colors.primarySoft : colors.surface,
+              borderRadius: CascaRadius.lg,
+              border: Border.all(
+                color: selected ? colors.primary : colors.border,
+                width: selected ? 2 : 1,
+              ),
+            ),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: selected ? CascaFontWeight.semibold : null,
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -1,7 +1,7 @@
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
-import 'package:casca_app/features/cash_registers/data/models/current_shift_model.dart';
+import 'package:casca_app/core/cash_registers/current_shift_model.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const String _noActiveShiftCode = 'CashRegister.NoActiveShift';

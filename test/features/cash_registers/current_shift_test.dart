@@ -5,7 +5,7 @@ import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/cash_registers/presentation/pages/current_shift_page.dart';
-import 'package:casca_app/features/cash_registers/presentation/widgets/close_shift_modal.dart';
+import 'package:casca_app/core/cash_registers/close_shift_modal.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:cookie_jar/cookie_jar.dart';

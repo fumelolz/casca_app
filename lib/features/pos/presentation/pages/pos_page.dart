@@ -1,20 +1,19 @@
-import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
-import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/core/appearance/pos_only_in_stock_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
-import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
-import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/variant_picker_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_catalog_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_sale_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_add_item.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_cart_view.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_scanner.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_shift_status.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_payment_modal.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_product_grid.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_success_modal.dart';
@@ -26,7 +25,6 @@ import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 const double _sidePanelBreakpoint = 840;
@@ -109,7 +107,7 @@ class _PosPageState extends ConsumerState<PosPage> {
     );
     if (!mounted) return;
     ref.read(posCatalogProvider.notifier).reload();
-    ref.invalidate(activeShiftProvider);
+    ref.invalidate(currentShiftProvider);
 
     if (completed != null) {
       await showCascaModal<void>(
@@ -120,7 +118,7 @@ class _PosPageState extends ConsumerState<PosPage> {
   }
 
   Future<void> _refresh() {
-    ref.invalidate(activeShiftProvider);
+    ref.invalidate(currentShiftProvider);
     return ref.read(posCatalogProvider.notifier).refresh();
   }
 
@@ -135,7 +133,7 @@ class _PosPageState extends ConsumerState<PosPage> {
     final onlyInStock =
         ref.watch(posOnlyInStockProvider) && catalog.search.isEmpty;
     final items = onlyInStock
-        ? catalog.items.where(isAvailable).toList()
+        ? catalog.items.where(isListedInStock).toList()
         : catalog.items;
 
     return LayoutBuilder(
@@ -149,7 +147,7 @@ class _PosPageState extends ConsumerState<PosPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: CascaSpacing.space3,
             children: [
-              const _ShiftNotice(),
+              if (!wide) const PosShiftStatus(),
               CascaInput(
                 controller: _search,
                 hintText: 'Buscar por nombre, SKU o código de barras',
@@ -268,65 +266,6 @@ class _Pullable extends StatelessWidget {
   }
 }
 
-class _ShiftNotice extends ConsumerWidget {
-  const _ShiftNotice();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.casca;
-    final textTheme = Theme.of(context).textTheme;
-    final shift = ref.watch(activeShiftProvider);
-    if (shift.isLoading || shift.value == true) return const SizedBox.shrink();
-    final failed = shift.hasError;
-    final canOpen = ref.watch(
-      authControllerProvider.select(
-        (s) => s.session?.hasPermission('cashregister.open') ?? false,
-      ),
-    );
-
-    return Container(
-      padding: const EdgeInsets.all(CascaSpacing.space3),
-      decoration: BoxDecoration(
-        color: colors.warningSoft,
-        borderRadius: CascaRadius.md,
-      ),
-      child: Row(
-        spacing: CascaSpacing.space3,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: CascaSpacing.space1,
-              children: [
-                Text(
-                  failed
-                      ? 'No fue posible verificar el turno de caja.'
-                      : 'No hay un turno de caja abierto',
-                  style: textTheme.titleSmall,
-                ),
-                if (!failed)
-                  Text(
-                    canOpen ? 'Abre tu turno para poder registrar ventas.' : 'Pide a un administrador que te permita abrir un turno.',
-                    style: textTheme.bodySmall,
-                  ),
-              ],
-            ),
-          ),
-          if (failed || canOpen)
-            CascaButton(
-              label: failed ? 'Reintentar' : 'Abrir turno',
-              size: CascaButtonSize.sm,
-              variant: CascaButtonVariant.secondary,
-              onPressed: failed
-                  ? () => ref.invalidate(activeShiftProvider)
-                  : () => context.go(AppRoutes.currentShift),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
 class _CartPanel extends ConsumerWidget {
   const _CartPanel({required this.onCheckout});
 
@@ -365,6 +304,15 @@ class _CartPanel extends ConsumerWidget {
                   ),
               ],
             ),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              CascaSpacing.space4,
+              0,
+              CascaSpacing.space4,
+              CascaSpacing.space4,
+            ),
+            child: PosShiftStatus(),
           ),
           const Expanded(
             child: SingleChildScrollView(

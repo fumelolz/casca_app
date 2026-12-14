@@ -1,4 +1,3 @@
-import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
@@ -8,7 +7,6 @@ import 'package:casca_app/features/pos/data/pos_endpoints.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const int posPageSize = 50;
-const String _noActiveShiftCode = 'CashRegister.NoActiveShift';
 
 class PosRepository {
   PosRepository(this._api);
@@ -19,6 +17,7 @@ class PosRepository {
     String search,
     int page, {
     String? priceListId,
+    bool grouped = true,
   }) {
     return _api.get(
       PosEndpoints.catalog,
@@ -29,12 +28,26 @@ class PosRepository {
         'page': page,
         'pageSize': posPageSize,
         'priceListId': ?priceListId,
-        'grouped': true,
+        if (grouped) 'grouped': true,
       },
       decode: (data) => PosCatalogPageModel.fromJson(
         data as Map<String, dynamic>,
         fromPriceList: priceListId != null,
       ),
+    );
+  }
+
+  Future<List<PosCatalogItemModel>> productVariants(
+    String productId, {
+    String? priceListId,
+  }) {
+    return _api.get(
+      PosEndpoints.catalog,
+      query: {'productId': productId, 'priceListId': ?priceListId},
+      decode: (data) => PosCatalogPageModel.fromJson(
+        data as Map<String, dynamic>,
+        fromPriceList: priceListId != null,
+      ).items,
     );
   }
 
@@ -96,18 +109,6 @@ class PosRepository {
       headers: {'Idempotency-Key': idempotencyKey},
       decode: (data) => SaleResultModel.fromJson(data as Map<String, dynamic>),
     );
-  }
-
-  Future<bool> hasActiveShift() async {
-    try {
-      return await _api.get(
-        PosEndpoints.activeShift,
-        decode: (data) => data != null,
-      );
-    } on ApiException catch (error) {
-      if (error.hasCode(_noActiveShiftCode)) return false;
-      rethrow;
-    }
   }
 }
 

@@ -1,3 +1,5 @@
+import 'package:casca_app/core/cash_registers/open_shift_modal.dart';
+import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/core/appearance/pos_show_images_controller.dart';
 import 'package:casca_app/shared/ui/casca_remote_image.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
@@ -69,7 +71,13 @@ class _Server {
     if (path.endsWith('/cash-registers/active')) {
       return shiftOpen
           ? jsonResponse({
-              'data': {'id': 't1'},
+              'data': {
+                'cashRegisterShiftId': 't1',
+                'cashRegisterName': 'Caja principal',
+                'openedAt': '2026-12-14T09:20:00',
+                'initialAmount': 0,
+                'summary': {'cashIn': 0, 'cashOut': 0},
+              },
             }, 200)
           : jsonResponse({
               'errors': [
@@ -81,6 +89,37 @@ class _Server {
             }, 400);
     }
     if (path.endsWith('/pos/catalog')) {
+      if (options.queryParameters['productId'] == 'p-pl') {
+        Map<String, Object?> color(String value, String size) => {
+          'productId': 'p-pl',
+          'options': [
+            {'name': 'Color', 'value': value, 'optionPosition': 0},
+            {'name': 'Talla', 'value': size, 'optionPosition': 1},
+          ],
+        };
+        return jsonResponse({
+          'data': {
+            'items': [
+              _product(
+                'pr',
+                'Playera Roja M',
+                price: 150,
+                variant: 'v-r',
+                extra: color('Roja', 'M'),
+              ),
+              _product(
+                'pa',
+                'Playera Azul G',
+                price: 170,
+                stock: 0,
+                variant: 'v-a',
+                extra: color('Azul', 'G'),
+              ),
+            ],
+            'hasNextPage': false,
+          },
+        }, 200);
+      }
       if (options.queryParameters['variantId'] == 'v-h') {
         return jsonResponse({
           'data': {
@@ -121,6 +160,19 @@ class _Server {
             _product('a', 'Playera'),
             _product('b', 'Gorra', stock: 0),
             _product('c', 'Arroz', price: 30, decimals: true),
+            _product(
+              'pl',
+              'Playera Roja M',
+              price: 150,
+              variant: 'v-r',
+              extra: {
+                'productName': 'Playera',
+                'variantCount': 2,
+                'minPrice': 150,
+                'maxPrice': 170,
+                'productQuantity': 5,
+              },
+            ),
             _product(
               'h',
               'Huevo · Pieza',
@@ -315,6 +367,49 @@ void main() {
     expect(find.byType(CascaRemoteImage), findsWidgets);
   });
 
+  testWidgets('un producto con variantes se elige por opción', (tester) async {
+    final server = _Server();
+    await _pump(tester, server);
+
+    expect(find.text('Desde \$150.00'), findsOneWidget);
+    await _tap(tester, _card('pl'));
+
+    expect(find.text('Volver'), findsOneWidget);
+    expect(
+      server.sent('/api/v1/pos/catalog').last.queryParameters['productId'],
+      'p-pl',
+    );
+    expect(find.text('Roja · M'), findsOneWidget);
+    expect(find.text('Azul · G'), findsOneWidget);
+    expect(find.text('Quedan 5'), findsOneWidget);
+
+    await _tap(tester, find.byKey(const ValueKey('pos-option-Color-Roja')));
+    expect(find.text('Azul · G'), findsNothing);
+    expect(
+      tester
+          .widget<Opacity>(
+            find
+                .descendant(
+                  of: find.byKey(const ValueKey('pos-option-Talla-G')),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity,
+      lessThan(1),
+    );
+
+    await _tap(tester, find.byKey(const ValueKey('pos-variant-pr')));
+    expect(find.text('Volver'), findsOneWidget);
+    expect(find.text('Cobrar \$100.00'), findsOneWidget);
+
+    await _tap(tester, find.text('Volver'));
+    expect(
+      find.descendant(of: _card('pl'), matching: find.text('1')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('no agrega un producto agotado', (tester) async {
     await _pump(tester, _Server());
 
@@ -387,8 +482,37 @@ void main() {
 
     await _tap(tester, find.text('Cobrar \$100.00'));
 
-    expect(find.text('No hay un turno de caja abierto'), findsOneWidget);
+    expect(find.text('Caja cerrada'), findsOneWidget);
     expect(find.text('Registrar Venta'), findsNothing);
+  });
+
+  testWidgets('muestra la caja abierta con sus acciones de turno', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      _Server(),
+      extraPermissions: const ['cashregister.operate', 'cashregister.close'],
+    );
+
+    expect(find.text('Caja principal'), findsOneWidget);
+    expect(find.text('Turno abierto · 09:20'), findsOneWidget);
+
+    await _tap(tester, find.bySemanticsLabel('Acciones del turno'));
+
+    expect(find.text('Ingresar dinero'), findsOneWidget);
+    expect(find.text('Retirar dinero'), findsOneWidget);
+    expect(find.text('Corte de caja'), findsOneWidget);
+  });
+
+  testWidgets('sin turno abre el modal de apertura desde el punto de venta', (
+    tester,
+  ) async {
+    await _pump(tester, _Server()..shiftOpen = false);
+
+    await _tap(tester, find.widgetWithText(CascaButton, 'Abrir turno'));
+
+    expect(find.byType(OpenShiftModal), findsOneWidget);
   });
 
   testWidgets('cobra en efectivo, muestra el cambio y vacía la venta', (

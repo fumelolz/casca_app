@@ -22,6 +22,12 @@ class PosCatalogItemModel {
     this.baseUnitName,
     this.baseUnitOfMeasure = 0,
     this.baseAllowsDecimals = false,
+    this.productName,
+    this.variantCount = 1,
+    this.minPrice,
+    this.maxPrice,
+    this.productQuantity,
+    this.options = const [],
   });
 
   factory PosCatalogItemModel.fromJson(
@@ -57,6 +63,15 @@ class PosCatalogItemModel {
       baseUnitName: json['baseUnitName'] as String?,
       baseUnitOfMeasure: json['baseUnitOfMeasure'] as int? ?? 0,
       baseAllowsDecimals: json['baseAllowsDecimals'] as bool? ?? false,
+      productName: json['productName'] as String?,
+      variantCount: json['variantCount'] as int? ?? 1,
+      minPrice: (json['minPrice'] as num?)?.toDouble(),
+      maxPrice: (json['maxPrice'] as num?)?.toDouble(),
+      productQuantity: (json['productQuantity'] as num?)?.toDouble(),
+      options: [
+        for (final option in json['options'] as List? ?? const [])
+          PosVariantOption.fromJson(option as Map<String, dynamic>),
+      ],
     );
   }
 
@@ -82,6 +97,14 @@ class PosCatalogItemModel {
   final String? baseUnitName;
   final int baseUnitOfMeasure;
   final bool baseAllowsDecimals;
+  final String? productName;
+  final int variantCount;
+  final double? minPrice;
+  final double? maxPrice;
+  final double? productQuantity;
+  final List<PosVariantOption> options;
+
+  bool get hasVariants => variantCount > 1;
 
   bool get hasPresentations => presentationCount > 1;
 }
@@ -107,4 +130,27 @@ class PosCatalogPageModel {
 
   final List<PosCatalogItemModel> items;
   final bool hasNextPage;
+}
+
+class PosVariantOption {
+  const PosVariantOption({
+    required this.name,
+    required this.value,
+    this.optionPosition = 0,
+    this.valuePosition = 0,
+  });
+
+  factory PosVariantOption.fromJson(Map<String, dynamic> json) {
+    return PosVariantOption(
+      name: json['name'] as String,
+      value: json['value'] as String,
+      optionPosition: json['optionPosition'] as int? ?? 0,
+      valuePosition: json['valuePosition'] as int? ?? 0,
+    );
+  }
+
+  final String name;
+  final String value;
+  final int optionPosition;
+  final int valuePosition;
 }
