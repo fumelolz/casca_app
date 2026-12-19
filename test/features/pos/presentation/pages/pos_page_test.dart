@@ -728,7 +728,7 @@ void main() {
       );
     });
 
-    testWidgets('el precio personalizado se conserva al agregar otro', (
+    testWidgets('otra pieza entra a precio normal en su propia línea', (
       tester,
     ) async {
       final server = _Server();
@@ -739,6 +739,17 @@ void main() {
       await tester.enterText(find.byType(TextField).last, '70');
       await _tap(tester, find.text('Aplicar'));
       await _tap(tester, _card('a'));
+
+      expect(find.textContaining('· Personalizado'), findsOneWidget);
+      expect(find.text('\$70.00'), findsOneWidget);
+      expect(find.text('Cobrar \$170.00'), findsOneWidget);
+
+      await _tap(
+        tester,
+        find.bySemanticsLabel('Cambiar precio de Playera').last,
+      );
+      await tester.enterText(find.byType(TextField).last, '70');
+      await _tap(tester, find.text('Aplicar'));
 
       expect(find.textContaining('· Personalizado'), findsOneWidget);
       expect(find.text('Cobrar \$140.00'), findsOneWidget);

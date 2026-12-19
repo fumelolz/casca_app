@@ -29,8 +29,13 @@ class CartLine {
   final double? customPrice;
   final String? priceListId;
 
-  String get key =>
-      cartKey(item.productId, item.productVariantId, item.sellableItemId);
+  String get key => [
+    item.productId,
+    item.productVariantId ?? '',
+    item.sellableItemId,
+    customPrice ?? '',
+    customPrice == null ? priceListId ?? '' : '',
+  ].join('|');
 
   CartLine withQuantity(double quantity) {
     return CartLine(
@@ -58,12 +63,43 @@ bool canTotalLocally(List<CartLine> lines, String? salePriceListId) {
       );
 }
 
-String cartKey(
-  String productId,
-  String? productVariantId,
-  String sellableItemId,
+List<CartLine> repriceLine(
+  List<CartLine> lines,
+  CartLine line,
+  LinePricing pricing, {
+  String? salePriceListId,
+}) {
+  final result = <CartLine>[];
+  for (final other in lines) {
+    final next = other.key == line.key
+        ? other.withPricing(
+            _withoutRedundantPrice(other, pricing, salePriceListId),
+          )
+        : other;
+    final index = result.indexWhere((added) => added.key == next.key);
+    if (index == -1) {
+      result.add(next);
+    } else {
+      result[index] = result[index].withQuantity(
+        roundQuantity(result[index].quantity + next.quantity),
+      );
+    }
+  }
+  return result;
+}
+
+LinePricing _withoutRedundantPrice(
+  CartLine line,
+  LinePricing pricing,
+  String? salePriceListId,
 ) {
-  return '$productId|${productVariantId ?? ''}|$sellableItemId';
+  final usesCatalogPrice =
+      salePriceListId == null &&
+      pricing.priceListId == null &&
+      !line.item.fromPriceList;
+  return usesCatalogPrice && pricing.customPrice == line.item.price
+      ? const LinePricing()
+      : pricing;
 }
 
 bool isAvailable(PosCatalogItemModel item) {
@@ -77,7 +113,11 @@ bool hasStock(PosCatalogItemModel item) =>
     !item.affectsInventory || item.quantity > 0;
 
 int presentationsInCart(List<CartLine> lines, PosCatalogItemModel group) =>
-    lines.where((line) => _sharesStock(line.item, group)).length;
+    lines
+        .where((line) => _sharesStock(line.item, group))
+        .map((line) => line.item.sellableItemId)
+        .toSet()
+        .length;
 
 bool _sharesStock(PosCatalogItemModel a, PosCatalogItemModel b) {
   final variant = a.productVariantId;

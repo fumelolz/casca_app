@@ -53,15 +53,8 @@ class CartState {
   }
 
   SalePreviewLineModel? previewFor(CartLine line) {
-    for (final item in preview?.items ?? const <SalePreviewLineModel>[]) {
-      final key = cartKey(
-        item.productId,
-        item.productVariantId,
-        item.sellableItemId,
-      );
-      if (key == line.key) return item;
-    }
-    return null;
+    final index = lines.indexWhere((other) => other.key == line.key);
+    return index == -1 ? null : preview?.items.elementAtOrNull(index);
   }
 }
 
@@ -136,10 +129,15 @@ class CartController extends Notifier<CartState> {
 
   void setLinePricing(CartLine line, LinePricing pricing) {
     if ((pricing.customPrice ?? 0) < 0) return;
-    _setLines([
-      for (final other in state.lines)
-        other.key == line.key ? other.withPricing(pricing) : other,
-    ], priceListId: state.priceListId);
+    _setLines(
+      repriceLine(
+        state.lines,
+        line,
+        pricing,
+        salePriceListId: state.priceListId,
+      ),
+      priceListId: state.priceListId,
+    );
   }
 
   void remove(CartLine line) {
@@ -164,9 +162,11 @@ class CartController extends Notifier<CartState> {
   void _put(CartLine line, int index) {
     final max = maxQuantity(state.lines, line.item, line.key);
     final limited = line.quantity > max;
-    final notice = limited
-        ? 'Solo hay ${formatQuantity(max)} disponible(s) de ${line.item.displayName}.'
-        : null;
+    final notice = !limited
+        ? null
+        : max <= 0
+        ? 'No hay más existencias de ${line.item.displayName}.'
+        : 'Solo hay ${formatQuantity(max)} disponible(s) de ${line.item.displayName}.';
     final allowed = limited ? line.withQuantity(max) : line;
     final unchanged =
         index != -1 && state.lines[index].quantity == allowed.quantity;

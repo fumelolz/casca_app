@@ -149,6 +149,43 @@ void main() {
       expect(canTotalLocally([priced], null), isFalse);
     });
 
+    test('al igualar el precio de otra línea se juntan', () {
+      final normal = CartLine(item: _item(), quantity: 1);
+      final custom = CartLine(item: _item(), quantity: 2, customPrice: 8);
+
+      final merged = repriceLine(
+        [custom, normal],
+        normal,
+        const LinePricing(customPrice: 8),
+      );
+
+      expect(merged.single.quantity, 3);
+      expect(merged.single.customPrice, 8);
+    });
+
+    test('volver al precio normal junta con la línea sin cambios', () {
+      final normal = CartLine(item: _item(), quantity: 1);
+      final custom = CartLine(item: _item(), quantity: 2, customPrice: 8);
+
+      final merged = repriceLine(
+        [normal, custom],
+        custom,
+        const LinePricing(customPrice: 10),
+      );
+
+      expect(merged.single.quantity, 3);
+      expect(merged.single.customPrice, isNull);
+    });
+
+    test('las líneas con distinto precio comparten las existencias', () {
+      final normal = CartLine(item: _item(), quantity: 1);
+      final custom = CartLine(item: _item(), quantity: 3, customPrice: 8);
+      final lines = [custom, normal];
+
+      expect(maxQuantity(lines, normal.item, normal.key), 2);
+      expect(presentationsInCart(lines, normal.item), 1);
+    });
+
     test('calcula la cantidad a partir del importe', () {
       expect(quantityForAmount(10, 30), 0.333);
       expect(quantityForAmount(10, 0), isNull);
