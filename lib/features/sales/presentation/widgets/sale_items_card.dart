@@ -175,7 +175,9 @@ class _TotalRow extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.end,
         spacing: CascaSpacing.space6,
         children: [
-          Text(label, style: style),
+          Flexible(
+            child: Text(label, style: style, textAlign: TextAlign.end),
+          ),
           Text(formatMoney(amount), style: style),
         ],
       ),

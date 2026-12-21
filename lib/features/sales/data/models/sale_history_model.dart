@@ -110,6 +110,11 @@ class SaleDetailModel {
     this.notes,
     this.customerName,
     this.ticket,
+    this.cancelledBy,
+    this.cancelledAt,
+    this.cancellationReason,
+    this.canCancel = false,
+    this.cancelUnavailableReason,
   });
 
   factory SaleDetailModel.fromJson(Map<String, dynamic> json) {
@@ -125,6 +130,11 @@ class SaleDetailModel {
       customerName: json['customerName'] as String?,
       items: _items(json['items'], SaleLineModel.fromJson),
       ticket: SaleTicket.tryParse(json),
+      cancelledBy: json['cancelledByUserName'] as String?,
+      cancelledAt: _date(json['cancelledOnUtc']),
+      cancellationReason: json['cancellationReason'] as String?,
+      canCancel: json['canCancel'] as bool? ?? false,
+      cancelUnavailableReason: json['cancelUnavailableReason'] as String?,
     );
   }
 
@@ -139,4 +149,9 @@ class SaleDetailModel {
   final String? customerName;
   final List<SaleLineModel> items;
   final SaleTicket? ticket;
+  final String? cancelledBy;
+  final DateTime? cancelledAt;
+  final String? cancellationReason;
+  final bool canCancel;
+  final String? cancelUnavailableReason;
 }

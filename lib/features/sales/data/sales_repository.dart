@@ -19,6 +19,8 @@ abstract final class SalesHistoryEndpoints {
   static const String list = '/api/v1/sales';
 
   static String byId(String saleId) => '$list/$saleId';
+
+  static String cancel(String saleId) => '${byId(saleId)}/cancel';
 }
 
 class SalesRepository {
@@ -54,6 +56,21 @@ class SalesRepository {
     return _api.get(
       SalesHistoryEndpoints.byId(saleId),
       decode: (data) => SaleDetailModel.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  Future<void> cancelSale(
+    String saleId,
+    String reason, {
+    required bool externalRefundConfirmed,
+  }) {
+    return _api.post(
+      SalesHistoryEndpoints.cancel(saleId),
+      body: {
+        'reason': reason,
+        'externalRefundConfirmed': externalRefundConfirmed,
+      },
+      decode: (_) {},
     );
   }
 }

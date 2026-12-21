@@ -4,6 +4,7 @@ import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
+const double saleDetailMaxWidth = 760;
 const double _titleWidth = 160;
 
 class SaleDetailSkeleton extends StatelessWidget {
@@ -21,20 +22,26 @@ class SaleDetailSkeleton extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: pagePadding(context),
-      child: const Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space4,
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: CascaSkeleton(
-              width: _titleWidth,
-              height: CascaSpacing.space6,
-            ),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: saleDetailMaxWidth),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CascaSpacing.space4,
+            children: [
+              Align(
+                alignment: Alignment.centerLeft,
+                child: CascaSkeleton(
+                  width: _titleWidth,
+                  height: CascaSpacing.space6,
+                ),
+              ),
+              card,
+              card,
+            ],
           ),
-          card,
-          card,
-        ],
+        ),
       ),
     );
   }

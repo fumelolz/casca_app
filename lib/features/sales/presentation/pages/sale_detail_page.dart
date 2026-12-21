@@ -1,19 +1,28 @@
-import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/printing/ticket_print_button.dart';
+import 'package:casca_app/core/printing/ticket_print_controller.dart';
+import 'package:casca_app/core/printing/ticket_printer_settings.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/sales/presentation/providers/sales_providers.dart';
+import 'package:casca_app/features/sales/presentation/widgets/sale_cancel_modal.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_detail_cards.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_detail_skeleton.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_items_card.dart';
+import 'package:casca_app/shared/ui/casca_action_menu.dart';
+import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
+import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_more_button.dart';
 import 'package:casca_app/shared/ui/casca_page_header.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+const String _title = 'Detalle de la venta';
 
 class SaleDetailPage extends ConsumerWidget {
   const SaleDetailPage({super.key, required this.saleId, this.shiftId});
@@ -82,27 +91,100 @@ class SaleDetailPage extends ConsumerWidget {
       );
     }
 
+    final ticket = sale.ticket;
+    final printer = ref.watch(ticketPrinterSettingsProvider).device;
+    final printing =
+        ticket != null &&
+        ref.watch(ticketPrintControllerProvider(ticket.saleNumber)).isLoading;
+    final menu = [
+      if (ticket != null)
+        CascaActionMenuItem(
+          id: 'reprint',
+          label: 'Reimprimir ticket',
+          icon: CascaIcons.print,
+          disabled: printer == null || printing,
+          onSelected: () => ref
+              .read(ticketPrintControllerProvider(ticket.saleNumber).notifier)
+              .printSale(ticket, reprint: true),
+        ),
+      if (sale.canCancel || sale.cancelUnavailableReason != null)
+        CascaActionMenuItem(
+          id: 'cancel',
+          label: 'Cancelar venta',
+          icon: CascaIcons.xmark,
+          danger: sale.canCancel,
+          onSelected: () => showCascaModal<void>(
+            context: context,
+            dismissible: !sale.canCancel,
+            builder: (_) => sale.canCancel
+                ? SaleCancelModal(saleId: saleId, sale: sale)
+                : _CancelUnavailableModal(
+                    reason: sale.cancelUnavailableReason!,
+                  ),
+          ),
+        ),
+    ];
+
     return CascaRefresh(
       onRefresh: ref.read(saleDetailProvider(saleId).notifier).refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: pagePadding(context),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: CascaSpacing.space4,
-          children: [
-            CascaPageHeader(
-              title: 'Detalle de la venta',
-              subtitle: 'Productos, pagos e importes.',
-              parent: CascaCrumb(label: backLabel, onTap: back),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: saleDetailMaxWidth),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: CascaSpacing.space4,
+              children: [
+                CascaPageHeader(
+                  title: _title,
+                  subtitle: 'Productos, pagos e importes.',
+                  parent: CascaCrumb(label: backLabel, onTap: back),
+                  inlineAction: true,
+                  action: menu.isEmpty
+                      ? null
+                      : CascaActionMenu(
+                          semanticLabel: 'Más acciones de la venta',
+                          sections: [CascaActionMenuSection(items: menu)],
+                          child: const CascaMoreButton(),
+                        ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SaleHeaderCard(sale: sale),
+                    if (ticket != null)
+                      TicketPrintStatus(ticketId: ticket.saleNumber),
+                  ],
+                ),
+                SaleItemsCard(sale: sale),
+              ],
             ),
-            SaleHeaderCard(sale: sale),
-            if (sale.ticket case final ticket?)
-              TicketPrintButton(sale: ticket, reprint: true),
-            SaleItemsCard(sale: sale),
-          ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+class _CancelUnavailableModal extends StatelessWidget {
+  const _CancelUnavailableModal({required this.reason});
+
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    return CascaModal(
+      title: 'No se puede cancelar la venta',
+      actions: [
+        CascaButton(
+          label: 'Entendido',
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+      ],
+      child: Text(reason, style: Theme.of(context).textTheme.bodyMedium),
     );
   }
 }

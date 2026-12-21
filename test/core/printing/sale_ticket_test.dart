@@ -66,6 +66,19 @@ class _Storage extends PreferencesStorage {
 }
 
 void main() {
+  test('marca el ticket de una venta cancelada', () {
+    bool marked(Map<String, dynamic> json) =>
+        buildSaleTicket(
+          const TicketHeader(storeName: 'Centro'),
+          SaleTicket.tryParse(json)!,
+        ).whereType<TicketText>().any(
+          (line) => line.text == '*** VENTA CANCELADA ***',
+        );
+
+    expect(marked({..._json, 'status': 1}), isTrue);
+    expect(marked({..._json, 'status': 0}), isFalse);
+  });
+
   test('arma el ticket con productos, totales y cambio', () {
     final blocks = buildSaleTicket(
       const TicketHeader(storeName: 'Centro', cashierName: 'Ana'),
@@ -319,7 +332,7 @@ void main() {
     expect(printed.map(isDuplicate), [false, true]);
   });
 
-  testWidgets('el botón reimprime en la impresora guardada', (tester) async {
+  testWidgets('el botón imprime en la impresora guardada', (tester) async {
     final printer = _FakePrinter();
     List<TicketBlock>? printed;
     await tester.pumpWidget(
@@ -336,10 +349,7 @@ void main() {
         child: MaterialApp(
           theme: CascaTheme.light,
           home: Scaffold(
-            body: TicketPrintButton(
-              sale: SaleTicket.tryParse(_json)!,
-              reprint: true,
-            ),
+            body: TicketPrintButton(sale: SaleTicket.tryParse(_json)!),
           ),
         ),
       ),
@@ -352,7 +362,7 @@ void main() {
     expect(printer.sent.single, [58]);
     expect(
       printed!.whereType<TicketText>().map((block) => block.text),
-      contains('*** REIMPRESIÓN ***'),
+      isNot(contains('*** REIMPRESIÓN ***')),
     );
     expect(find.text('Se envió el ticket a la impresora.'), findsOneWidget);
   });

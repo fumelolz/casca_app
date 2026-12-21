@@ -34,6 +34,7 @@ const _historyReasonLabels = {
   6: 'Transferencia saliente',
   7: 'Diferencia de conteo',
   8: 'Inicialización',
+  9: 'Cancelación de venta',
 };
 
 List<MovementReason> reasonsFor(MovementDirection direction) => [

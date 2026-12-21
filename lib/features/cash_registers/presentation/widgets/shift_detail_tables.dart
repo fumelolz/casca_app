@@ -142,7 +142,10 @@ class ShiftSalesTable extends StatelessWidget {
             showOnCompact: true,
             cellBuilder: (context, sale) => CascaTableTwoLineCell(
               title: sale.saleNumber,
-              subtitle: formatDateTime(sale.createdAt),
+              subtitle: [
+                formatDateTime(sale.createdAt),
+                if (sale.cancelled) 'Cancelada',
+              ].join(' · '),
             ),
           ),
           if (showAmounts)

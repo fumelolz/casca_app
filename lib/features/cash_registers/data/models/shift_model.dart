@@ -178,6 +178,7 @@ class ShiftSaleModel {
     required this.total,
     required this.createdAt,
     this.payments = const [],
+    this.cancelled = false,
   });
 
   factory ShiftSaleModel.fromJson(Map<String, dynamic> json) {
@@ -191,6 +192,7 @@ class ShiftSaleModel {
             in json['paymentBreakdown'] as List<Object?>? ?? const [])
           ShiftSalePaymentModel.fromJson(item as Map<String, dynamic>),
       ],
+      cancelled: json['status'] == 1,
     );
   }
 
@@ -199,6 +201,7 @@ class ShiftSaleModel {
   final double? total;
   final DateTime createdAt;
   final List<ShiftSalePaymentModel> payments;
+  final bool cancelled;
 }
 
 class ShiftPaymentCountModel {

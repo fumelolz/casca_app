@@ -85,6 +85,8 @@ List<TicketBlock> buildSaleTicket(
     if (tenant != null) centered(tenant, TicketTextStyle.brand),
     centered(header.storeName, TicketTextStyle.bold),
     const TicketSeparator(),
+    if (sale.cancelled)
+      centered('*** VENTA CANCELADA ***', TicketTextStyle.bold),
     if (duplicate) centered('*** DUPLICADO ***', TicketTextStyle.bold),
     if (reprintedAt != null)
       centered('*** REIMPRESIÓN ***', TicketTextStyle.bold),

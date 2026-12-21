@@ -14,12 +14,10 @@ class TicketPrintButton extends ConsumerStatefulWidget {
   const TicketPrintButton({
     super.key,
     required this.sale,
-    this.reprint = false,
     this.justSold = false,
   });
 
   final SaleTicket sale;
-  final bool reprint;
   final bool justSold;
 
   @override
@@ -35,11 +33,7 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
     unawaited(
       ref
           .read(ticketPrintControllerProvider(widget.sale.saleNumber).notifier)
-          .printSale(
-            widget.sale,
-            reprint: widget.reprint,
-            openDrawer: openDrawer,
-          ),
+          .printSale(widget.sale, openDrawer: openDrawer),
     );
   }
 
@@ -60,7 +54,6 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.casca;
     final settings = ref.watch(ticketPrinterSettingsProvider);
     final configured = settings.device != null;
     final printing = ref.watch(
@@ -70,39 +63,73 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
     if (widget.justSold && configured && !_saleHandled) {
       _completeSale(settings);
     }
-    Text message(String text, Color color) => Text(
-      text,
-      textAlign: TextAlign.center,
-      style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
-    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: CascaSpacing.space2,
       children: [
         CascaButton(
-          label: widget.reprint ? 'Reimprimir ticket' : 'Imprimir ticket',
+          label: 'Imprimir ticket',
           variant: CascaButtonVariant.secondary,
           fullWidth: true,
           loading: printing.isLoading,
           onPressed: configured ? () => _print() : null,
         ),
+        TicketPrintStatus(ticketId: widget.sale.saleNumber),
+        if (drawer.error case final error?)
+          _StatusMessage(
+            'No se pudo abrir el cajón. ${printerErrorMessage(error)}',
+            context.casca.danger,
+          ),
+      ],
+    );
+  }
+}
+
+class TicketPrintStatus extends ConsumerWidget {
+  const TicketPrintStatus({super.key, required this.ticketId});
+
+  final String ticketId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.casca;
+    final configured = ref.watch(ticketPrinterSettingsProvider).device != null;
+    final printing = ref.watch(ticketPrintControllerProvider(ticketId));
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
         if (!configured)
-          message(
+          _StatusMessage(
             'Configura la impresora de tickets en Impresoras.',
             colors.textSecondary,
           ),
         if (printing.error case final error?)
-          message(printerErrorMessage(error), colors.danger),
-        if (drawer.error case final error?)
-          message(
-            'No se pudo abrir el cajón. ${printerErrorMessage(error)}',
-            colors.danger,
-          ),
+          _StatusMessage(printerErrorMessage(error), colors.danger),
         if (!printing.isLoading && printing.value == true)
-          message('Se envió el ticket a la impresora.', colors.success),
+          _StatusMessage('Se envió el ticket a la impresora.', colors.success),
       ],
+    );
+  }
+}
+
+class _StatusMessage extends StatelessWidget {
+  const _StatusMessage(this.text, this.color);
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: CascaSpacing.space2),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+      ),
     );
   }
 }

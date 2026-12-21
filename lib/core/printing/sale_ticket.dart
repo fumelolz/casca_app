@@ -41,6 +41,7 @@ class SaleTicket {
     this.roundingAdjustment = 0,
     this.customerName,
     this.notes,
+    this.cancelled = false,
   });
 
   static SaleTicket? tryParse(Map<String, dynamic> json) {
@@ -77,6 +78,7 @@ class SaleTicket {
       total: _amount(json['totalAmount']),
       customerName: json['customerName'] as String?,
       notes: json['notes'] as String?,
+      cancelled: json['status'] == 1,
     );
   }
 
@@ -91,4 +93,5 @@ class SaleTicket {
   final double total;
   final String? customerName;
   final String? notes;
+  final bool cancelled;
 }

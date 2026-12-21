@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/core/network/paged_response.dart';
 import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/sales/data/models/sale_history_model.dart';
@@ -95,3 +96,38 @@ final saleDetailProvider = refreshableFamily<SaleDetailModel, String>((
   read(authControllerProvider.select((s) => s.session?.activeStore.id));
   return read(salesRepositoryProvider).getSale(saleId);
 });
+
+class SaleCancelController extends Notifier<AsyncValue<void>> {
+  @override
+  AsyncValue<void> build() => const AsyncData(null);
+
+  Future<bool> cancel(
+    String saleId,
+    String reason, {
+    required bool externalRefundConfirmed,
+  }) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final keepAlive = ref.keepAlive();
+    final repository = ref.read(salesRepositoryProvider);
+    final result = await AsyncValue.guard(
+      () => repository.cancelSale(
+        saleId,
+        reason,
+        externalRefundConfirmed: externalRefundConfirmed,
+      ),
+    );
+    if (ref.mounted) {
+      ref.invalidate(saleDetailProvider(saleId));
+      ref.invalidate(currentShiftProvider);
+      state = result;
+    }
+    keepAlive.close();
+    return !result.hasError;
+  }
+}
+
+final saleCancelControllerProvider =
+    NotifierProvider.autoDispose<SaleCancelController, AsyncValue<void>>(
+      SaleCancelController.new,
+    );
