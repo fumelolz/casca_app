@@ -28,6 +28,7 @@ String movementLabel(String type) {
     'Withdrawal' => 'Retiro',
     'Deposit' => 'Ingreso',
     'Adjustment' => 'Ajuste',
+    'Refund' => 'Reembolso por devolución',
     _ => type,
   };
 }

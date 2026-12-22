@@ -9,7 +9,9 @@ import 'package:casca_app/features/sales/presentation/providers/sales_providers.
 import 'package:casca_app/features/sales/presentation/widgets/sale_cancel_modal.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_detail_cards.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_detail_skeleton.dart';
+import 'package:casca_app/features/sales/presentation/widgets/sale_history_card.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_items_card.dart';
+import 'package:casca_app/features/sales/presentation/widgets/sale_return_modal.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -107,6 +109,23 @@ class SaleDetailPage extends ConsumerWidget {
               .read(ticketPrintControllerProvider(ticket.saleNumber).notifier)
               .printSale(ticket, reprint: true),
         ),
+      if (sale.canReturn || sale.returnUnavailableReason != null)
+        CascaActionMenuItem(
+          id: 'return',
+          label: 'Registrar devolución',
+          icon: CascaIcons.arrowLeft,
+          onSelected: () => showCascaModal<void>(
+            context: context,
+            size: CascaModalSize.lg,
+            dismissible: !sale.canReturn,
+            builder: (_) => sale.canReturn
+                ? SaleReturnModal(saleId: saleId, sale: sale)
+                : _UnavailableModal(
+                    title: 'No se puede registrar la devolución',
+                    reason: sale.returnUnavailableReason!,
+                  ),
+          ),
+        ),
       if (sale.canCancel || sale.cancelUnavailableReason != null)
         CascaActionMenuItem(
           id: 'cancel',
@@ -118,7 +137,8 @@ class SaleDetailPage extends ConsumerWidget {
             dismissible: !sale.canCancel,
             builder: (_) => sale.canCancel
                 ? SaleCancelModal(saleId: saleId, sale: sale)
-                : _CancelUnavailableModal(
+                : _UnavailableModal(
+                    title: 'No se puede cancelar la venta',
                     reason: sale.cancelUnavailableReason!,
                   ),
           ),
@@ -160,6 +180,8 @@ class SaleDetailPage extends ConsumerWidget {
                   ],
                 ),
                 SaleItemsCard(sale: sale),
+                if (sale.history.isNotEmpty)
+                  SaleHistoryCard(history: sale.history),
               ],
             ),
           ),
@@ -169,15 +191,16 @@ class SaleDetailPage extends ConsumerWidget {
   }
 }
 
-class _CancelUnavailableModal extends StatelessWidget {
-  const _CancelUnavailableModal({required this.reason});
+class _UnavailableModal extends StatelessWidget {
+  const _UnavailableModal({required this.title, required this.reason});
 
+  final String title;
   final String reason;
 
   @override
   Widget build(BuildContext context) {
     return CascaModal(
-      title: 'No se puede cancelar la venta',
+      title: title,
       actions: [
         CascaButton(
           label: 'Entendido',

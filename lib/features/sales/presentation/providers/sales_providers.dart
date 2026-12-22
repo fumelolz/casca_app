@@ -5,6 +5,7 @@ import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/core/network/paged_response.dart';
 import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/sales/data/models/sale_history_model.dart';
+import 'package:casca_app/features/sales/data/models/sale_return_request.dart';
 import 'package:casca_app/features/sales/data/sales_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -131,3 +132,34 @@ final saleCancelControllerProvider =
     NotifierProvider.autoDispose<SaleCancelController, AsyncValue<void>>(
       SaleCancelController.new,
     );
+
+class SaleReturnController extends Notifier<AsyncValue<SaleDetailModel?>> {
+  @override
+  AsyncValue<SaleDetailModel?> build() => const AsyncData(null);
+
+  Future<SaleDetailModel?> register(
+    String saleId,
+    SaleReturnRequest request,
+  ) async {
+    if (state.isLoading) return null;
+    state = const AsyncLoading();
+    final keepAlive = ref.keepAlive();
+    final repository = ref.read(salesRepositoryProvider);
+    final result = await AsyncValue.guard(
+      () => repository.createReturn(saleId, request),
+    );
+    if (ref.mounted) {
+      ref.invalidate(saleDetailProvider(saleId));
+      ref.invalidate(currentShiftProvider);
+      state = result;
+    }
+    keepAlive.close();
+    return result.value;
+  }
+}
+
+final saleReturnControllerProvider =
+    NotifierProvider.autoDispose<
+      SaleReturnController,
+      AsyncValue<SaleDetailModel?>
+    >(SaleReturnController.new);

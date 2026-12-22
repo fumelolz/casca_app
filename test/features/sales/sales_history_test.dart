@@ -14,6 +14,9 @@ import 'package:casca_app/features/sales/presentation/pages/sale_detail_page.dar
 import 'package:casca_app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_items_card.dart';
 import 'package:casca_app/shared/ui/casca_checkbox.dart';
+import 'package:casca_app/shared/ui/casca_button.dart';
+import 'package:casca_app/shared/ui/casca_quantity_stepper.dart';
+import 'package:casca_app/shared/ui/casca_select.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_more_button.dart';
 import 'package:cookie_jar/cookie_jar.dart';
@@ -57,12 +60,16 @@ class _Server {
   bool canCancel = false;
   bool rejectCancel = false;
   bool debitPayment = false;
+  bool canReturn = false;
+  bool returned = false;
   String? unavailableReason;
   final requests = <RequestOptions>[];
 
   Future<ResponseBody> handle(RequestOptions options) async {
     requests.add(options);
     if (fail) return jsonResponse({'message': 'Venta no encontrada'}, 404);
+
+    if (options.path == '/api/v1/sales/v1/returns') returned = true;
 
     if (options.path == '/api/v1/sales/v1/cancel') {
       if (rejectCancel) {
@@ -107,6 +114,60 @@ class _Server {
         'status': cancelled ? 1 : 0,
         'canCancel': canCancel && !cancelled,
         'cancelUnavailableReason': unavailableReason,
+        'history': [
+          if (cancelled)
+            {
+              'type': 'Cancelled',
+              'occurredOnUtc': '2026-11-24T17:00:00Z',
+              'userName': 'Ana',
+              'location': 'Sucursal Principal',
+            },
+          {
+            'type': 'Payment',
+            'occurredOnUtc': '2026-11-24T16:00:00Z',
+            'userName': 'Daniel P.',
+            'location': 'Caja Principal',
+            'amount': 100,
+            'method': 0,
+          },
+          {
+            'type': 'SaleCreated',
+            'occurredOnUtc': '2026-11-24T16:00:00Z',
+            'userName': 'Daniel P.',
+            'location': 'Sucursal Principal',
+          },
+        ],
+        'canReturn': canReturn && !returned,
+        'refundableByMethod': [
+          if (debitPayment) ...[
+            {'method': 0, 'amount': 60},
+            {'method': 3, 'amount': 40},
+          ] else
+            {'method': 0, 'amount': 100},
+        ],
+        if (returned)
+          'returns': [
+            {
+              'id': 'r1',
+              'returnNumber': 'D0000000001',
+              'createdOnUtc': '2026-11-25T16:00:00Z',
+              'createdByUserName': 'Ana',
+              'reason': 'Llegó roto',
+              'total': 50,
+              'items': [
+                {
+                  'saleItemId': 'i1',
+                  'displayName': 'Playera azul',
+                  'quantity': 1,
+                  'refundAmount': 50,
+                  'restock': false,
+                },
+              ],
+              'refunds': [
+                {'method': 0, 'amount': 50},
+              ],
+            },
+          ],
         if (cancelled) ...{
           'cancelledByUserName': 'Ana',
           'cancelledOnUtc': '2026-11-24T17:00:00Z',
@@ -137,6 +198,7 @@ class _Server {
             'unitPrice': 50,
             'subtotal': 86.21,
             'total': 100,
+            'returnedQuantity': returned ? 1 : 0,
           },
         ],
       },
@@ -210,8 +272,17 @@ Future<void> _pump(
   await tester.pumpAndSettle();
 }
 
+Finder _returnQuantity() => find.descendant(
+  of: find.byType(CascaQuantityStepper),
+  matching: find.byType(TextField),
+);
+
+Finder _input(String hint) => find.byWidgetPredicate(
+  (widget) => widget is CascaInput && widget.hintText == hint,
+);
+
 Future<void> _openMenu(WidgetTester tester) async {
-  await tester.tap(find.byType(CascaMoreButton));
+  await tester.tap(find.byType(CascaMoreButton).first);
   await tester.pumpAndSettle();
 }
 
@@ -338,6 +409,152 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  for (final width in [360.0, 1200.0]) {
+    testWidgets('registra una devolución dañada en efectivo a $width', (
+      tester,
+    ) async {
+      final server = _Server()..canReturn = true;
+      await _pump(
+        tester,
+        server,
+        location: AppRoutes.saleDetailFor('v1'),
+        width: width,
+      );
+      Iterable<RequestOptions> posts() =>
+          server.requests.where((request) => request.method == 'POST');
+
+      await _openMenu(tester);
+      await tester.tap(find.text('Registrar devolución'));
+      await tester.pumpAndSettle();
+      expect(find.text('¿Cómo quieres devolver la venta?'), findsOneWidget);
+      await tester.tap(find.text('Devolución parcial'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quedan 2 de 2 Pieza'), findsOneWidget);
+
+      await tester.enterText(_returnQuantity(), '1');
+      await tester.pumpAndSettle();
+      expect(find.text(r'$50.00'), findsWidgets);
+      await tester.tap(find.byType(CascaSelect<bool>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dañados, no regresan').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        _input('¿Por qué regresa el producto?'),
+        'Llegó roto',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(CascaButton, 'Continuar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Sale de tu caja'), findsOneWidget);
+      expect(posts(), isEmpty);
+      await tester.tap(find.widgetWithText(CascaButton, r'Reembolsar $50.00'));
+      await tester.pumpAndSettle();
+
+      expect(posts().single.path, '/api/v1/sales/v1/returns');
+      expect(posts().single.data, {
+        'reason': 'Llegó roto',
+        'lines': [
+          {'saleItemId': 'i1', 'quantity': 1.0, 'restock': false},
+        ],
+        'refunds': [
+          {'method': 0, 'amount': 50.0},
+        ],
+        'externalRefundConfirmed': false,
+      });
+      expect(find.text('¡Devolución registrada!'), findsOneWidget);
+      expect(find.text('Ticket D0000000001'), findsOneWidget);
+      expect(find.text('Efectivo a entregar'), findsOneWidget);
+      expect(find.text('Imprimir ticket'), findsOneWidget);
+      await tester.tap(find.widgetWithText(CascaButton, 'Listo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Devueltos'), findsOneWidget);
+      expect(find.text('Devolución D0000000001'), findsOneWidget);
+      expect(find.text('Total actualizado'), findsOneWidget);
+      expect(find.text('Vendidos'), findsOneWidget);
+      expect(find.text(r'$50.00'), findsWidgets);
+      expect(find.text('Llegó roto'), findsNothing);
+      await tester.ensureVisible(find.byType(CascaMoreButton).last);
+      await tester.tap(find.byType(CascaMoreButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Ver motivo'));
+      await tester.pumpAndSettle();
+      expect(find.text('Motivo de la devolución D0000000001'), findsOneWidget);
+      expect(find.text('Llegó roto'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+    'la devolución total llena todo y si el efectivo no alcanza pide confirmar el débito',
+    (tester) async {
+      final server = _Server()
+        ..canReturn = true
+        ..debitPayment = true;
+      await _pump(tester, server, location: AppRoutes.saleDetailFor('v1'));
+
+      await _openMenu(tester);
+      await tester.tap(find.text('Registrar devolución'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Devolución total'));
+      await tester.pumpAndSettle();
+      expect(find.text(r'$100.00'), findsWidgets);
+      expect(find.text('¿Qué pasa con los productos?'), findsOneWidget);
+      expect(find.byType(CascaSelect<bool>), findsOneWidget);
+      final next = find.widgetWithText(CascaButton, 'Continuar');
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+      expect(find.text('Escribe el motivo'), findsOneWidget);
+      await tester.enterText(_input('¿Por qué regresa el producto?'), 'Talla');
+      await tester.tap(next);
+      await tester.pumpAndSettle();
+
+      expect(find.text(r'Pagó $60.00 · Sale de tu caja'), findsOneWidget);
+      expect(
+        find.text(
+          'Al reembolsar confirmas que devolviste por fuera de Casca lo de transferencia o tarjeta.',
+        ),
+        findsOneWidget,
+      );
+      final register = find.widgetWithText(CascaButton, r'Reembolsar $100.00');
+      await tester.ensureVisible(register);
+      await tester.tap(register);
+      await tester.pumpAndSettle();
+
+      final post = server.requests.singleWhere((r) => r.method == 'POST');
+      expect((post.data as Map)['refunds'], [
+        {'method': 0, 'amount': 60.0},
+        {'method': 3, 'amount': 40.0},
+      ]);
+      expect((post.data as Map)['externalRefundConfirmed'], isTrue);
+    },
+  );
+
+  testWidgets('muestra el historial de la venta', (tester) async {
+    await _pump(
+      tester,
+      _Server()..cancelled = true,
+      location: AppRoutes.saleDetailFor('v1'),
+    );
+
+    expect(find.text('Historial'), findsOneWidget);
+    expect(find.text('Venta registrada'), findsOneWidget);
+    expect(find.text(r'Cobro de $100.00 en efectivo'), findsOneWidget);
+    expect(find.text('Daniel P. en Caja Principal'), findsOneWidget);
+    expect(find.text('Ana en Sucursal Principal'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Venta cancelada').last).dy,
+      lessThan(tester.getTopLeft(find.text('Venta registrada')).dy),
+    );
+  });
+
+  testWidgets('si no se puede devolver explica el motivo', (tester) async {
+    await _pump(tester, _Server(), location: AppRoutes.saleDetailFor('v1'));
+    expect(find.byType(CascaMoreButton), findsOneWidget);
+    await _openMenu(tester);
+    expect(find.text('Registrar devolución'), findsNothing);
+  });
 
   testWidgets('si el servidor rechaza la cancelación muestra la causa', (
     tester,
@@ -502,6 +719,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final server = _Server()
       ..cancelled = true
+      ..returned = true
       ..debitPayment = true;
 
     await _pump(
@@ -511,7 +729,7 @@ void main() {
       width: 320,
     );
 
-    expect(find.text('Venta cancelada'), findsOneWidget);
+    expect(find.text('Venta cancelada'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 }

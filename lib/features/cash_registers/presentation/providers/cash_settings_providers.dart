@@ -2,34 +2,42 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/features/cash_registers/data/cash_settings_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-final blindCloseProvider = FutureProvider.autoDispose<bool>(
+final cashSettingsProvider = FutureProvider.autoDispose<CashSettings>(
   retry: (_, _) => null,
   (ref) {
     ref.watch(authControllerProvider.select((s) => s.session?.activeStore.id));
-    return ref.watch(cashSettingsRepositoryProvider).getBlindClose();
+    return ref.watch(cashSettingsRepositoryProvider).getSettings();
   },
 );
 
-class SaveBlindCloseController extends Notifier<AsyncValue<void>> {
+class SaveCashSettingsController extends Notifier<AsyncValue<void>> {
   @override
   AsyncValue<void> build() => const AsyncData(null);
 
-  Future<void> save(bool enabled) async {
+  Future<void> saveBlindClose(bool enabled) => _run(
+    () => ref.read(cashSettingsRepositoryProvider).setBlindClose(enabled),
+  );
+
+  Future<void> saveReturnWindowDays(CashSettings current, int days) => _run(
+    () => ref
+        .read(cashSettingsRepositoryProvider)
+        .setReturnWindowDays(current, days),
+  );
+
+  Future<void> _run(Future<void> Function() request) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
     final keepAlive = ref.keepAlive();
-    final result = await AsyncValue.guard(
-      () => ref.read(cashSettingsRepositoryProvider).setBlindClose(enabled),
-    );
+    final result = await AsyncValue.guard(request);
     if (ref.mounted) {
       state = result;
-      ref.invalidate(blindCloseProvider);
+      ref.invalidate(cashSettingsProvider);
     }
     keepAlive.close();
   }
 }
 
-final saveBlindCloseProvider =
-    NotifierProvider.autoDispose<SaveBlindCloseController, AsyncValue<void>>(
-      SaveBlindCloseController.new,
+final saveCashSettingsProvider =
+    NotifierProvider.autoDispose<SaveCashSettingsController, AsyncValue<void>>(
+      SaveCashSettingsController.new,
     );

@@ -5,6 +5,7 @@ import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/core/printing/device_printer.dart';
 import 'package:casca_app/core/printing/escpos_encoder.dart';
 import 'package:casca_app/core/printing/print_queue.dart';
+import 'package:casca_app/core/printing/return_ticket.dart';
 import 'package:casca_app/core/printing/sale_ticket.dart';
 import 'package:casca_app/core/printing/sale_ticket_layout.dart';
 import 'package:casca_app/core/printing/ticket_printer_settings.dart';
@@ -29,12 +30,7 @@ class TicketPrintController extends Notifier<AsyncValue<bool>> {
     bool reprint = false,
     bool openDrawer = false,
   }) {
-    final session = ref.read(authControllerProvider).session;
-    final header = TicketHeader(
-      storeName: session?.activeStore.name ?? '',
-      tenantName: session?.tenantName ?? session?.activeStore.tenantName,
-      cashierName: reprint ? null : session?.account.name,
-    );
+    final header = _header(reprint: reprint);
     final reprintedAt = reprint ? DateTime.now() : null;
     final withDuplicate =
         !reprint && ref.read(ticketPrinterSettingsProvider).duplicate;
@@ -43,6 +39,31 @@ class TicketPrintController extends Notifier<AsyncValue<bool>> {
       buildSaleTicket(header, sale, reprintedAt: reprintedAt),
       if (withDuplicate) buildSaleTicket(header, sale, duplicate: true),
     ], openDrawer: openDrawer);
+  }
+
+  Future<void> printReturn(
+    ReturnTicket ticket, {
+    bool reprint = false,
+    bool openDrawer = false,
+  }) {
+    final header = _header(reprint: true);
+    final reprintedAt = reprint ? DateTime.now() : null;
+    final withDuplicate =
+        !reprint && ref.read(ticketPrinterSettingsProvider).duplicate;
+
+    return _print([
+      buildReturnTicket(header, ticket, reprintedAt: reprintedAt),
+      if (withDuplicate) buildReturnTicket(header, ticket, duplicate: true),
+    ], openDrawer: openDrawer);
+  }
+
+  TicketHeader _header({required bool reprint}) {
+    final session = ref.read(authControllerProvider).session;
+    return TicketHeader(
+      storeName: session?.activeStore.name ?? '',
+      tenantName: session?.tenantName ?? session?.activeStore.tenantName,
+      cashierName: reprint ? null : session?.account.name,
+    );
   }
 
   Future<void> openCashDrawer({List<Duration> retryDelays = const []}) {

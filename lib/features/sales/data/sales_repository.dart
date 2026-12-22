@@ -2,6 +2,7 @@ import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/network_providers.dart';
 import 'package:casca_app/core/network/paged_response.dart';
 import 'package:casca_app/features/sales/data/models/sale_history_model.dart';
+import 'package:casca_app/features/sales/data/models/sale_return_request.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum SaleSortField {
@@ -21,6 +22,8 @@ abstract final class SalesHistoryEndpoints {
   static String byId(String saleId) => '$list/$saleId';
 
   static String cancel(String saleId) => '${byId(saleId)}/cancel';
+
+  static String returns(String saleId) => '${byId(saleId)}/returns';
 }
 
 class SalesRepository {
@@ -71,6 +74,17 @@ class SalesRepository {
         'externalRefundConfirmed': externalRefundConfirmed,
       },
       decode: (_) {},
+    );
+  }
+
+  Future<SaleDetailModel> createReturn(
+    String saleId,
+    SaleReturnRequest request,
+  ) {
+    return _api.post(
+      SalesHistoryEndpoints.returns(saleId),
+      body: request.toJson(),
+      decode: (data) => SaleDetailModel.fromJson(data as Map<String, dynamic>),
     );
   }
 }

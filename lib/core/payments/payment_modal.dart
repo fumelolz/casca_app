@@ -1,8 +1,7 @@
-import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
-import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
+import 'package:casca_app/core/payments/payment_widgets.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
@@ -12,8 +11,6 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 enum _View { select, single, split }
-
-enum _Tone { blue, green, yellow, indigo, orange, teal }
 
 class _Method {
   const _Method({
@@ -28,7 +25,7 @@ class _Method {
   final String label;
   final String description;
   final String icon;
-  final _Tone tone;
+  final PaymentTone tone;
 }
 
 const _Method _cash = _Method(
@@ -36,7 +33,7 @@ const _Method _cash = _Method(
   label: 'Efectivo',
   description: 'Registrar compra en efectivo',
   icon: CascaIcons.money,
-  tone: _Tone.blue,
+  tone: PaymentTone.blue,
 );
 
 const List<_Method> _referenceMethods = [
@@ -45,21 +42,21 @@ const List<_Method> _referenceMethods = [
     label: 'Tarjeta de Crédito',
     description: 'Registrar compra con tarjeta de crédito',
     icon: CascaIcons.creditCard,
-    tone: _Tone.yellow,
+    tone: PaymentTone.yellow,
   ),
   _Method(
     method: PaymentMethod.debitCard,
     label: 'Tarjeta de Débito',
     description: 'Registrar compra con tarjeta de débito',
     icon: CascaIcons.creditCard,
-    tone: _Tone.indigo,
+    tone: PaymentTone.indigo,
   ),
   _Method(
     method: PaymentMethod.transfer,
     label: 'Transferencia',
     description: 'Registrar compra con transferencia',
     icon: CascaIcons.arrowRight,
-    tone: _Tone.orange,
+    tone: PaymentTone.orange,
   ),
 ];
 
@@ -204,7 +201,7 @@ class _PaymentModalState extends State<PaymentModal> {
     final payment = cashPayment(_total, _received.text);
 
     return [
-      _Card(
+      PaymentCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CascaSpacing.space3,
@@ -246,18 +243,18 @@ class _PaymentModalState extends State<PaymentModal> {
           ],
         ),
       ),
-      _Card(
+      PaymentCard(
         padded: false,
         child: Column(
           children: [
-            const _Row(
+            const PaymentMethodRow(
               icon: CascaIcons.bank,
-              tone: _Tone.green,
+              tone: PaymentTone.green,
               label: 'A Crédito',
               trailing: _Soon(),
             ),
             for (final method in _referenceMethods)
-              _Row(
+              PaymentMethodRow(
                 icon: method.icon,
                 tone: method.tone,
                 label: method.label,
@@ -272,11 +269,11 @@ class _PaymentModalState extends State<PaymentModal> {
           ],
         ),
       ),
-      _Card(
+      PaymentCard(
         padded: false,
-        child: _Row(
+        child: PaymentMethodRow(
           icon: CascaIcons.shuffle,
-          tone: _Tone.teal,
+          tone: PaymentTone.teal,
           label: 'Usar Múltiples Métodos',
           chevron: true,
           onTap: submitting ? null : () => _show(_View.split),
@@ -287,7 +284,7 @@ class _PaymentModalState extends State<PaymentModal> {
 
   List<Widget> _singleView(bool submitting) {
     return [
-      _Card(
+      PaymentCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: CascaSpacing.space3,
@@ -327,18 +324,18 @@ class _PaymentModalState extends State<PaymentModal> {
           textAlign: TextAlign.center,
           style: textTheme.titleMedium?.copyWith(color: colors.danger),
         ),
-      _Card(
+      PaymentCard(
         padded: false,
         child: Column(
           children: [
-            const _Row(
+            const PaymentMethodRow(
               icon: CascaIcons.bank,
-              tone: _Tone.green,
+              tone: PaymentTone.green,
               label: 'A Crédito',
               trailing: _Soon(),
             ),
             for (final method in [_cash, ..._referenceMethods])
-              _Row(
+              PaymentMethodRow(
                 icon: method.icon,
                 tone: method.tone,
                 label: method.label,
@@ -407,56 +404,6 @@ class _PaymentModalState extends State<PaymentModal> {
   }
 }
 
-class _Card extends StatelessWidget {
-  const _Card({required this.child, this.padded = true});
-
-  final Widget child;
-  final bool padded;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: padded ? const EdgeInsets.all(CascaSpacing.space4) : null,
-      decoration: BoxDecoration(
-        borderRadius: CascaRadius.md,
-        border: Border.all(color: context.casca.border),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _MethodIcon extends StatelessWidget {
-  const _MethodIcon(this.icon, this.tone);
-
-  final String icon;
-  final _Tone tone;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.casca;
-    final (background, foreground) = switch (tone) {
-      _Tone.blue => (colors.primarySoft, colors.primary),
-      _Tone.green => (colors.successSoft, colors.success),
-      _Tone.yellow => (colors.warningSoft, colors.warning),
-      _Tone.indigo => (colors.infoSoft, colors.info),
-      _Tone.orange => (colors.dangerSoft, colors.danger),
-      _Tone.teal => (colors.backgroundHover, colors.text),
-    };
-
-    return Container(
-      width: CascaSpacing.space8,
-      height: CascaSpacing.space8,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: CascaRadius.sm,
-      ),
-      child: CascaIcon(icon, size: CascaSpacing.space5, color: foreground),
-    );
-  }
-}
-
 class _MethodTitle extends StatelessWidget {
   const _MethodTitle(this.method);
 
@@ -467,56 +414,9 @@ class _MethodTitle extends StatelessWidget {
     return Row(
       spacing: CascaSpacing.space3,
       children: [
-        _MethodIcon(method.icon, method.tone),
+        PaymentMethodIcon(method.icon, method.tone),
         Text(method.label, style: Theme.of(context).textTheme.titleMedium),
       ],
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({
-    required this.icon,
-    required this.tone,
-    required this.label,
-    this.trailing,
-    this.chevron = false,
-    this.onTap,
-  });
-
-  final String icon;
-  final _Tone tone;
-  final String label;
-  final Widget? trailing;
-  final bool chevron;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final trailing = this.trailing;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: CascaRadius.md,
-      child: Padding(
-        padding: const EdgeInsets.all(CascaSpacing.space3),
-        child: Row(
-          spacing: CascaSpacing.space3,
-          children: [
-            _MethodIcon(icon, tone),
-            Expanded(
-              child: Text(label, style: Theme.of(context).textTheme.bodyMedium),
-            ),
-            ?trailing,
-            if (chevron)
-              CascaIcon(
-                CascaIcons.chevronRight,
-                size: CascaSpacing.space4,
-                color: context.casca.textMuted,
-              ),
-          ],
-        ),
-      ),
     );
   }
 }
@@ -551,10 +451,10 @@ class _TotalHeader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: CascaSpacing.space5,
         children: [
-          _HeaderAmount(label: 'Total a cobrar', amount: total),
+          PaymentHeaderAmount(label: 'Total a cobrar', amount: total),
           if (change != null) ...[
             CascaIcon(CascaIcons.arrowRight, color: colors.textSecondary),
-            _HeaderAmount(
+            PaymentHeaderAmount(
               label: 'Cambio',
               amount: change,
               color: colors.success,
@@ -562,38 +462,6 @@ class _TotalHeader extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-class _HeaderAmount extends StatelessWidget {
-  const _HeaderAmount({required this.label, required this.amount, this.color});
-
-  final String label;
-  final String amount;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-
-    return Column(
-      children: [
-        Text(
-          label,
-          style: textTheme.bodyMedium?.copyWith(
-            color: context.casca.textSecondary,
-          ),
-        ),
-        Text(
-          amount,
-          style: textTheme.headlineMedium?.copyWith(
-            fontSize: CascaFontSize.xxl,
-            fontWeight: CascaFontWeight.semibold,
-            color: color,
-          ),
-        ),
-      ],
     );
   }
 }

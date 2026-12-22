@@ -45,6 +45,7 @@ class CascaTable<T> extends StatelessWidget {
     this.pageSize = 10,
     this.totalItems,
     this.onPageChanged,
+    this.framed = true,
   });
 
   final List<CascaTableColumn<T>> columns;
@@ -66,6 +67,7 @@ class CascaTable<T> extends StatelessWidget {
   final int pageSize;
   final int? totalItems;
   final ValueChanged<int>? onPageChanged;
+  final bool framed;
 
   bool get _selectable => selectedKeys != null && onSelectionChanged != null;
 
@@ -85,12 +87,12 @@ class CascaTable<T> extends StatelessWidget {
 
         return DecoratedBox(
           decoration: BoxDecoration(
-            color: colors.surface,
+            color: framed ? colors.surface : null,
             borderRadius: CascaRadius.md,
-            border: Border.all(color: colors.border),
+            border: framed ? Border.all(color: colors.border) : null,
           ),
           child: ClipRRect(
-            borderRadius: CascaRadius.md,
+            borderRadius: framed ? CascaRadius.md : BorderRadius.zero,
             child: Material(
               type: MaterialType.transparency,
               child: Column(

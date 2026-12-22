@@ -6,6 +6,7 @@ import 'package:casca_app/core/auth/auth_repository.dart';
 import 'package:casca_app/core/printing/device_printer.dart';
 import 'package:casca_app/core/printing/escpos_encoder.dart';
 import 'package:casca_app/core/printing/marketing_qr.dart';
+import 'package:casca_app/core/printing/return_ticket.dart';
 import 'package:casca_app/core/printing/sale_ticket.dart';
 import 'package:casca_app/core/printing/sale_ticket_layout.dart';
 import 'package:casca_app/core/printing/ticket_print_button.dart';
@@ -365,5 +366,39 @@ void main() {
       isNot(contains('*** REIMPRESIÓN ***')),
     );
     expect(find.text('Se envió el ticket a la impresora.'), findsOneWidget);
+  });
+
+  test('el ticket de devolución muestra folios, reembolso, motivo y firma', () {
+    final ticket = ReturnTicket(
+      returnNumber: 'D0000000001',
+      saleNumber: 'V-15',
+      createdAt: DateTime(2026, 12, 22, 10),
+      reason: 'Llegó roto',
+      total: 58,
+      createdBy: 'Ana',
+      items: const [
+        TicketItem(name: 'Arroz', quantity: 1, unitPrice: 58, total: 58),
+      ],
+      refunds: const [TicketPayment(method: 0, amount: 58)],
+    );
+    final blocks = buildReturnTicket(
+      const TicketHeader(storeName: 'Centro'),
+      ticket,
+      duplicate: true,
+    );
+    final texts = blocks.whereType<TicketText>().map((block) => block.text);
+    final rows = {
+      for (final row in blocks.whereType<TicketRow>()) row.label: row.value,
+    };
+
+    expect(texts, containsAll(['*** DEVOLUCIÓN ***', '*** DUPLICADO ***']));
+    expect(
+      texts,
+      containsAll(['Llegó roto', 'Firma del cliente', 'Atendió: Ana']),
+    );
+    expect(rows['Folio:'], 'D0000000001');
+    expect(rows['Venta:'], 'V-15');
+    expect(rows['TOTAL DEVUELTO:'], r'$58.00');
+    expect(rows['Efectivo:'], r'$58.00');
   });
 }

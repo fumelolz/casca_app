@@ -74,6 +74,7 @@ class SaleLineModel {
     required this.unitPrice,
     required this.subtotal,
     required this.total,
+    this.returnedQuantity = 0,
   });
 
   factory SaleLineModel.fromJson(Map<String, dynamic> json) {
@@ -85,6 +86,7 @@ class SaleLineModel {
       unitPrice: _amount(json['unitPrice']),
       subtotal: _amount(json['subtotal']),
       total: _amount(json['total']),
+      returnedQuantity: _amount(json['returnedQuantity']),
     );
   }
 
@@ -95,6 +97,113 @@ class SaleLineModel {
   final double unitPrice;
   final double subtotal;
   final double total;
+  final double returnedQuantity;
+
+  double get remainingQuantity => quantity - returnedQuantity;
+}
+
+class SaleReturnLineModel {
+  const SaleReturnLineModel({
+    required this.saleItemId,
+    required this.name,
+    required this.quantity,
+    required this.refundAmount,
+    required this.restock,
+  });
+
+  factory SaleReturnLineModel.fromJson(Map<String, dynamic> json) {
+    return SaleReturnLineModel(
+      saleItemId: json['saleItemId'] as String,
+      name: json['displayName'] as String? ?? '',
+      quantity: _amount(json['quantity']),
+      refundAmount: _amount(json['refundAmount']),
+      restock: json['restock'] as bool? ?? false,
+    );
+  }
+
+  final String saleItemId;
+  final String name;
+  final double quantity;
+  final double refundAmount;
+  final bool restock;
+}
+
+class SaleRefundModel {
+  const SaleRefundModel({required this.method, required this.amount});
+
+  factory SaleRefundModel.fromJson(Map<String, dynamic> json) {
+    return SaleRefundModel(
+      method: json['method'] as int,
+      amount: _amount(json['amount']),
+    );
+  }
+
+  final int method;
+  final double amount;
+}
+
+class SaleReturnModel {
+  const SaleReturnModel({
+    required this.returnNumber,
+    required this.createdAt,
+    required this.createdBy,
+    required this.reason,
+    required this.total,
+    required this.items,
+    required this.refunds,
+  });
+
+  factory SaleReturnModel.fromJson(Map<String, dynamic> json) {
+    return SaleReturnModel(
+      returnNumber: json['returnNumber'] as String,
+      createdAt: DateTime.parse(json['createdOnUtc'] as String),
+      createdBy: json['createdByUserName'] as String? ?? '',
+      reason: json['reason'] as String? ?? '',
+      total: _amount(json['total']),
+      items: _items(json['items'], SaleReturnLineModel.fromJson),
+      refunds: _items(json['refunds'], SaleRefundModel.fromJson),
+    );
+  }
+
+  final String returnNumber;
+  final DateTime createdAt;
+  final String createdBy;
+  final String reason;
+  final double total;
+  final List<SaleReturnLineModel> items;
+  final List<SaleRefundModel> refunds;
+}
+
+class SaleHistoryEntryModel {
+  const SaleHistoryEntryModel({
+    required this.type,
+    required this.occurredAt,
+    required this.userName,
+    this.location,
+    this.amount,
+    this.method,
+    this.reference,
+  });
+
+  factory SaleHistoryEntryModel.fromJson(Map<String, dynamic> json) {
+    return SaleHistoryEntryModel(
+      type: json['type'] as String,
+      occurredAt: DateTime.parse(json['occurredOnUtc'] as String),
+      userName: json['userName'] as String? ?? '',
+      location: json['location'] as String?,
+      amount: (json['amount'] as num?)?.toDouble(),
+      method: json['method'] as int?,
+      reference: json['reference'] as String?,
+    );
+  }
+
+  final String type;
+  final DateTime occurredAt;
+  final String userName;
+  final String? location;
+  final double? amount;
+  final int? method;
+  final String? reference;
 }
 
 class SaleDetailModel {
@@ -115,6 +224,11 @@ class SaleDetailModel {
     this.cancellationReason,
     this.canCancel = false,
     this.cancelUnavailableReason,
+    this.returns = const [],
+    this.canReturn = false,
+    this.returnUnavailableReason,
+    this.refundable = const [],
+    this.history = const [],
   });
 
   factory SaleDetailModel.fromJson(Map<String, dynamic> json) {
@@ -135,6 +249,11 @@ class SaleDetailModel {
       cancellationReason: json['cancellationReason'] as String?,
       canCancel: json['canCancel'] as bool? ?? false,
       cancelUnavailableReason: json['cancelUnavailableReason'] as String?,
+      returns: _items(json['returns'], SaleReturnModel.fromJson),
+      canReturn: json['canReturn'] as bool? ?? false,
+      returnUnavailableReason: json['returnUnavailableReason'] as String?,
+      refundable: _items(json['refundableByMethod'], SaleRefundModel.fromJson),
+      history: _items(json['history'], SaleHistoryEntryModel.fromJson),
     );
   }
 
@@ -154,4 +273,9 @@ class SaleDetailModel {
   final String? cancellationReason;
   final bool canCancel;
   final String? cancelUnavailableReason;
+  final List<SaleReturnModel> returns;
+  final bool canReturn;
+  final String? returnUnavailableReason;
+  final List<SaleRefundModel> refundable;
+  final List<SaleHistoryEntryModel> history;
 }
