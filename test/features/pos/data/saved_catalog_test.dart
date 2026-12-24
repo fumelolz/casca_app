@@ -4,6 +4,7 @@ import 'package:casca_app/core/sync/pending_sales_repository.dart';
 import 'package:casca_app/features/pos/data/pos_catalog_source.dart';
 import 'package:casca_app/features/pos/data/saved_catalog_repository.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/variant_picker_rules.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -90,6 +91,37 @@ void main() {
       'h1',
       'h30',
     ]);
+  });
+
+  test('pide y conserva color y talla para elegir sin internet', () async {
+    server.products = [
+      productJson(
+        'roja',
+        'Playera Roja M',
+        product: 'pl',
+        options: {'Color': 'Roja', 'Talla': 'M'},
+      ),
+      productJson(
+        'azul',
+        'Playera Azul M',
+        product: 'pl',
+        options: {'Color': 'Azul', 'Talla': 'M'},
+      ),
+    ];
+    await start();
+    await download();
+    goOffline();
+
+    final variants = await source().productVariants('pl');
+    final groups = optionGroupsOf(variants);
+
+    expect(
+      server.sent('/pos/catalog').last.queryParameters['includeOptions'],
+      isTrue,
+    );
+    expect(groups.map((group) => group.name), ['Color', 'Talla']);
+    expect(groups.first.values, unorderedEquals(['Roja', 'Azul']));
+    expect(variantsMatching(variants, {'Color': 'Roja'}).single.id, 'roja');
   });
 
   test('una descarga incompleta conserva la lista anterior', () async {

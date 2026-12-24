@@ -35,6 +35,7 @@ class SavedCatalogRepository {
           'sortOrder': 'asc',
           'page': ++page,
           'pageSize': _downloadPageSize,
+          'includeOptions': true,
         },
         decode: (data) => data as Map<String, dynamic>,
       );

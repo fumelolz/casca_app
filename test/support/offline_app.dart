@@ -39,6 +39,7 @@ Map<String, dynamic> productJson(
   double factor = 1,
   bool base = true,
   int presentations = 1,
+  Map<String, String> options = const {},
 }) => {
   'id': id,
   'productId': product ?? 'p-$id',
@@ -56,6 +57,10 @@ Map<String, dynamic> productJson(
   'presentationCount': presentations,
   'productName': name,
   'image': null,
+  'options': [
+    for (final (index, option) in options.entries.indexed)
+      {'name': option.key, 'value': option.value, 'optionPosition': index},
+  ],
 };
 
 class OfflineServer {
