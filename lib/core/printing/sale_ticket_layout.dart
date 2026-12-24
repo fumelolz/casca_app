@@ -90,7 +90,10 @@ List<TicketBlock> buildSaleTicket(
     if (duplicate) centered('*** DUPLICADO ***', TicketTextStyle.bold),
     if (reprintedAt != null)
       centered('*** REIMPRESIÓN ***', TicketTextStyle.bold),
-    TicketRow('Folio:', sale.saleNumber),
+    TicketRow(
+      sale.provisional ? 'Folio provisional:' : 'Folio:',
+      sale.saleNumber,
+    ),
     TicketRow('Fecha:', formatDateTime(sale.createdAt)),
     if (reprintedAt != null)
       TicketRow('Reimpreso:', formatDateTime(reprintedAt)),

@@ -42,6 +42,7 @@ class SaleTicket {
     this.customerName,
     this.notes,
     this.cancelled = false,
+    this.provisional = false,
   });
 
   static SaleTicket? tryParse(Map<String, dynamic> json) {
@@ -94,4 +95,5 @@ class SaleTicket {
   final String? customerName;
   final String? notes;
   final bool cancelled;
+  final bool provisional;
 }

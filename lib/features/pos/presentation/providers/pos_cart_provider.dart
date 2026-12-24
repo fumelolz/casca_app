@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
 import 'package:casca_app/features/pos/data/pos_repository.dart';
+import 'package:casca_app/features/pos/data/saved_catalog_repository.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/features/pos/domain/sale_request.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
@@ -119,7 +121,42 @@ class CartController extends Notifier<CartState> {
   }
 
   bool canIncrease(CartLine line) {
-    return line.quantity < maxQuantity(state.lines, line.item, line.key);
+    return line.quantity < _maxFor(line);
+  }
+
+  double _maxFor(CartLine line) {
+    return ref.read(offlineModeProvider)
+        ? double.infinity
+        : maxQuantity(state.lines, line.item, line.key);
+  }
+
+  Future<void> usePublicPrices([CartLine? only]) async {
+    final request = _request;
+    final saved = {
+      for (final item in await ref.read(savedCatalogRepositoryProvider).items())
+        item.sellableItemId: item,
+    };
+    if (!ref.mounted || request != _request) return;
+
+    var lines = <CartLine>[];
+    for (final line in state.lines) {
+      final reset = only == null || line.key == only.key;
+      final next = reset
+          ? CartLine(
+              item: saved[line.item.sellableItemId] ?? line.item,
+              quantity: line.quantity,
+            )
+          : line;
+      final index = lines.indexWhere((other) => other.key == next.key);
+      if (index == -1) {
+        lines = [...lines, next];
+      } else {
+        lines[index] = lines[index].withQuantity(
+          roundQuantity(lines[index].quantity + next.quantity),
+        );
+      }
+    }
+    _setLines(lines, priceListId: only == null ? null : state.priceListId);
   }
 
   void setPriceList(String? priceListId) {
@@ -160,7 +197,7 @@ class CartController extends Notifier<CartState> {
   }
 
   void _put(CartLine line, int index) {
-    final max = maxQuantity(state.lines, line.item, line.key);
+    final max = _maxFor(line);
     final limited = line.quantity > max;
     final notice = !limited
         ? null
