@@ -11,6 +11,8 @@ class PosCatalogItemModel {
     required this.allowsDecimalQuantity,
     required this.affectsInventory,
     this.productVariantId,
+    this.barcode,
+    this.stockIsReference = false,
     this.imagePaths = const [],
     this.thumbnailPaths = const [],
     this.fromPriceList = false,
@@ -33,6 +35,7 @@ class PosCatalogItemModel {
   factory PosCatalogItemModel.fromJson(
     Map<String, dynamic> json, {
     bool fromPriceList = false,
+    bool stockIsReference = false,
   }) {
     final image = json['image'] as Map<String, dynamic>?;
     List<String> paths(List<String> keys) => [
@@ -48,6 +51,8 @@ class PosCatalogItemModel {
       displayName: json['displayName'] as String,
       price: (json['price'] as num).toDouble(),
       sku: json['sku'] as String? ?? '',
+      barcode: json['barcode'] as String?,
+      stockIsReference: stockIsReference,
       quantity: (json['quantity'] as num).toDouble(),
       conversionFactor: (json['conversionFactor'] as num).toDouble(),
       allowsDecimalQuantity: json['allowsDecimalQuantity'] as bool,
@@ -82,6 +87,8 @@ class PosCatalogItemModel {
   final String displayName;
   final double price;
   final String sku;
+  final String? barcode;
+  final bool stockIsReference;
   final double quantity;
   final double conversionFactor;
   final bool allowsDecimalQuantity;
@@ -107,6 +114,48 @@ class PosCatalogItemModel {
   bool get hasVariants => variantCount > 1;
 
   bool get hasPresentations => presentationCount > 1;
+
+  bool get stockLimits => affectsInventory && !stockIsReference;
+
+  PosCatalogItemModel withVariants({
+    required int count,
+    required double minPrice,
+    required double maxPrice,
+    required double quantity,
+  }) {
+    return PosCatalogItemModel(
+      id: id,
+      productId: productId,
+      productVariantId: productVariantId,
+      sellableItemId: sellableItemId,
+      displayName: displayName,
+      price: price,
+      sku: sku,
+      barcode: barcode,
+      quantity: this.quantity,
+      conversionFactor: conversionFactor,
+      allowsDecimalQuantity: allowsDecimalQuantity,
+      affectsInventory: affectsInventory,
+      stockIsReference: stockIsReference,
+      imagePaths: imagePaths,
+      thumbnailPaths: thumbnailPaths,
+      fromPriceList: fromPriceList,
+      groupName: groupName,
+      presentationName: presentationName,
+      isBaseUnit: isBaseUnit,
+      presentationCount: presentationCount,
+      unitOfMeasure: unitOfMeasure,
+      baseUnitName: baseUnitName,
+      baseUnitOfMeasure: baseUnitOfMeasure,
+      baseAllowsDecimals: baseAllowsDecimals,
+      productName: productName,
+      variantCount: count,
+      minPrice: minPrice,
+      maxPrice: maxPrice,
+      productQuantity: quantity,
+      options: options,
+    );
+  }
 }
 
 class PosCatalogPageModel {

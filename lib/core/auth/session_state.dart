@@ -19,6 +19,13 @@ class SessionAccount {
   final String email;
   final String name;
   final String? phone;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'email': email,
+    'name': name,
+    'phone': phone,
+  };
 }
 
 class SessionRole {
@@ -30,6 +37,8 @@ class SessionRole {
 
   final String id;
   final String name;
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name};
 }
 
 class SessionStore {
@@ -62,6 +71,16 @@ class SessionStore {
   final String tenantId;
   final String tenantName;
   final String? businessType;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'taxesEnabled': taxesEnabled,
+    'isDefault': isDefault,
+    'tenantId': tenantId,
+    'tenantName': tenantName,
+    'businessType': businessType,
+  };
 }
 
 class SessionState {
@@ -96,6 +115,15 @@ class SessionState {
   final List<SessionRole> roles;
   final List<String> permissions;
   final String? tenantName;
+
+  Map<String, dynamic> toJson() => {
+    'account': account.toJson(),
+    'store': activeStore.toJson(),
+    'stores': [for (final store in stores) store.toJson()],
+    'roles': [for (final role in roles) role.toJson()],
+    'permissions': permissions,
+    'tenantName': tenantName,
+  };
 
   bool hasPermission(String permission) => permissions.contains(permission);
 

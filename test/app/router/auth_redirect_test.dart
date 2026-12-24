@@ -34,6 +34,17 @@ void main() {
     });
   });
 
+  test('sin internet abre directo en Vender', () {
+    expect(
+      authRedirect(AuthStatus.authenticated, AppRoutes.splash, offline: true),
+      AppRoutes.pos,
+    );
+    expect(
+      authRedirect(AuthStatus.authenticated, AppRoutes.sales, offline: true),
+      isNull,
+    );
+  });
+
   group('unauthenticated', () {
     test('manda a login desde splash y home', () {
       expect(

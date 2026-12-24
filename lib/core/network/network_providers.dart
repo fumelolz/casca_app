@@ -1,6 +1,7 @@
 import 'package:casca_app/core/config/app_config.dart';
 import 'package:casca_app/core/network/api_client.dart';
 import 'package:casca_app/core/network/auth_refresh_interceptor.dart';
+import 'package:casca_app/core/network/connection_provider.dart';
 import 'package:casca_app/core/network/secure_cookie_storage.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
@@ -34,6 +35,10 @@ final dioProvider = Provider<Dio>((ref) {
 
   dio.interceptors.addAll([
     CookieManager(ref.watch(cookieJarProvider)),
+    ConnectionInterceptor(
+      onReached: () => ref.read(connectionProvider.notifier).reached(),
+      onLost: () => ref.read(connectionProvider.notifier).lost(),
+    ),
     AuthRefreshInterceptor(
       dio: dio,
       onSessionExpired: () =>

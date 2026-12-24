@@ -68,7 +68,7 @@ String groupPriceText(PosCatalogItemModel item) {
 }
 
 bool groupHasStock(PosCatalogItemModel item) =>
-    !item.affectsInventory || (item.productQuantity ?? item.quantity) > 0;
+    !item.stockLimits || (item.productQuantity ?? item.quantity) > 0;
 
 int variantsInCart(List<CartLine> lines, PosCatalogItemModel group) => lines
     .where((line) => line.item.productId == group.productId)

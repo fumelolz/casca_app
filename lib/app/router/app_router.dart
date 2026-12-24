@@ -84,10 +84,14 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
-    redirect: (context, state) => authRedirect(
-      ref.read(authControllerProvider).status,
-      state.matchedLocation,
-    ),
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      return authRedirect(
+        auth.status,
+        state.matchedLocation,
+        offline: auth.offline,
+      );
+    },
     routes: [
       GoRoute(
         path: AppRoutes.splash,

@@ -1,4 +1,7 @@
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/errors/api_exception.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
+import 'package:casca_app/core/sync/offline_storage.dart';
 import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/core/cash_registers/current_shift_repository.dart';
 import 'package:casca_app/core/cash_registers/current_shift_model.dart';
@@ -10,8 +13,34 @@ final currentShiftProvider = refreshableProvider<CurrentShiftModel?>((read) {
       (s) => (s.session?.account.id, s.session?.activeStore.id),
     ),
   );
-  return read(currentShiftRepositoryProvider).getCurrent();
+  final repository = read(currentShiftRepositoryProvider);
+  if (!read(offlineSalesEnabledProvider)) return repository.getCurrent();
+  return loadShift(
+    repository,
+    read(offlineStorageProvider),
+    offline: read(offlineModeProvider),
+  );
 });
+
+Future<CurrentShiftModel?> loadShift(
+  CurrentShiftRepository repository,
+  OfflineStorage storage, {
+  bool offline = false,
+}) async {
+  if (offline) {
+    final saved = await storage.readShift();
+    if (saved != null) return saved;
+  }
+  try {
+    final shift = await repository.getCurrent();
+    await storage.saveShift(shift);
+    return shift;
+  } on ApiException catch (error) {
+    final saved = error.isUnreachable ? await storage.readShift() : null;
+    if (saved == null) rethrow;
+    return saved;
+  }
+}
 
 final availableRegistersProvider =
     FutureProvider.autoDispose<List<AvailableCashRegisterModel>>(

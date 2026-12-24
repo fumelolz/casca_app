@@ -103,14 +103,14 @@ LinePricing _withoutRedundantPrice(
 }
 
 bool isAvailable(PosCatalogItemModel item) {
-  if (!item.affectsInventory) return true;
+  if (!item.stockLimits) return true;
   return item.allowsDecimalQuantity
       ? item.quantity > 0
       : item.quantity + 1e-6 >= item.conversionFactor;
 }
 
 bool hasStock(PosCatalogItemModel item) =>
-    !item.affectsInventory || item.quantity > 0;
+    !item.stockLimits || item.quantity > 0;
 
 int presentationsInCart(List<CartLine> lines, PosCatalogItemModel group) =>
     lines
@@ -175,7 +175,7 @@ double? quantityForAmount(double amount, double unitPrice) {
 }
 
 double maxQuantity(List<CartLine> lines, PosCatalogItemModel item, String key) {
-  if (!item.affectsInventory || item.conversionFactor <= 0) {
+  if (!item.stockLimits || item.conversionFactor <= 0) {
     return double.infinity;
   }
 
@@ -189,6 +189,16 @@ double maxQuantity(List<CartLine> lines, PosCatalogItemModel item, String key) {
   final precision = item.allowsDecimalQuantity ? 1000 : 1;
 
   return math.max(0, (available * precision + 1e-6).floor() / precision);
+}
+
+// El servidor redondea la suma y no cada renglón: con pesos puede variar un
+// centavo y rechazar el pago exacto. Con enteros el resultado es el mismo.
+double _exactTotal(List<CartLine> lines) {
+  final thousandthsOfCent = lines.fold(0, (sum, line) {
+    final price = line.customPrice ?? line.item.price;
+    return sum + (price * 100).round() * (line.quantity * 1000).round();
+  });
+  return (thousandthsOfCent + 500) ~/ 1000 / 100;
 }
 
 SalePreviewModel untaxedPreview(List<CartLine> lines) {
@@ -205,10 +215,7 @@ SalePreviewModel untaxedPreview(List<CartLine> lines) {
         ),
       ),
   ];
-  final total = roundTo(
-    items.fold(0.0, (sum, line) => sum + line.lineTotal),
-    _amountDecimals,
-  );
+  final total = _exactTotal(lines);
 
   return SalePreviewModel(items: items, subtotal: total, finalTotal: total);
 }

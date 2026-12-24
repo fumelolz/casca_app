@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
-import 'package:casca_app/features/pos/data/pos_repository.dart';
+import 'package:casca_app/features/pos/data/pos_catalog_source.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -55,6 +56,7 @@ class PosCatalogController extends Notifier<PosCatalogState> {
       state = state.copyWith(items: const []);
       reload();
     });
+    ref.listen(offlineModeProvider, (_, _) => reload());
     ref.onDispose(() => _searchTimer?.cancel());
     Future.microtask(reload);
     return const PosCatalogState(loading: true);
@@ -88,7 +90,7 @@ class PosCatalogController extends Notifier<PosCatalogState> {
     var hasNextPage = true;
     while (page < loadedPages && hasNextPage) {
       final result = await ref
-          .read(posRepositoryProvider)
+          .read(posCatalogSourceProvider)
           .catalog(
             search,
             ++page,
@@ -108,7 +110,7 @@ class PosCatalogController extends Notifier<PosCatalogState> {
     state = state.copyWith(loading: true);
     try {
       final result = await ref
-          .read(posRepositoryProvider)
+          .read(posCatalogSourceProvider)
           .catalog(
             state.search,
             page,
@@ -143,7 +145,7 @@ final posPresentationsProvider = FutureProvider.autoDispose
         cartProvider.select((cart) => cart.priceListId),
       );
       return ref
-          .watch(posRepositoryProvider)
+          .watch(posCatalogSourceProvider)
           .presentations(variantId, priceListId: priceListId);
     });
 
@@ -156,6 +158,6 @@ final posProductVariantsProvider = FutureProvider.autoDispose
         cartProvider.select((cart) => cart.priceListId),
       );
       return ref
-          .watch(posRepositoryProvider)
+          .watch(posCatalogSourceProvider)
           .productVariants(productId, priceListId: priceListId);
     });

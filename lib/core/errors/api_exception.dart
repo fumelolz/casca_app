@@ -1,3 +1,5 @@
+const List<int> unreachableStatuses = [502, 503, 504];
+
 enum ApiErrorType { network, unauthorized, client, server, unknown }
 
 class ApiErrorDetail {
@@ -24,6 +26,11 @@ class ApiException implements Exception {
   String get message => serverMessage ?? _defaultMessage(type);
 
   bool get isUnauthorized => type == ApiErrorType.unauthorized;
+
+  bool get isUnreachable =>
+      type == ApiErrorType.network ||
+      type == ApiErrorType.unknown ||
+      unreachableStatuses.contains(statusCode);
 
   bool hasCode(String code) => details.any((detail) => detail.code == code);
 

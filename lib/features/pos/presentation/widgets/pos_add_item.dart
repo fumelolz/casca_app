@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
-import 'package:casca_app/features/pos/data/pos_repository.dart';
+import 'package:casca_app/features/pos/data/pos_catalog_source.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/core/utils/scan_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
@@ -61,7 +61,7 @@ Future<AddOutcome?> addCodeToCart(
   final PosCatalogItemModel item;
   try {
     item = await ref
-        .read(posRepositoryProvider)
+        .read(posCatalogSourceProvider)
         .findByCode(code, priceListId: ref.read(cartProvider).priceListId);
   } catch (error) {
     final notFound =
