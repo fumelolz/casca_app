@@ -180,11 +180,11 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
                 title: 'Ventas realizadas',
                 subtitle: seesEverySale
                     ? 'Consulta las ventas de tu tienda y su detalle.'
-                    : 'Ves tus ventas. Para otra, busca su número exacto.',
+                    : 'Ves tus ventas. Para otra, busca su folio exacto.',
               ),
               CascaInput(
                 controller: _search,
-                hintText: 'Buscar número de venta exacto',
+                hintText: 'Buscar folio exacto o provisional',
                 iconStart: CascaIcons.magnifyingGlass,
                 clearable: true,
                 textInputAction: TextInputAction.search,
@@ -211,7 +211,7 @@ class _SalesHistoryPageState extends ConsumerState<SalesHistoryPage> {
                       onRetry: () => ref.invalidate(salesListProvider),
                       emptyTitle: query.search.isEmpty
                           ? 'No hay ventas para mostrar.'
-                          : 'No hay una venta con ese número.',
+                          : 'No hay una venta con ese folio.',
                       sort: sort == null
                           ? null
                           : CascaTableSort(

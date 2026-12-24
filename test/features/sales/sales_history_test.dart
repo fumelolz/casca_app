@@ -328,7 +328,7 @@ void main() {
     await _search(tester, ' V999 ');
 
     expect(server.requests.last.queryParameters['q'], 'V999');
-    expect(find.text('No hay una venta con ese número.'), findsOneWidget);
+    expect(find.text('No hay una venta con ese folio.'), findsOneWidget);
   });
 
   testWidgets('ordena por fecha y vuelve al orden reciente', (tester) async {
