@@ -9,6 +9,8 @@ import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/core/cash_registers/current_shift_repository.dart';
 import 'package:casca_app/core/cash_registers/open_shift_modal.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
+import 'package:casca_app/core/sync/pending_sales_guard.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_offline_status.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
@@ -20,8 +22,30 @@ import 'package:material_ui/material_ui.dart';
 const double _dotSize = 8;
 const double _menuSize = 32;
 
-class PosShiftStatus extends ConsumerWidget {
+class PosShiftStatus extends StatelessWidget {
   const PosShiftStatus({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [_ShiftStatus(), PosOfflineStatus()],
+    );
+  }
+}
+
+class _ShiftStatus extends ConsumerWidget {
+  const _ShiftStatus();
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    if (!await ensureConnection(context, ref) || !context.mounted) return;
+    await showCascaModal<void>(
+      context: context,
+      size: CascaModalSize.sm,
+      builder: (_) => const OpenShiftModal(),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,11 +92,7 @@ class PosShiftStatus extends ConsumerWidget {
           ? CascaButton(
               label: 'Abrir turno',
               fullWidth: true,
-              onPressed: () => showCascaModal<void>(
-                context: context,
-                size: CascaModalSize.sm,
-                builder: (_) => const OpenShiftModal(),
-              ),
+              onPressed: () => _open(context, ref),
             )
           : null,
     );
@@ -84,16 +104,22 @@ class _OpenShiftCard extends ConsumerWidget {
 
   final CurrentShiftModel shift;
 
-  Future<void> _move(BuildContext context, CashMovementType type) {
-    return showCascaModal<void>(
+  Future<void> _move(
+    BuildContext context,
+    WidgetRef ref,
+    CashMovementType type,
+  ) async {
+    if (!await ensureConnection(context, ref) || !context.mounted) return;
+    await showCascaModal<void>(
       context: context,
       size: CascaModalSize.sm,
       builder: (_) => CashMovementModal(shiftId: shift.shiftId, type: type),
     );
   }
 
-  Future<void> _close(BuildContext context) {
-    return showCascaModal<void>(
+  Future<void> _close(BuildContext context, WidgetRef ref) async {
+    if (!await ensureShiftCanClose(context, ref) || !context.mounted) return;
+    await showCascaModal<void>(
       context: context,
       dismissible: false,
       builder: (_) => CloseShiftModal(shift: shift),
@@ -125,13 +151,15 @@ class _OpenShiftCard extends ConsumerWidget {
                   id: 'deposit',
                   label: 'Ingresar dinero',
                   icon: CascaIcons.plus,
-                  onSelected: () => _move(context, CashMovementType.deposit),
+                  onSelected: () =>
+                      _move(context, ref, CashMovementType.deposit),
                 ),
                 CascaActionMenuItem(
                   id: 'withdrawal',
                   label: 'Retirar dinero',
                   icon: CascaIcons.minus,
-                  onSelected: () => _move(context, CashMovementType.withdrawal),
+                  onSelected: () =>
+                      _move(context, ref, CashMovementType.withdrawal),
                 ),
               ],
             ),
@@ -149,7 +177,7 @@ class _OpenShiftCard extends ConsumerWidget {
                   label: 'Corte de caja',
                   icon: CascaIcons.lock,
                   danger: true,
-                  onSelected: () => _close(context),
+                  onSelected: () => _close(context, ref),
                 ),
             ],
           ),

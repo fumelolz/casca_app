@@ -3,6 +3,7 @@ import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
+import 'package:casca_app/core/sync/pending_sales_guard.dart';
 import 'package:casca_app/features/businesses/domain/business_rules.dart';
 import 'package:casca_app/features/businesses/presentation/providers/business_providers.dart';
 import 'package:casca_app/features/businesses/presentation/widgets/business_form_modal.dart';
@@ -25,6 +26,7 @@ class BusinessListPage extends ConsumerWidget {
     WidgetRef ref,
     SessionStore previous,
   ) async {
+    if (!await ensureSalesSent(context, ref) || !context.mounted) return;
     final created = await showCascaModal<SessionState>(
       context: context,
       size: CascaModalSize.sm,
@@ -78,6 +80,7 @@ class BusinessListPage extends ConsumerWidget {
       onUseStore: action.busy
           ? null
           : (store) async {
+              if (!await ensureSalesSent(context, ref)) return;
               final switched = await controller.switchStore(store);
               if (switched && context.mounted) context.go(AppRoutes.home);
             },

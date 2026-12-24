@@ -4,7 +4,9 @@ import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/data/pos_catalog_source.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/core/utils/scan_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_quantity_modal.dart';
@@ -29,6 +31,9 @@ Future<AddOutcome?> addItemToCart(
   PosCatalogItemModel item,
 ) async {
   final name = item.displayName;
+  if (ref.read(offlineModeProvider) && item.price <= 0) {
+    return const AddOutcome(offlineNoPriceMessage);
+  }
   if (!isAvailable(item)) return AddOutcome('$name está agotado.');
   final controller = ref.read(cartProvider.notifier);
 

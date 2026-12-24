@@ -109,6 +109,7 @@ class PaymentModal extends StatefulWidget {
     required this.submitting,
     required this.onPay,
     this.errorMessage,
+    this.cashOnlyMessage,
   });
 
   final String title;
@@ -117,6 +118,7 @@ class PaymentModal extends StatefulWidget {
   final bool submitting;
   final ValueChanged<Payment> onPay;
   final String? errorMessage;
+  final String? cashOnlyMessage;
 
   @override
   State<PaymentModal> createState() => _PaymentModalState();
@@ -199,6 +201,7 @@ class _PaymentModalState extends State<PaymentModal> {
     final textTheme = Theme.of(context).textTheme;
     final received = parseMoneyToCents(_received.text);
     final payment = cashPayment(_total, _received.text);
+    final cashOnlyMessage = widget.cashOnlyMessage;
 
     return [
       PaymentCard(
@@ -243,42 +246,50 @@ class _PaymentModalState extends State<PaymentModal> {
           ],
         ),
       ),
-      PaymentCard(
-        padded: false,
-        child: Column(
-          children: [
-            const PaymentMethodRow(
-              icon: CascaIcons.bank,
-              tone: PaymentTone.green,
-              label: 'A Crédito',
-              trailing: _Soon(),
-            ),
-            for (final method in _referenceMethods)
-              PaymentMethodRow(
-                icon: method.icon,
-                tone: method.tone,
-                label: method.label,
-                chevron: true,
-                onTap: submitting
-                    ? null
-                    : () {
-                        _single = method;
-                        _show(_View.single);
-                      },
+      if (cashOnlyMessage != null)
+        Text(
+          cashOnlyMessage,
+          textAlign: TextAlign.center,
+          style: textTheme.bodySmall?.copyWith(color: colors.textSecondary),
+        )
+      else ...[
+        PaymentCard(
+          padded: false,
+          child: Column(
+            children: [
+              const PaymentMethodRow(
+                icon: CascaIcons.bank,
+                tone: PaymentTone.green,
+                label: 'A Crédito',
+                trailing: _Soon(),
               ),
-          ],
+              for (final method in _referenceMethods)
+                PaymentMethodRow(
+                  icon: method.icon,
+                  tone: method.tone,
+                  label: method.label,
+                  chevron: true,
+                  onTap: submitting
+                      ? null
+                      : () {
+                          _single = method;
+                          _show(_View.single);
+                        },
+                ),
+            ],
+          ),
         ),
-      ),
-      PaymentCard(
-        padded: false,
-        child: PaymentMethodRow(
-          icon: CascaIcons.shuffle,
-          tone: PaymentTone.teal,
-          label: 'Usar Múltiples Métodos',
-          chevron: true,
-          onTap: submitting ? null : () => _show(_View.split),
+        PaymentCard(
+          padded: false,
+          child: PaymentMethodRow(
+            icon: CascaIcons.shuffle,
+            tone: PaymentTone.teal,
+            label: 'Usar Múltiples Métodos',
+            chevron: true,
+            onTap: submitting ? null : () => _show(_View.split),
+          ),
         ),
-      ),
+      ],
     ];
   }
 
@@ -369,6 +380,9 @@ class _PaymentModalState extends State<PaymentModal> {
     final textTheme = Theme.of(context).textTheme;
     final submitting = widget.submitting;
     final failure = widget.errorMessage;
+    final view = widget.cashOnlyMessage == null || submitting
+        ? _view
+        : _View.select;
 
     return CascaModal(
       title: widget.title,
@@ -384,7 +398,7 @@ class _PaymentModalState extends State<PaymentModal> {
               failure,
               style: textTheme.bodyMedium?.copyWith(color: colors.danger),
             ),
-          if (_view != _View.select)
+          if (view != _View.select)
             Align(
               alignment: Alignment.centerLeft,
               child: CascaButton(
@@ -393,7 +407,7 @@ class _PaymentModalState extends State<PaymentModal> {
                 onPressed: submitting ? null : () => _show(_View.select),
               ),
             ),
-          ...switch (_view) {
+          ...switch (view) {
             _View.select => _selectView(submitting),
             _View.single => _singleView(submitting),
             _View.split => _splitView(submitting),

@@ -1,5 +1,6 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_price_list_provider.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -44,7 +45,30 @@ class PosPriceListField extends ConsumerWidget {
     final selected = ref.watch(cartProvider.select((c) => c.priceListId));
     final value = lists.value;
 
-    if (lists.hasError) {
+    final offline = ref.watch(offlineModeProvider);
+
+    if (offline && selected != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Esta venta tiene una lista de precios.',
+              style: textTheme.bodySmall,
+            ),
+          ),
+          CascaButton(
+            label: 'Usar precio público',
+            size: CascaButtonSize.sm,
+            variant: CascaButtonVariant.text,
+            onPressed: ref.read(cartProvider.notifier).usePublicPrices,
+          ),
+        ],
+      );
+    }
+    if (offline && (value == null || value.isEmpty)) {
+      return const SizedBox.shrink();
+    }
+    if (lists.hasError && !offline) {
       return Row(
         children: [
           Expanded(
@@ -74,6 +98,7 @@ class PosPriceListField extends ConsumerWidget {
           CascaSelectOption(value: list.id, label: list.name),
       ],
       value: selected ?? _public,
+      enabled: !offline,
       iconStart: CascaIcons.tags,
       hintText: 'Lista de precios',
       onChanged: (id) => _select(context, ref, id == _public ? null : id),

@@ -7,6 +7,7 @@ import 'package:casca_app/core/layout/fullscreen_controller.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/core/payments/payment_rules.dart';
+import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/features/pos/domain/variant_picker_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_catalog_provider.dart';
@@ -62,8 +63,11 @@ class _PosPageState extends ConsumerState<PosPage> {
     super.dispose();
   }
 
-  Future<void> _add(PosCatalogItemModel item) {
-    return addItemToCart(context, ref, item);
+  Future<void> _add(PosCatalogItemModel item) async {
+    final outcome = await addItemToCart(context, ref, item);
+    if (!mounted) return;
+    final noPrice = outcome?.message == offlineNoPriceMessage;
+    setState(() => _codeMessage = noPrice ? offlineNoPriceMessage : null);
   }
 
   Future<void> _submitCode(String text) async {

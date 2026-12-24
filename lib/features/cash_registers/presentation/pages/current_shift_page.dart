@@ -17,6 +17,10 @@ import 'package:casca_app/features/cash_registers/presentation/widgets/shift_not
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/core/errors/api_exception.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
+import 'package:casca_app/core/sync/pending_sales_guard.dart';
+import 'package:casca_app/core/sync/sales_sync_controller.dart';
 import 'package:casca_app/shared/ui/casca_refresh.dart';
 import 'package:casca_app/shared/ui/casca_status_chip.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +37,19 @@ class CurrentShiftPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final current = ref.watch(currentShiftProvider);
     final session = ref.watch(authControllerProvider.select((s) => s.session));
+
+    if (ref.watch(offlineModeProvider)) {
+      return ShiftNoticeView(
+        title: const ApiException(type: ApiErrorType.network).message,
+        actions: [
+          CascaButton(
+            label: 'Reintentar',
+            variant: CascaButtonVariant.secondary,
+            onPressed: () => ref.read(salesSyncProvider.notifier).wake(),
+          ),
+        ],
+      );
+    }
 
     if (current.isLoading && (!current.hasValue || current.isReloading)) {
       return const CurrentShiftSkeleton();
@@ -58,12 +75,22 @@ class CurrentShiftPage extends ConsumerWidget {
 
     return CascaRefresh(
       onRefresh: ref.read(currentShiftProvider.notifier).refresh,
-      child: _content(context, current.value, session),
+      child: _content(context, ref, current.value, session),
+    );
+  }
+
+  Future<void> _open(BuildContext context, WidgetRef ref) async {
+    if (!await ensureConnection(context, ref) || !context.mounted) return;
+    await showCascaModal<void>(
+      context: context,
+      size: CascaModalSize.sm,
+      builder: (_) => const OpenShiftModal(),
     );
   }
 
   Widget _content(
     BuildContext context,
+    WidgetRef ref,
     CurrentShiftModel? shift,
     SessionState? session,
   ) {
@@ -80,11 +107,7 @@ class CurrentShiftPage extends ConsumerWidget {
             CascaButton(
               label: 'Abrir turno',
               size: CascaButtonSize.lg,
-              onPressed: () => showCascaModal<void>(
-                context: context,
-                size: CascaModalSize.sm,
-                builder: (_) => const OpenShiftModal(),
-              ),
+              onPressed: () => _open(context, ref),
             ),
         ],
       );
@@ -171,7 +194,7 @@ class _OpenShift extends StatelessWidget {
   }
 }
 
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header({
     required this.shift,
     required this.canOperate,
@@ -182,6 +205,15 @@ class _Header extends StatelessWidget {
   final bool canOperate;
   final bool canClose;
 
+  Future<void> _close(BuildContext context, WidgetRef ref) async {
+    if (!await ensureShiftCanClose(context, ref) || !context.mounted) return;
+    await showCascaModal<void>(
+      context: context,
+      dismissible: false,
+      builder: (_) => CloseShiftModal(shift: shift),
+    );
+  }
+
   Future<void> _move(BuildContext context, CashMovementType type) {
     return showCascaModal<void>(
       context: context,
@@ -191,7 +223,7 @@ class _Header extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
     final title = Column(
@@ -237,11 +269,7 @@ class _Header extends StatelessWidget {
         ? CascaButton(
             label: 'Corte de caja',
             fullWidth: true,
-            onPressed: () => showCascaModal<void>(
-              context: context,
-              dismissible: false,
-              builder: (_) => CloseShiftModal(shift: shift),
-            ),
+            onPressed: () => _close(context, ref),
           )
         : null;
 

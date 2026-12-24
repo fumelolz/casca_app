@@ -4,8 +4,11 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
+import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_price_list_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_customer_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_list_field.dart';
@@ -127,7 +130,9 @@ class _CartLineTile extends ConsumerWidget {
     final muted = textTheme.bodySmall?.copyWith(color: colors.textSecondary);
     final controller = ref.read(cartProvider.notifier);
     final lists = ref.watch(posPriceListsProvider).value ?? const [];
-    final canEditPrice = ref.watch(canCustomPriceProvider) || lists.isNotEmpty;
+    final offline = ref.watch(offlineModeProvider);
+    final canEditPrice =
+        !offline && (ref.watch(canCustomPriceProvider) || lists.isNotEmpty);
     final salePriceListId = ref.watch(
       cartProvider.select((cart) => cart.priceListId),
     );
@@ -141,8 +146,7 @@ class _CartLineTile extends ConsumerWidget {
     final error = this.error;
     final total = preview?.lineTotal;
     final unitPrice = preview?.unitPrice ?? line.customPrice ?? line.item.price;
-    final atStockLimit =
-        line.item.affectsInventory && !controller.canIncrease(line);
+    final atStockLimit = line.item.stockLimits && !controller.canIncrease(line);
 
     final price = Text.rich(
       TextSpan(
@@ -235,6 +239,14 @@ class _CartLineTile extends ConsumerWidget {
                                 icon: CascaIcons.pencilSimple,
                                 onSelected: () => _changePrice(context, ref),
                               ),
+                            if (offline && !hasPublicPrice(line))
+                              CascaActionMenuItem(
+                                id: 'public-price',
+                                label: 'Usar precio público',
+                                icon: CascaIcons.tags,
+                                onSelected: () =>
+                                    controller.usePublicPrices(line),
+                              ),
                             CascaActionMenuItem(
                               id: 'remove',
                               label: 'Quitar',
@@ -318,6 +330,14 @@ class PosCartFooter extends ConsumerWidget {
     final shiftOpen = ref.watch(currentShiftProvider).value != null;
     final preview = cart.preview;
     final total = cart.payableTotal;
+    final block = ref.watch(offlineModeProvider) && cart.lines.isNotEmpty
+        ? offlineSaleBlock(
+            cart.lines,
+            priceListId: cart.priceListId,
+            hasCustomer: ref.watch(saleCustomerProvider) != null,
+            timeLeft: ref.watch(offlineTimeLeftProvider),
+          )
+        : null;
 
     Widget row(String label, double amount, {bool strong = false}) {
       final style = strong
@@ -351,7 +371,12 @@ class PosCartFooter extends ConsumerWidget {
               ],
             ),
           ),
-        if (cart.previewError != null) ...[
+        if (block != null)
+          Text(
+            block,
+            style: textTheme.bodySmall?.copyWith(color: colors.warning),
+          )
+        else if (cart.previewError != null) ...[
           Text(
             'No fue posible calcular el total.',
             style: textTheme.bodySmall?.copyWith(color: colors.danger),
@@ -378,7 +403,9 @@ class PosCartFooter extends ConsumerWidget {
           label: total == null ? 'Cobrar' : 'Cobrar ${formatMoney(total)}',
           size: CascaButtonSize.lg,
           fullWidth: true,
-          onPressed: total == null || !shiftOpen ? null : onCheckout,
+          onPressed: total == null || !shiftOpen || block != null
+              ? null
+              : onCheckout,
         ),
       ],
     );

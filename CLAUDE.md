@@ -19,7 +19,7 @@ Installed: `ffi` (calls `winspool.drv` for USB printing on Windows, only in `win
 
 Installed: `flutter_riverpod` (state), `go_router` (navigation), `dio` + `dio_cookie_manager` + `cookie_jar` (HTTP with cookie auth), `flutter_secure_storage` (encrypted cookie storage).
 
-Planned (not installed yet, ask before adding): Drift (offline), Freezed + json_serializable (models; Dart models are hand-written for now).
+Local database: Drift (`core/database/app_database.dart`; after changing a table raise `schemaVersion`, write its migration and run `dart run build_runner build`; the `.g.dart` is committed). Planned (not installed yet, ask before adding): Freezed + json_serializable (models; Dart models are hand-written for now).
 
 Backend URL: `--dart-define=API_URL=https://...` (default `https://localhost:8080`; a physical phone cannot reach the PC's localhost, use a reachable HTTPS URL). Windows builds with plugins need Developer Mode enabled.
 
@@ -130,7 +130,14 @@ Riverpod: providers with lifecycle (`autoDispose`) per feature; no duplicated st
 
 ## Offline
 
-`core/database` + `core/sync` own persistence and the pending-operations queue. Design idempotency and retries before building offline sales. Do not assume offline works for a feature until it is implemented and tested.
+Only selling works without internet (rules SALE-018 to SALE-026 in Confluence); every other section shows its connection error. It requires a store without taxes and `sale.create` (`allowsOfflineSales`), cash, public prices and no customer; web builds never use it.
+
+- `connectionProvider` (`core/network`) changes with every response through `ConnectionInterceptor`: only JSON from the server counts as contact (a captive portal answers HTML with 200). Screens read `offlineModeProvider`.
+- `OfflineStorage` keeps the session, the open shift and the last contact (72 h limit). `AuthController` writes and clears it; opening without internet needs the session and the shift, and goes straight to `/pos` (`AuthState.offline`).
+- `SavedCatalogRepository` downloads the whole catalog (on entry, every 15 min and after reconnecting) and replaces it in one transaction. `PosCatalogSource` chooses server or saved data; saved items carry `stockIsReference`, so stock never blocks them.
+- `SaleController` tries the server for 10 s and then saves the sale with the same `Idempotency-Key`. `SalesSyncController` sends pending sales one by one to `POST /sales/offline`: a confirmed sale is deleted, a rejected one keeps its reason and never blocks the rest, and anything else is retried (30 s up to 5 min).
+- Pending sales belong to an account and store and are never deleted without confirmation. Signing out, switching store and closing the shift go through `pending_sales_guard.dart`; any new way of doing so must too.
+- Tests use an in-memory database (`debugCascaDatabase` in `flutter_test_config.dart`) and the server in `test/support/offline_app.dart`.
 
 ## Testing
 

@@ -7,6 +7,7 @@ import 'package:casca_app/core/layout/notification_bell.dart';
 import 'package:casca_app/core/layout/sidebar.dart';
 import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/core/layout/topbar_icon_button.dart';
+import 'package:casca_app/core/sync/pending_sales_guard.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_tooltip.dart';
@@ -101,6 +102,11 @@ class Topbar extends ConsumerWidget {
     );
   }
 
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final auth = ref.read(authControllerProvider.notifier);
+    if (await ensureSalesSent(context, ref)) await auth.signOut();
+  }
+
   Widget _buildAccountMenu(BuildContext context, WidgetRef ref) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
@@ -121,8 +127,7 @@ class Topbar extends ConsumerWidget {
               id: 'logout',
               label: 'Cerrar sesión',
               icon: CascaIcons.rightFromBracket,
-              onSelected: () =>
-                  ref.read(authControllerProvider.notifier).signOut(),
+              onSelected: () => _signOut(context, ref),
             ),
           ],
         ),

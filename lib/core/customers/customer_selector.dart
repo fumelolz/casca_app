@@ -21,7 +21,7 @@ class CustomerSelector extends StatelessWidget {
   final String? name;
   final String? phone;
   final String emptyLabel;
-  final VoidCallback onChoose;
+  final VoidCallback? onChoose;
   final VoidCallback onClear;
   final bool editable;
 

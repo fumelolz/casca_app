@@ -62,10 +62,18 @@ class PosSuccessModal extends StatelessWidget {
             style: textTheme.titleLarge,
           ),
           Text(
-            'Ticket ${sale.saleNumber}',
+            completed.savedOffline
+                ? 'Folio provisional: ${sale.saleNumber}'
+                : 'Ticket ${sale.saleNumber}',
             textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
           ),
+          if (completed.savedOffline)
+            Text(
+              'Venta guardada. Se enviará cuando vuelva el internet.',
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium,
+            ),
           if (customer != null) Text(customer, textAlign: TextAlign.center),
           Text(
             formatMoney(sale.totalAmount),

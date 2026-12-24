@@ -4,6 +4,7 @@ import 'package:casca_app/core/customers/customer_model.dart';
 import 'package:casca_app/core/customers/customer_picker_modal.dart';
 import 'package:casca_app/core/customers/customer_rules.dart';
 import 'package:casca_app/core/customers/customer_selector.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -38,7 +39,9 @@ class PosCustomerField extends ConsumerWidget {
         name: customer == null ? null : customerName(customer),
         phone: customer?.phone,
         emptyLabel: 'Venta mostrador',
-        onChoose: () => _choose(context, ref),
+        onChoose: ref.watch(offlineModeProvider)
+            ? null
+            : () => _choose(context, ref),
         onClear: () => ref.read(saleCustomerProvider.notifier).select(null),
       ),
     );
