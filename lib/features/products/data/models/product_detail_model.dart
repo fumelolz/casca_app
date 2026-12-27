@@ -16,6 +16,7 @@ class ProductDetailModel {
     this.saleUnits = const [],
     this.isActive = true,
     this.isArchived = false,
+    this.hasHistory = true,
     this.description,
     this.categoryId,
     this.categoryName,
@@ -57,6 +58,7 @@ class ProductDetailModel {
       version: json['version'] as int,
       isActive: json['isActive'] as bool? ?? true,
       isArchived: json['isArchived'] as bool? ?? false,
+      hasHistory: json['hasHistory'] as bool? ?? true,
       ivaRate: json['defaultTaxRate'] as int,
       iepsRate: json['defaultIepsTaxRate'] as int,
       iepsQuantityFactor: number('iepsQuantityFactor'),
@@ -90,6 +92,7 @@ class ProductDetailModel {
   final int version;
   final bool isActive;
   final bool isArchived;
+  final bool hasHistory;
   final int ivaRate;
   final int iepsRate;
   final double? iepsQuantityFactor;
@@ -123,6 +126,7 @@ class ProductSaleUnitModel {
     this.affectsInventory = true,
     this.conversionFactor = 1,
     this.name,
+    this.includedMetal,
   });
 
   factory ProductSaleUnitModel.fromJson(Map<String, dynamic> json) {
@@ -137,6 +141,7 @@ class ProductSaleUnitModel {
       affectsInventory: json['affectsInventory'] as bool? ?? true,
       conversionFactor: (json['conversionFactor'] as num?)?.toDouble() ?? 1,
       name: json['name'] as String?,
+      includedMetal: json['includedMetal'] as int?,
     );
   }
 
@@ -150,4 +155,5 @@ class ProductSaleUnitModel {
   final bool affectsInventory;
   final double conversionFactor;
   final String? name;
+  final int? includedMetal;
 }

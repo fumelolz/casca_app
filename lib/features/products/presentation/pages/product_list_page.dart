@@ -6,6 +6,7 @@ import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
 import 'package:casca_app/features/products/data/product_repository.dart';
+import 'package:casca_app/features/products/domain/product_form_rules.dart';
 import 'package:casca_app/features/products/domain/product_list_rules.dart';
 import 'package:casca_app/features/products/presentation/providers/product_list_provider.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_label_modal.dart';
@@ -49,7 +50,9 @@ final _columns = <CascaTableColumn<ProductListItemModel>>[
     flex: 2,
     align: CascaTableAlign.end,
     cellBuilder: (context, product) => _AmountText(
-      product.hasVariants ? 'Varía' : formatMoney(product.averageCost),
+      product.hasVariants
+          ? 'Varía'
+          : '${formatMoney(product.averageCost)}${_priceNote(product)}',
     ),
   ),
   CascaTableColumn(
@@ -71,9 +74,13 @@ final _columns = <CascaTableColumn<ProductListItemModel>>[
             stock: product.stock,
             minimumStock: product.minimumStock,
             maximumStock: product.maximumStock,
+            unit: stockUnitLabel(product.unitOfMeasure),
           ),
   ),
 ];
+
+String _priceNote(ProductListItemModel product) =>
+    '${priceUnitSuffix(product.unitOfMeasure)}${includesSilver(product.includedMetal) ? '\n+ plata' : ''}';
 
 class ProductListPage extends ConsumerStatefulWidget {
   const ProductListPage({super.key});
@@ -265,11 +272,10 @@ class _PriceCell extends StatelessWidget {
     final hasRange =
         product.hasVariants && maxPrice != null && maxPrice > product.price;
 
-    return _AmountText(
-      hasRange
-          ? '${formatMoney(product.price)} – ${formatMoney(maxPrice)}'
-          : formatMoney(product.price),
-    );
+    final price = hasRange
+        ? '${formatMoney(product.price)} – ${formatMoney(maxPrice)}'
+        : formatMoney(product.price);
+    return _AmountText('$price${_priceNote(product)}');
   }
 }
 
@@ -291,12 +297,13 @@ class _MarginCell extends StatelessWidget {
 
     final colors = context.casca;
     final sign = margin.amount < 0 ? '-' : '+';
-    final percentage = margin.percentage == null
+    final percentage =
+        margin.percentage == null || includesSilver(product.includedMetal)
         ? ''
         : ' (${margin.percentage}%)';
 
     return _AmountText(
-      '$sign${formatMoney(margin.amount.abs())}$percentage',
+      '$sign${formatMoney(margin.amount.abs())}${priceUnitSuffix(product.unitOfMeasure)}$percentage',
       color: switch (margin.tone) {
         ProfitTone.positive => colors.success,
         ProfitTone.negative => colors.danger,

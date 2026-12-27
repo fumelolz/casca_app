@@ -89,6 +89,28 @@ Future<List<RequestOptions>> _pump(
 }
 
 void main() {
+  testWidgets('un producto por gramo con plata lo indica sin porcentaje', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      items: [
+        {
+          ..._product('9', 'Anillo'),
+          'price': 12,
+          'averageCost': 8,
+          'unitOfMeasure': 3,
+          'includedMetal': 1,
+        },
+      ],
+    );
+
+    expect(find.text('\$12.00/g\n+ plata'), findsOneWidget);
+    expect(find.text('\$8.00/g\n+ plata'), findsOneWidget);
+    expect(find.text('+\$4.00/g'), findsOneWidget);
+    expect(find.text('80 g'), findsOneWidget);
+  });
+
   testWidgets('pide los más recientes y muestra precio, margen y stock', (
     tester,
   ) async {

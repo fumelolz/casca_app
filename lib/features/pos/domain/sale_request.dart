@@ -9,6 +9,7 @@ Map<String, dynamic> _itemRequest(CartLine line) {
     'quantity': line.quantity,
     'customPrice': line.customPrice,
     'priceListId': line.priceListId,
+    'metalPrice': ?line.metalPrice,
   };
 }
 

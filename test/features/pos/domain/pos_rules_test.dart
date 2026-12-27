@@ -93,6 +93,39 @@ void main() {
       expect(quantityLabel(_item()), 'Cantidad');
     });
 
+    test('la plata capturada reemplaza a la del día', () {
+      PosCatalogItemModel ring({double price = 55, double? silver = 31}) =>
+          PosCatalogItemModel(
+            id: 'r',
+            productId: 'p1',
+            sellableItemId: 'r',
+            displayName: 'Anillo',
+            price: price,
+            sku: 'R',
+            quantity: 100,
+            conversionFactor: 1,
+            allowsDecimalQuantity: true,
+            affectsInventory: true,
+            unitOfMeasure: 3,
+            includedMetal: 1,
+            metalPrice: silver,
+          );
+      final today = CartLine(item: ring(), quantity: 8.5);
+      final changed = CartLine(item: ring(), quantity: 8.5, metalPrice: 30);
+
+      expect(untaxedPreview([today]).finalTotal, 467.5);
+      expect(changed.unitPrice, 54);
+      expect(changed.key, isNot(today.key));
+      expect(priceWithMetal(ring(price: 24, silver: null), 31), 55);
+      expect(changed.withPricing(const LinePricing()).metalPrice, 30);
+      expect(quantityLabel(ring()), 'Peso');
+      expect(measureSymbol(ring()), 'g');
+
+      final items = previewRequest([today, changed], null)['items'] as List;
+      expect((items.first as Map).containsKey('metalPrice'), isFalse);
+      expect((items.last as Map)['metalPrice'], 30);
+    });
+
     test('cuenta las presentaciones de un producto en la venta', () {
       final grupo = _item(id: 'h', stock: 60, variant: 'v1');
       final lines = [

@@ -86,10 +86,21 @@ class CartController extends Notifier<CartState> {
     return const CartState();
   }
 
-  void add(PosCatalogItemModel item, [double quantity = 1]) {
+  void add(
+    PosCatalogItemModel item, [
+    double quantity = 1,
+    double? metalPrice,
+    double? customPrice,
+  ]) {
     if (!isAvailable(item) || !isValidQuantity(item, quantity)) return;
+    if ((customPrice ?? 0) < 0) return;
 
-    final added = CartLine(item: item, quantity: quantity);
+    final added = CartLine(
+      item: item,
+      quantity: quantity,
+      customPrice: customPrice,
+      metalPrice: metalPrice,
+    );
     final index = state.lines.indexWhere((line) => line.key == added.key);
     if (index == -1) return _put(added, index);
 
@@ -230,7 +241,11 @@ class CartController extends Notifier<CartState> {
       state = CartState(priceListId: priceListId, notice: notice);
       return;
     }
-    if (!_taxesEnabled && canTotalLocally(lines, priceListId)) {
+    final serverPricesMetal =
+        includesMetal(lines) && !ref.read(offlineModeProvider);
+    if (!_taxesEnabled &&
+        !serverPricesMetal &&
+        canTotalLocally(lines, priceListId)) {
       state = CartState(
         lines: lines,
         priceListId: priceListId,

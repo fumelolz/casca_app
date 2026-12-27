@@ -5,6 +5,7 @@ import 'package:casca_app/features/products/data/models/inventory_movement_model
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
 import 'package:casca_app/features/products/data/product_endpoints.dart';
+import 'package:casca_app/features/products/domain/product_form_rules.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 enum ProductSortField { created, name, stock }
@@ -19,6 +20,20 @@ class ProductRepository {
       ProductEndpoints.byId(productId),
       decode: (data) =>
           ProductDetailModel.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  Future<SilverPrice> getSilverPrice() {
+    return _api.get<SilverPrice>(
+      ProductEndpoints.metalPrices,
+      decode: (data) {
+        final silver = (data as Map<String, dynamic>)['silver'] as Map;
+        final quote = (silver['local'] ?? silver['national']) as Map?;
+        return (
+          perGram: (quote?['pricePerGram'] as num?)?.toDouble(),
+          storeHasCity: silver['storeHasCity'] as bool? ?? true,
+        );
+      },
     );
   }
 

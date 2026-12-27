@@ -22,6 +22,8 @@ import 'package:casca_app/features/products/presentation/widgets/category_form_m
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_skeleton.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_photos_field.dart';
+import 'package:casca_app/features/products/presentation/widgets/silver_price_reference.dart';
+import 'package:casca_app/features/products/presentation/widgets/silver_price_type.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -126,6 +128,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     (unit) => unit.code == _current?.baseUnit?.unitOfMeasure,
     orElse: () => ProductUnit.piece,
   );
+  late bool _includesSilver = includesSilver(_current?.baseUnit?.includedMetal);
   late String? _categoryId = _current?.categoryId;
   bool _categoryMissing = false;
   CategoryModel? _addedCategory;
@@ -188,6 +191,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     return [
       _kind,
       _unit,
+      _includesSilver,
       _categoryId,
       for (final controller in [
         _name,
@@ -265,6 +269,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       minimumStock: parseAmount(_minimumStock.text) ?? 0,
       maximumStock: parseAmount(_maximumStock.text),
       variants: _variantsToCreate(),
+      includesSilver: _includesSilver,
     );
     final savedId = await ref
         .read(productFormControllerProvider.notifier)
@@ -430,14 +435,48 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   }
 
   Widget _priceCard() {
+    final current = _current;
+    final unitLock = current == null ? null : unitLockReason(current);
     final textTheme = Theme.of(context).textTheme;
+    final offersSilver =
+        !_isService &&
+        canIncludeSilver(
+          _unit.code,
+          businessType: ref.watch(
+            authControllerProvider.select(
+              (auth) => auth.session?.activeStore.businessType,
+            ),
+          ),
+          alreadyIncluded: _includesSilver,
+        );
+    final addsSilver = offersSilver && _includesSilver;
     return CascaCard(
       title: 'Precio',
       child: _FieldColumn([
+        if (!_isService)
+          CascaField(
+            label: 'Unidad de medida',
+            child: CascaSelect<ProductUnit>(
+              options: [
+                for (final unit in ProductUnit.values)
+                  CascaSelectOption(value: unit, label: unit.label),
+              ],
+              value: _unit,
+              enabled: unitLock == null,
+              onChanged: (unit) => setState(() => _unit = unit),
+            ),
+          ),
+        if (!_isService && unitLock != null)
+          Text(unitLock, style: textTheme.bodySmall),
+        if (offersSilver)
+          SilverPriceType(
+            includesSilver: _includesSilver,
+            onChanged: (value) => setState(() => _includesSilver = value),
+          ),
         ProductFieldRow(
           children: [
             CascaField(
-              label: 'Venta',
+              label: addsSilver ? 'Venta base por gramo' : 'Venta',
               child: ProductAmountInput(
                 controller: _price,
                 hintText: '0.00',
@@ -446,7 +485,11 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
               ),
             ),
             CascaField(
-              label: _isEdit && !_isService ? 'Costo promedio' : 'Costo',
+              label: addsSilver
+                  ? 'Costo base por gramo'
+                  : _isEdit && !_isService
+                  ? 'Costo promedio'
+                  : 'Costo',
               child: ProductAmountInput(
                 controller: _cost,
                 hintText: '0.00',
@@ -463,40 +506,29 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                             ),
               ),
             ),
-            _ProfitField(price: _price, cost: _cost, isService: _isService),
+            _ProfitField(
+              price: _price,
+              cost: _cost,
+              isService: _isService,
+              perGram: addsSilver,
+            ),
           ],
         ),
-        if (!_isService)
-          ProductFieldRow(
-            children: [
-              CascaField(
-                label: 'Unidad de medida',
-                child: CascaSelect<ProductUnit>(
-                  options: [
-                    for (final unit in ProductUnit.values)
-                      CascaSelectOption(value: unit, label: unit.label),
-                  ],
-                  value: _unit,
-                  enabled: !_isEdit,
-                  onChanged: (unit) => setState(() => _unit = unit),
-                ),
+        if (addsSilver) SilverPriceReference(price: _price),
+        if (!_isService && _showBarcode)
+          CascaField(
+            label: 'Código de barras',
+            child: CascaInput(
+              controller: _barcode,
+              hintText: 'Escanea o escribe el código',
+              maxLength: _maxBarcodeLength,
+              action: cascaScanButton(
+                context,
+                ref,
+                controller: _barcode,
+                maxLength: _maxBarcodeLength,
               ),
-              if (_showBarcode)
-                CascaField(
-                  label: 'Código de barras',
-                  child: CascaInput(
-                    controller: _barcode,
-                    hintText: 'Escanea o escribe el código',
-                    maxLength: _maxBarcodeLength,
-                    action: cascaScanButton(
-                      context,
-                      ref,
-                      controller: _barcode,
-                      maxLength: _maxBarcodeLength,
-                    ),
-                  ),
-                ),
-            ],
+            ),
           ),
         if (!_isService && !_showBarcode)
           _RevealLink(
@@ -505,7 +537,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           ),
         if (_isEdit)
           Text(
-            'El costo y la unidad no se pueden cambiar aquí.',
+            'El costo no se puede cambiar aquí.',
             style: textTheme.bodySmall,
           ),
       ]),
@@ -744,18 +776,20 @@ class _ProfitField extends StatelessWidget {
     required this.price,
     required this.cost,
     required this.isService,
+    required this.perGram,
   });
 
   final TextEditingController price;
   final TextEditingController cost;
   final bool isService;
+  final bool perGram;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.casca;
 
     return CascaField(
-      label: 'Ganancia',
+      label: perGram ? 'Ganancia por gramo' : 'Ganancia',
       child: ListenableBuilder(
         listenable: Listenable.merge([price, cost]),
         builder: (context, _) {
@@ -767,7 +801,7 @@ class _ProfitField extends StatelessWidget {
                   parseAmount(cost.text) ?? 0,
                   allowZeroCost: isService,
                 );
-          final percentage = margin?.percentage;
+          final percentage = perGram ? null : margin?.percentage;
           final text = margin == null
               ? '—'
               : '${formatMoney(margin.amount)}${percentage == null ? '' : ' ($percentage%)'}';

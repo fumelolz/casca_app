@@ -18,6 +18,7 @@ class VariantEdit {
     required this.price,
     required this.barcode,
     required this.trackInventory,
+    this.includedMetal = 0,
     this.limits,
     this.photo,
   });
@@ -28,6 +29,7 @@ class VariantEdit {
   final double price;
   final String? barcode;
   final bool trackInventory;
+  final int includedMetal;
   final ({double minimum, double? maximum})? limits;
   final PickedPhoto? photo;
 }
@@ -162,6 +164,7 @@ class VariantActionController extends Notifier<AsyncValue<void>> {
       final changed =
           change.price != unit.price ||
           change.barcode != _textOrNull(unit.barcode) ||
+          change.includedMetal != (unit.includedMetal ?? 0) ||
           enables;
       if (changed) {
         await _variants.updateSaleUnit(_productId, original.id, unit.id, {
@@ -173,6 +176,7 @@ class VariantActionController extends Notifier<AsyncValue<void>> {
           'affectsInventory': unit.affectsInventory || enables,
           'allowsDecimalQuantity': unit.allowsDecimalQuantity,
           'isInventoryBaseUnit': unit.isInventoryBaseUnit || enables,
+          'includedMetal': change.includedMetal,
           'version': version++,
         });
       }

@@ -14,6 +14,7 @@ class PresentationRow {
     required this.price,
     required this.barcode,
     required this.isBase,
+    this.priceNote = '',
   });
 
   final String id;
@@ -22,6 +23,7 @@ class PresentationRow {
   final double price;
   final String? barcode;
   final bool isBase;
+  final String priceNote;
 }
 
 String presentationName(ProductSaleUnitModel unit) {
@@ -30,6 +32,7 @@ String presentationName(ProductSaleUnitModel unit) {
   return switch (unit.unitOfMeasure) {
     1 => 'Kilogramo',
     2 => 'Metro',
+    3 => 'Gramo',
     _ => 'Pieza',
   };
 }
@@ -56,6 +59,7 @@ List<PresentationRow> buildPresentationRows(List<ProductSaleUnitModel> units) {
         price: unit.price,
         barcode: unit.barcode,
         isBase: unit.isInventoryBaseUnit,
+        priceNote: priceNote(unit.unitOfMeasure, unit.includedMetal),
       ),
   ];
 }

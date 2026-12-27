@@ -111,7 +111,7 @@ class SaleController extends Notifier<SaleState> {
       return needsConnectionMessage;
     }
     if (!isCashPayment(payment)) return offlineCashOnlyMessage;
-    return offlineSaleBlock(
+    final block = offlineSaleBlock(
       cart.lines,
       priceListId: cart.priceListId,
       hasCustomer: ref.read(saleCustomerProvider) != null,
@@ -120,6 +120,16 @@ class SaleController extends Notifier<SaleState> {
         DateTime.now(),
       ),
     );
+    return block ?? _metalPriceChange(cart);
+  }
+
+  String? _metalPriceChange(CartState cart) {
+    final charged = cart.preview?.finalTotal;
+    if (charged == null || !includesMetal(cart.lines)) return null;
+    final saved = untaxedPreview(cart.lines).finalTotal;
+    return toCents(charged) == toCents(saved)
+        ? null
+        : offlinePriceChangedMessage;
   }
 
   Future<void> _saveOffline(

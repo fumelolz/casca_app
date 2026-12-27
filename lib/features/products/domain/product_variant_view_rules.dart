@@ -224,6 +224,7 @@ Map<String, dynamic> toNewVariant(
   required bool allowsDecimals,
   required double price,
   String? barcode,
+  int includedMetal = 0,
 }) {
   return {
     'displayName': selection.map((option) => option.value).join(' / '),
@@ -240,6 +241,7 @@ Map<String, dynamic> toNewVariant(
         'affectsInventory': true,
         'allowsDecimalQuantity': allowsDecimals,
         'isInventoryBaseUnit': true,
+        'includedMetal': includedMetal,
       },
     ],
   };

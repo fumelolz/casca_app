@@ -11,12 +11,17 @@ const String offlineCustomerMessage =
     'Quita el cliente para cobrar sin internet.';
 const String offlineNoPriceMessage =
     'Este producto no tiene precio. No se puede vender sin internet.';
+const String offlineNoMetalPriceMessage =
+    'No hay un precio de la plata guardado. Conéctate a internet para vender este producto.';
+const String offlinePriceChangedMessage =
+    'El precio cambió. Quita el producto y vuelve a agregarlo para cobrar sin internet.';
 const String offlineSaveError =
     'No fue posible guardar la venta en este dispositivo. Inténtalo de nuevo.';
 
 bool hasPublicPrice(CartLine line) =>
     line.customPrice == null &&
     line.priceListId == null &&
+    line.metalPrice == null &&
     !line.item.fromPriceList;
 
 String? offlineSaleBlock(
@@ -29,6 +34,9 @@ String? offlineSaleBlock(
   if (hasCustomer) return offlineCustomerMessage;
   if (priceListId != null || !lines.every(hasPublicPrice)) {
     return offlinePublicPriceMessage;
+  }
+  if (lines.any((line) => line.item.metalPriceMissing)) {
+    return offlineNoMetalPriceMessage;
   }
   if (lines.any((line) => line.item.price <= 0)) return offlineNoPriceMessage;
   return null;

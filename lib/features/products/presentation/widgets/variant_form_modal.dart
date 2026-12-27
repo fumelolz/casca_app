@@ -14,6 +14,8 @@ import 'package:casca_app/features/products/presentation/providers/product_varia
 import 'package:casca_app/features/products/presentation/widgets/photo_source.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_thumbnail.dart';
+import 'package:casca_app/features/products/presentation/widgets/silver_price_reference.dart';
+import 'package:casca_app/features/products/presentation/widgets/silver_price_type.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
@@ -68,6 +70,7 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
   late final _maximum = _amount(_variant?.maximumStock);
 
   ProductUnit _unit = ProductUnit.piece;
+  late bool _includesSilver = includesSilver(_saleUnit?.includedMetal);
   bool _combine = false;
   bool _trackInventory = false;
   bool _choiceMissing = false;
@@ -175,6 +178,10 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
           price: price,
           barcode: barcode,
           trackInventory: _trackInventory,
+          includedMetal: includedMetalFor(
+            variant.saleUnit?.unitOfMeasure ?? 0,
+            includesSilver: _includesSilver,
+          ),
           limits: showsLimits
               ? (
                   minimum: parseAmount(_minimum.text) ?? 0,
@@ -193,6 +200,10 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
           allowsDecimals: _unit.allowsDecimals,
           price: price,
           barcode: code,
+          includedMetal: includedMetalFor(
+            _unit.code,
+            includesSilver: _includesSilver,
+          ),
         );
       }
 
@@ -372,6 +383,15 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
     final showsLimits =
         canManageInventory && (_saleUnit?.affectsInventory ?? false);
     final canEnableInventory = _saleUnit?.affectsInventory == false;
+    final offersSilver = canIncludeSilver(
+      _isEdit ? _saleUnit?.unitOfMeasure ?? 0 : _unit.code,
+      businessType: ref.watch(
+        authControllerProvider.select(
+          (auth) => auth.session?.activeStore.businessType,
+        ),
+      ),
+      alreadyIncluded: _includesSilver,
+    );
     final error = state.error ?? _photoError;
 
     return CascaModal(
@@ -403,7 +423,9 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
             _photoField(),
             ...(_isEdit ? _editFields() : _newFields()),
             CascaField(
-              label: 'Precio de venta',
+              label: offersSilver && _includesSilver
+                  ? 'Venta base por gramo'
+                  : 'Precio de venta',
               child: ProductAmountInput(
                 controller: _price,
                 hintText: '0.00',
@@ -411,6 +433,13 @@ class _VariantFormModalState extends ConsumerState<VariantFormModal> {
                 validator: validatePrice,
               ),
             ),
+            if (offersSilver)
+              SilverPriceType(
+                includesSilver: _includesSilver,
+                onChanged: (value) => setState(() => _includesSilver = value),
+              ),
+            if (offersSilver && _includesSilver)
+              SilverPriceReference(price: _price),
             CascaField(
               label: 'Código de barras',
               child: CascaInput(

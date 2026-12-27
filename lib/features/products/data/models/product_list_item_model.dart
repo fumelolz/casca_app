@@ -39,6 +39,8 @@ class ProductListItemModel {
     this.maxPrice,
     this.image,
     this.isArchived = false,
+    this.unitOfMeasure,
+    this.includedMetal,
   });
 
   factory ProductListItemModel.fromJson(Map<String, dynamic> json) {
@@ -59,6 +61,8 @@ class ProductListItemModel {
       variantCount: json['variantCount'] as int? ?? 0,
       image: image == null ? null : ProductImageModel.fromJson(image),
       isArchived: json['isArchived'] as bool? ?? false,
+      unitOfMeasure: json['unitOfMeasure'] as int?,
+      includedMetal: json['includedMetal'] as int?,
     );
   }
 
@@ -78,6 +82,8 @@ class ProductListItemModel {
   final bool isArchived;
   final int variantCount;
   final ProductImageModel? image;
+  final int? unitOfMeasure;
+  final int? includedMetal;
 
   bool get isService => productType == serviceType;
 }

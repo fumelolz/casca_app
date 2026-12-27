@@ -10,6 +10,7 @@ import 'package:casca_app/features/products/data/models/product_list_item_model.
 import 'package:casca_app/features/products/data/models/product_variant_model.dart';
 import 'package:casca_app/features/products/domain/inventory_movement_rules.dart';
 import 'package:casca_app/features/products/domain/product_detail_rules.dart';
+import 'package:casca_app/features/products/domain/product_form_rules.dart';
 import 'package:casca_app/features/products/domain/product_list_rules.dart';
 import 'package:casca_app/features/products/domain/product_presentation_rules.dart';
 import 'package:casca_app/features/products/domain/product_variant_view_rules.dart';
@@ -105,10 +106,16 @@ class _HeroInfo extends StatelessWidget {
     final range = priceRange(product);
     final isRange = range != null && range.min != range.max;
     final tax = showTaxes ? ivaLabel(product.ivaRate) : null;
+    final unit = product.hasVariants ? null : product.baseUnit;
+    final suffix = priceUnitSuffix(unit?.unitOfMeasure);
+    final withSilver = includesSilver(unit?.includedMetal);
+    final silverNote = withSilver ? '+ plata' : null;
     final price = _Stat(
       isRange ? 'Precio desde' : 'Precio',
-      range == null ? '—' : formatMoney(range.min),
-      caption: isRange ? 'hasta ${formatMoney(range.max)}' : tax,
+      range == null ? '—' : '${formatMoney(range.min)}$suffix',
+      caption: isRange
+          ? 'hasta ${formatMoney(range.max)}'
+          : [?silverNote, ?tax].join(' · '),
     );
     if (product.isService) return [price];
 
@@ -135,18 +142,24 @@ class _HeroInfo extends StatelessWidget {
     final margin = profitMargin(range?.min ?? 0, cost);
     return [
       price,
-      _Stat('Costo promedio', formatMoney(cost)),
+      _Stat(
+        'Costo promedio',
+        '${formatMoney(cost)}$suffix',
+        caption: silverNote,
+      ),
       _Stat(
         'Existencias',
-        formatQuantity(stock),
+        suffix.isEmpty
+            ? formatQuantity(stock)
+            : '${formatQuantity(stock)} ${stockUnitLabel(unit?.unitOfMeasure)}',
         caption: level.status.label,
         captionColor: _toneColors(colors, stockTone(level.status)).$1,
       ),
       if (margin != null)
         _Stat(
           'Ganancia',
-          '${margin.amount < 0 ? '-' : ''}${formatMoney(margin.amount.abs())}',
-          caption: margin.percentage == null
+          '${margin.amount < 0 ? '-' : ''}${formatMoney(margin.amount.abs())}$suffix',
+          caption: margin.percentage == null || withSilver
               ? null
               : 'Margen ${margin.percentage}%',
           captionColor: switch (margin.tone) {
@@ -243,7 +256,7 @@ class _Stat extends StatelessWidget {
           style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         Text(value, style: textTheme.headlineMedium),
-        if (caption != null)
+        if (caption != null && caption.isNotEmpty)
           Text(
             caption,
             style: textTheme.bodySmall?.copyWith(
@@ -409,7 +422,9 @@ class _VariantRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final muted = textTheme.bodySmall?.copyWith(color: colors.textSecondary);
     final price = variant.saleUnit?.price;
-    final priceText = price == null ? '—' : formatMoney(price);
+    final priceText = price == null
+        ? '—'
+        : '${formatMoney(price)}${priceNote(variant.saleUnit?.unitOfMeasure, variant.saleUnit?.includedMetal)}';
     final adjust = onAdjust;
     final level = stockLevel(
       variant.stock,
@@ -608,7 +623,10 @@ class ProductPresentationsCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Text(formatMoney(row.price), style: textTheme.bodyMedium),
+                  Text(
+                    '${formatMoney(row.price)}${row.priceNote}',
+                    style: textTheme.bodyMedium,
+                  ),
                   if (canEdit && !row.isBase)
                     CascaButton(
                       label: 'Quitar',

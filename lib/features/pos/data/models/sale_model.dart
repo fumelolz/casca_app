@@ -15,6 +15,7 @@ class SalePreviewLineModel {
     this.iepsFactorType,
     this.iepsRateValue,
     this.lineIeps = 0,
+    this.metalPrice,
   });
 
   factory SalePreviewLineModel.fromJson(Map<String, dynamic> json) {
@@ -30,6 +31,7 @@ class SalePreviewLineModel {
       iepsFactorType: json['iepsFactorType'] as int?,
       iepsRateValue: (json['iepsRateValue'] as num?)?.toDouble(),
       lineIeps: _amount(json['lineIeps']),
+      metalPrice: (json['metalPrice'] as num?)?.toDouble(),
     );
   }
 
@@ -44,6 +46,7 @@ class SalePreviewLineModel {
   final int? iepsFactorType;
   final double? iepsRateValue;
   final double lineIeps;
+  final double? metalPrice;
 }
 
 class SalePreviewModel {

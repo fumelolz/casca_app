@@ -47,12 +47,18 @@ Map<String, dynamic> _product(
 
 Map<String, dynamic> _previewLine(Map item, String? salePriceListId) {
   final listId = item['priceListId'] ?? salePriceListId;
-  final price = item['customPrice'] as num? ?? (listId == 'l1' ? 80 : 100);
+  final silver = item['productId'] == 'p-ag'
+      ? item['metalPrice'] as num? ?? 31
+      : null;
+  final price =
+      item['customPrice'] as num? ??
+      (silver == null ? (listId == 'l1' ? 80 : 100) : 24 + silver);
 
   return {
     ...item.cast<String, dynamic>(),
     'unitPrice': price,
     'lineTotal': (item['quantity'] as num) * price,
+    'metalPrice': silver,
   };
 }
 
@@ -160,6 +166,14 @@ class _Server {
             _product('a', 'Playera'),
             _product('b', 'Gorra', stock: 0),
             _product('c', 'Arroz', price: 30, decimals: true),
+            _product(
+              'ag',
+              'Anillo',
+              price: 55,
+              stock: 100,
+              decimals: true,
+              extra: {'unitOfMeasure': 3, 'includedMetal': 1, 'metalPrice': 31},
+            ),
             _product(
               'pl',
               'Playera Roja M',
@@ -474,6 +488,59 @@ void main() {
     await _tap(tester, find.text('Agregar'));
 
     expect(find.text('Cobrar \$150.00'), findsOneWidget);
+  });
+
+  testWidgets('cobra el peso por el precio del gramo con plata', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server);
+
+    await _tap(tester, _card('ag'));
+    expect(find.text('\$55.00 / g'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).at(1), '8.5');
+    await tester.pump();
+    await _tap(tester, find.text('Agregar'));
+
+    expect(find.text('Cobrar \$467.50'), findsOneWidget);
+    expect(find.text('Plata \$31.00/g'), findsOneWidget);
+    final items = server.sent('/api/v1/sales/preview').last.data['items'];
+    expect((items as List).single.containsKey('metalPrice'), isFalse);
+  });
+
+  testWidgets('con permiso cambia el precio de venta del peso capturado', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, extraPermissions: const ['sale.customprice']);
+
+    await _tap(tester, _card('ag'));
+    await tester.enterText(find.byType(TextField).at(1), '2');
+    await tester.enterText(find.byType(TextField).at(3), '100');
+    await tester.pump();
+    expect(find.text('Descuento −\$5.00/g · −\$10.00 (−9.1%)'), findsOneWidget);
+    await _tap(tester, find.text('Agregar'));
+
+    expect(find.text('Cobrar \$100.00'), findsOneWidget);
+    final items = server.sent('/api/v1/sales/preview').last.data['items'];
+    expect((items as List).single['customPrice'], 50);
+  });
+
+  testWidgets('sin cantidad el importe la calcula aunque haya permiso', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, extraPermissions: const ['sale.customprice']);
+
+    await _tap(tester, _card('c'));
+    await tester.enterText(find.byType(TextField).at(3), '5');
+    await tester.enterText(find.byType(TextField).at(3), '50');
+    await tester.pump();
+    await _tap(tester, find.text('Agregar'));
+
+    final items = server.sent('/api/v1/sales/preview').last.data['items'];
+    expect((items as List).single['quantity'], 1.667);
+    expect(items.single['customPrice'], isNull);
   });
 
   testWidgets('sin turno abierto no permite cobrar', (tester) async {

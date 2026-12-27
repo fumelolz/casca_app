@@ -173,6 +173,16 @@ class _Server {
         },
       }, 200);
     }
+    if (path == ProductEndpoints.metalPrices) {
+      return jsonResponse({
+        'data': {
+          'silver': {
+            'local': null,
+            'national': {'pricePerGram': 31},
+          },
+        },
+      }, 200);
+    }
     if (path.endsWith('/gallery')) {
       return jsonResponse({
         'data': [_galleryImage('g2', 1), _galleryImage('g1', 0)],
@@ -270,6 +280,29 @@ Future<void> _fillNewProduct(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('muestra la plata del día y el precio al que se vendería', (
+    tester,
+  ) async {
+    final detail = _detail();
+    final unit = (detail['saleUnits'] as List).single as Map;
+    detail['saleUnits'] = [
+      {...unit, 'unitOfMeasure': 3, 'includedMetal': 1},
+    ];
+    await _pump(tester, _Server()..detail = detail, productId: 'p1');
+
+    expect(find.text('Precio estimado por gramo'), findsOneWidget);
+    expect(find.text('\$49.00'), findsOneWidget);
+
+    await _fill(tester, 'Venta base por gramo', '24');
+    await tester.pump();
+    expect(find.text('\$24.00 base + \$31.00 de plata'), findsOneWidget);
+    expect(find.text('\$55.00'), findsOneWidget);
+
+    await _tapText(tester, 'Precio fijo');
+    expect(find.text('Precio estimado por gramo'), findsNothing);
+    expect(_input('Venta'), findsOneWidget);
+  });
+
   testWidgets('crea una categoría sin salir del producto y la selecciona', (
     tester,
   ) async {

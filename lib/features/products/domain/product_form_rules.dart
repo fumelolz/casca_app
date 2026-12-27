@@ -14,7 +14,8 @@ enum ProductKind {
 enum ProductUnit {
   piece(0, 'Pieza', 'pzs'),
   kilogram(1, 'Kilogramo', 'kg'),
-  meter(2, 'Metro', 'm');
+  meter(2, 'Metro', 'm'),
+  gram(3, 'Gramo', 'g');
 
   const ProductUnit(this.code, this.label, this.symbol);
 
@@ -24,6 +25,40 @@ enum ProductUnit {
 
   bool get allowsDecimals => this != piece;
 }
+
+const int _noMetal = 0;
+const int _silver = 1;
+const String _jewelry = 'joyeria';
+
+bool includesSilver(int? includedMetal) => includedMetal == _silver;
+
+String priceUnitSuffix(int? unitOfMeasure) =>
+    unitOfMeasure == ProductUnit.gram.code ? '/g' : '';
+
+String priceNote(int? unitOfMeasure, int? includedMetal) =>
+    '${priceUnitSuffix(unitOfMeasure)}${includesSilver(includedMetal) ? ' + plata' : ''}';
+
+String stockUnitLabel(int? unitOfMeasure) =>
+    unitOfMeasure == ProductUnit.gram.code ? 'g' : 'uds';
+
+bool canIncludeSilver(
+  int unitOfMeasure, {
+  required String? businessType,
+  required bool alreadyIncluded,
+}) =>
+    unitOfMeasure == ProductUnit.gram.code &&
+    (businessType == _jewelry || alreadyIncluded);
+
+int includedMetalFor(int unitOfMeasure, {required bool includesSilver}) =>
+    includesSilver && unitOfMeasure == ProductUnit.gram.code
+    ? _silver
+    : _noMetal;
+
+typedef SilverPrice = ({double? perGram, bool storeHasCity});
+
+String missingSilverMessage({required bool storeHasCity}) => storeHasCity
+    ? 'No hay precio de la plata registrado. Se captura al vender.'
+    : 'Tu sucursal no tiene ciudad. Agrégala para ver el precio de la plata de tu zona.';
 
 enum IvaRate {
   rate16(0, 'IVA 16%'),
@@ -79,7 +114,10 @@ class ProductFormValues {
     this.minimumStock = 0,
     this.maximumStock,
     this.variants = const [],
+    this.includesSilver = false,
   });
+
+  final bool includesSilver;
 
   final List<ProductVariantDraft> variants;
   final ProductKind kind;
@@ -143,6 +181,10 @@ Map<String, dynamic> toCreateProductRequest(ProductFormValues values) {
           'isInventoryBaseUnit': true,
           'barcode': service ? null : _textOrNull(values.barcode),
           'cost': service ? values.cost : 0,
+          'includedMetal': includedMetalFor(
+            unit.code,
+            includesSilver: values.includesSilver,
+          ),
         },
     ],
   };
@@ -219,6 +261,15 @@ String? validateMaximumStock(String? value, {required double minimumStock}) {
   return null;
 }
 
+String? unitLockReason(ProductDetailModel product) {
+  if (product.hasHistory) {
+    return 'No puedes cambiar la unidad porque el producto ya tiene movimientos. Archívalo y crea uno nuevo.';
+  }
+  return product.saleUnits.length > 1
+      ? 'Quita las presentaciones del producto para poder cambiar la unidad.'
+      : null;
+}
+
 typedef DefaultSaleUnitUpdate = ({
   String variantId,
   String saleUnitId,
@@ -235,20 +286,37 @@ DefaultSaleUnitUpdate? toDefaultSaleUnitUpdate(
   if (unit.id.isEmpty) return null;
 
   final barcode = _textOrNull(values.barcode);
-  if (values.price == unit.price && barcode == unit.barcode) return null;
+  final unitCode = current.isService || unitLockReason(current) != null
+      ? unit.unitOfMeasure
+      : values.unit.code;
+  final unitChanged = unitCode != unit.unitOfMeasure;
+  final metal = includedMetalFor(
+    unitCode,
+    includesSilver: values.includesSilver,
+  );
+  final metalChanged = metal != (unit.includedMetal ?? _noMetal);
+  if (values.price == unit.price &&
+      barcode == unit.barcode &&
+      !metalChanged &&
+      !unitChanged) {
+    return null;
+  }
 
   return (
     variantId: variantId,
     saleUnitId: unit.id,
     request: {
       'displayName': '',
-      'unitOfMeasure': unit.unitOfMeasure,
+      'unitOfMeasure': unitCode,
       'barcode': barcode,
       'conversionFactor': unit.conversionFactor,
       'price': values.price,
       'affectsInventory': unit.affectsInventory,
-      'allowsDecimalQuantity': unit.allowsDecimalQuantity,
+      'allowsDecimalQuantity': unitChanged
+          ? values.unit.allowsDecimals
+          : unit.allowsDecimalQuantity,
       'isInventoryBaseUnit': unit.isInventoryBaseUnit,
+      if (metalChanged) 'includedMetal': metal,
       'version': current.version,
     },
   );

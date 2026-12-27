@@ -87,6 +87,7 @@ class VariantSaleUnitModel {
     this.allowsDecimalQuantity = false,
     this.isInventoryBaseUnit = true,
     this.barcode,
+    this.includedMetal,
   });
 
   factory VariantSaleUnitModel.fromJson(Map<String, dynamic> json) {
@@ -100,6 +101,7 @@ class VariantSaleUnitModel {
       allowsDecimalQuantity: json['allowsDecimalQuantity'] as bool? ?? false,
       isInventoryBaseUnit: json['isInventoryBaseUnit'] as bool? ?? false,
       barcode: json['barcode'] as String?,
+      includedMetal: json['includedMetal'] as int?,
     );
   }
 
@@ -112,4 +114,5 @@ class VariantSaleUnitModel {
   final bool allowsDecimalQuantity;
   final bool isInventoryBaseUnit;
   final String? barcode;
+  final int? includedMetal;
 }

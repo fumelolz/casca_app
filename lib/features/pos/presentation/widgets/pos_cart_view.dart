@@ -145,12 +145,14 @@ class _CartLineTile extends ConsumerWidget {
     final name = line.item.displayName;
     final error = this.error;
     final total = preview?.lineTotal;
-    final unitPrice = preview?.unitPrice ?? line.customPrice ?? line.item.price;
+    final unitPrice = preview?.unitPrice ?? line.unitPrice;
+    final byGram = line.item.unitOfMeasure == 3;
+    final metalPrice = preview?.metalPrice;
     final atStockLimit = line.item.stockLimits && !controller.canIncrease(line);
 
     final price = Text.rich(
       TextSpan(
-        text: '${formatMoney(unitPrice)} c/u',
+        text: '${formatMoney(unitPrice)} ${byGram ? 'por gramo' : 'c/u'}',
         children: [
           if (priceLabel != null)
             TextSpan(
@@ -208,7 +210,7 @@ class _CartLineTile extends ConsumerWidget {
                               button: true,
                               label: 'Cambiar precio de $name',
                               value: [
-                                '${formatMoney(unitPrice)} por unidad',
+                                '${formatMoney(unitPrice)} ${byGram ? 'por gramo' : 'por unidad'}',
                                 ?priceLabel,
                               ].join(', '),
                               onTap: () => _changePrice(context, ref),
@@ -223,6 +225,11 @@ class _CartLineTile extends ConsumerWidget {
                             )
                           else
                             price,
+                          if (metalPrice != null)
+                            Text(
+                              'Plata ${formatMoney(metalPrice)}/g',
+                              style: muted,
+                            ),
                           for (final tax in _taxes()) Text(tax, style: muted),
                         ],
                       ),

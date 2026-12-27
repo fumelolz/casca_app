@@ -15,11 +15,13 @@ class StockLevelIndicator extends StatelessWidget {
     required this.stock,
     required this.minimumStock,
     this.maximumStock,
+    this.unit = 'uds',
   });
 
   final double stock;
   final double minimumStock;
   final double? maximumStock;
+  final String unit;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +44,7 @@ class StockLevelIndicator extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${formatQuantity(stock)} uds',
+          '${formatQuantity(stock)} $unit',
           style: textTheme.bodyMedium?.copyWith(
             fontWeight: CascaFontWeight.semibold,
           ),

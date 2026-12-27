@@ -51,6 +51,25 @@ void main() {
     );
   });
 
+  test('sin internet solo vende con la plata del día guardada', () {
+    PosCatalogItemModel ring(double? silver) => PosCatalogItemModel.fromJson({
+      ...productJson('r', 'Anillo', price: 55),
+      'unitOfMeasure': 3,
+      'includedMetal': 1,
+      'metalPrice': silver,
+    });
+
+    expect(_block([CartLine(item: ring(31), quantity: 1)]), isNull);
+    expect(
+      _block([CartLine(item: ring(null), quantity: 1)]),
+      offlineNoMetalPriceMessage,
+    );
+    expect(
+      _block([CartLine(item: ring(31), quantity: 1, metalPrice: 30)]),
+      offlinePublicPriceMessage,
+    );
+  });
+
   test('el total redondea la suma igual que el servidor', () {
     final lines = [
       for (final id in ['a', 'b'])

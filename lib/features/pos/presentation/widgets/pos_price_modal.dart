@@ -48,13 +48,20 @@ class _PosPriceModalState extends ConsumerState<PosPriceModal> {
   Future<double> _resolve() async {
     final item = widget.line.item;
     final effective = _linePriceListId ?? _salePriceListId;
-    if (effective == null && !item.fromPriceList) return item.price;
+    if (effective == null && !item.fromPriceList) {
+      return widget.line.catalogPrice;
+    }
 
     final preview = await ref
         .read(posRepositoryProvider)
         .preview(
           previewRequest([
-            CartLine(item: item, quantity: 1, priceListId: _linePriceListId),
+            CartLine(
+              item: item,
+              quantity: 1,
+              priceListId: _linePriceListId,
+              metalPrice: widget.line.metalPrice,
+            ),
           ], _salePriceListId),
         );
     return preview.items.first.unitPrice;

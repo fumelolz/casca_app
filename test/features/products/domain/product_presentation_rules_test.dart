@@ -133,8 +133,17 @@ void main() {
       final kiloBase = _unit(unitOfMeasure: 1, allowsDecimals: true);
       expect(isMeasuredDifferently(1, _unit()), isTrue);
       expect(isMeasuredDifferently(0, _unit()), isFalse);
-      expect(presentationUnitsFor(kiloBase).map((unit) => unit.code), [0, 2]);
-      expect(presentationUnitsFor(_unit()).map((unit) => unit.code), [0, 1, 2]);
+      expect(presentationUnitsFor(kiloBase).map((unit) => unit.code), [
+        0,
+        2,
+        3,
+      ]);
+      expect(presentationUnitsFor(_unit()).map((unit) => unit.code), [
+        0,
+        1,
+        2,
+        3,
+      ]);
     },
   );
 

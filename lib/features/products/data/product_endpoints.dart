@@ -1,6 +1,8 @@
 abstract final class ProductEndpoints {
   static const String list = '/api/v1/products';
 
+  static const String metalPrices = '/api/v1/metal-prices';
+
   static String byId(String productId) => '$list/$productId';
 
   static String image(String productId) => '${byId(productId)}/image';

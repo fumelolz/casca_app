@@ -30,6 +30,8 @@ class PosCatalogItemModel {
     this.maxPrice,
     this.productQuantity,
     this.options = const [],
+    this.includedMetal,
+    this.metalPrice,
   });
 
   factory PosCatalogItemModel.fromJson(
@@ -77,6 +79,8 @@ class PosCatalogItemModel {
         for (final option in json['options'] as List? ?? const [])
           PosVariantOption.fromJson(option as Map<String, dynamic>),
       ],
+      includedMetal: json['includedMetal'] as int?,
+      metalPrice: (json['metalPrice'] as num?)?.toDouble(),
     );
   }
 
@@ -110,6 +114,12 @@ class PosCatalogItemModel {
   final double? maxPrice;
   final double? productQuantity;
   final List<PosVariantOption> options;
+  final int? includedMetal;
+  final double? metalPrice;
+
+  bool get includesMetal => includedMetal != null;
+
+  bool get metalPriceMissing => includesMetal && metalPrice == null;
 
   bool get hasVariants => variantCount > 1;
 
@@ -154,6 +164,8 @@ class PosCatalogItemModel {
       maxPrice: maxPrice,
       productQuantity: quantity,
       options: options,
+      includedMetal: includedMetal,
+      metalPrice: metalPrice,
     );
   }
 }

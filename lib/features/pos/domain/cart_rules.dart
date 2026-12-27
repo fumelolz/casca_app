@@ -22,12 +22,18 @@ class CartLine {
     required this.quantity,
     this.customPrice,
     this.priceListId,
+    this.metalPrice,
   });
 
   final PosCatalogItemModel item;
   final double quantity;
   final double? customPrice;
   final String? priceListId;
+  final double? metalPrice;
+
+  double get catalogPrice => priceWithMetal(item, metalPrice);
+
+  double get unitPrice => customPrice ?? catalogPrice;
 
   String get key => [
     item.productId,
@@ -35,6 +41,7 @@ class CartLine {
     item.sellableItemId,
     customPrice ?? '',
     customPrice == null ? priceListId ?? '' : '',
+    metalPrice ?? '',
   ].join('|');
 
   CartLine withQuantity(double quantity) {
@@ -43,6 +50,7 @@ class CartLine {
       quantity: quantity,
       customPrice: customPrice,
       priceListId: priceListId,
+      metalPrice: metalPrice,
     );
   }
 
@@ -52,9 +60,18 @@ class CartLine {
       quantity: quantity,
       customPrice: pricing.customPrice,
       priceListId: pricing.priceListId,
+      metalPrice: metalPrice,
     );
   }
 }
+
+double priceWithMetal(PosCatalogItemModel item, double? metalPrice) {
+  if (!item.includesMetal || metalPrice == null) return item.price;
+  return roundTo(item.price - (item.metalPrice ?? 0) + metalPrice, 2);
+}
+
+bool includesMetal(List<CartLine> lines) =>
+    lines.any((line) => line.item.includesMetal);
 
 bool canTotalLocally(List<CartLine> lines, String? salePriceListId) {
   return salePriceListId == null &&
@@ -97,7 +114,7 @@ LinePricing _withoutRedundantPrice(
       salePriceListId == null &&
       pricing.priceListId == null &&
       !line.item.fromPriceList;
-  return usesCatalogPrice && pricing.customPrice == line.item.price
+  return usesCatalogPrice && pricing.customPrice == line.catalogPrice
       ? const LinePricing()
       : pricing;
 }
@@ -136,6 +153,7 @@ double presentationsAvailable(PosCatalogItemModel item) {
 String unitSymbol(int unitOfMeasure) => switch (unitOfMeasure) {
   1 => 'kg',
   2 => 'm',
+  3 => 'g',
   _ => 'pz',
 };
 
@@ -145,6 +163,7 @@ String presentationLabel(PosCatalogItemModel item) {
   return switch (item.unitOfMeasure) {
     1 => 'Kilogramo',
     2 => 'Metro',
+    3 => 'Gramo',
     _ => 'Pieza',
   };
 }
@@ -174,6 +193,31 @@ double? quantityForAmount(double amount, double unitPrice) {
   return quantity > 0 ? quantity : null;
 }
 
+double? priceForAmount(double amount, double quantity) {
+  if (quantity <= 0) return null;
+  final price = roundTo(amount / quantity, _amountDecimals);
+  return price > 0 ? price : null;
+}
+
+String? priceAdjustmentLabel({
+  required double suggested,
+  required double price,
+  required double quantity,
+  required String unit,
+}) {
+  final perUnit = roundTo((price - suggested).abs(), _amountDecimals);
+  if (suggested <= 0 || perUnit == 0) return null;
+  final isDiscount = price < suggested;
+  final sign = isDiscount ? '−' : '+';
+  final total =
+      (estimateAmount(quantity, price) - estimateAmount(quantity, suggested))
+          .abs();
+  final percent = formatQuantity(roundTo(perUnit / suggested * 100, 1));
+  return '${isDiscount ? 'Descuento' : 'Aumento'} '
+      '$sign${formatMoney(perUnit)}/$unit · $sign${formatMoney(total)} '
+      '($sign$percent%)';
+}
+
 double maxQuantity(List<CartLine> lines, PosCatalogItemModel item, String key) {
   if (!item.stockLimits || item.conversionFactor <= 0) {
     return double.infinity;
@@ -195,8 +239,8 @@ double maxQuantity(List<CartLine> lines, PosCatalogItemModel item, String key) {
 // centavo y rechazar el pago exacto. Con enteros el resultado es el mismo.
 double _exactTotal(List<CartLine> lines) {
   final thousandthsOfCent = lines.fold(0, (sum, line) {
-    final price = line.customPrice ?? line.item.price;
-    return sum + (price * 100).round() * (line.quantity * 1000).round();
+    return sum +
+        (line.unitPrice * 100).round() * (line.quantity * 1000).round();
   });
   return (thousandthsOfCent + 500) ~/ 1000 / 100;
 }
@@ -208,11 +252,9 @@ SalePreviewModel untaxedPreview(List<CartLine> lines) {
         productId: line.item.productId,
         productVariantId: line.item.productVariantId,
         sellableItemId: line.item.sellableItemId,
-        unitPrice: line.customPrice ?? line.item.price,
-        lineTotal: estimateAmount(
-          line.quantity,
-          line.customPrice ?? line.item.price,
-        ),
+        unitPrice: line.unitPrice,
+        lineTotal: estimateAmount(line.quantity, line.unitPrice),
+        metalPrice: line.metalPrice ?? line.item.metalPrice,
       ),
   ];
   final total = _exactTotal(lines);
@@ -223,11 +265,12 @@ SalePreviewModel untaxedPreview(List<CartLine> lines) {
 String? measureSymbol(PosCatalogItemModel item) => switch (item.unitOfMeasure) {
   1 => 'kg',
   2 => 'm',
+  3 => 'g',
   _ => null,
 };
 
 String quantityLabel(PosCatalogItemModel item) => switch (item.unitOfMeasure) {
-  1 => 'Peso',
+  1 || 3 => 'Peso',
   2 => 'Largo',
   _ => 'Cantidad',
 };
