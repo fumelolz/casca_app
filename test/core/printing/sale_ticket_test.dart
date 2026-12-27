@@ -368,6 +368,46 @@ void main() {
     expect(find.text('Se envió el ticket a la impresora.'), findsOneWidget);
   });
 
+  test('la comisión solo sale en la copia de la tienda', () {
+    final sale = SaleTicket.tryParse({
+      ..._json,
+      'commission': {
+        'id': 'k1',
+        'referrerId': 'r1',
+        'referrerName': 'Juan Pérez',
+        'ratePercent': 12.5,
+        'amount': 14.5,
+        'discounted': 0,
+        'status': 1,
+      },
+    })!;
+    List<String> lines({bool duplicate = false, DateTime? reprintedAt}) => [
+      for (final block in buildSaleTicket(
+        const TicketHeader(storeName: 'Centro'),
+        sale,
+        duplicate: duplicate,
+        reprintedAt: reprintedAt,
+      ))
+        if (block is TicketText)
+          block.text
+        else if (block is TicketRow)
+          '${block.label} ${block.value}',
+    ];
+
+    final store = lines(duplicate: true);
+    expect(store, contains('*** COPIA TIENDA ***'));
+    expect(store, isNot(contains('*** DUPLICADO ***')));
+    expect(store, contains('Referidor: Juan Pérez'));
+    expect(store, contains(r'Comisión (12.5 %): $14.50'));
+
+    for (final customer in [lines(), lines(reprintedAt: DateTime(2026))]) {
+      final text = customer.join('\n');
+      expect(text, isNot(contains('Juan Pérez')));
+      expect(text, isNot(contains('Comisión')));
+      expect(text, isNot(contains('COPIA TIENDA')));
+    }
+  });
+
   test('el ticket de devolución muestra folios, reembolso, motivo y firma', () {
     final ticket = ReturnTicket(
       returnNumber: 'D0000000001',

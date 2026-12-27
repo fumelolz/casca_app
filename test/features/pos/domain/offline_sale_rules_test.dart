@@ -22,11 +22,13 @@ String? _block(
   List<CartLine> lines, {
   String? priceListId,
   bool hasCustomer = false,
+  bool hasReferrer = false,
   Duration timeLeft = const Duration(hours: 1),
 }) => offlineSaleBlock(
   lines,
   priceListId: priceListId,
   hasCustomer: hasCustomer,
+  hasReferrer: hasReferrer,
   timeLeft: timeLeft,
 );
 
@@ -36,6 +38,7 @@ void main() {
   test('solo permite precio público y sin cliente', () {
     expect(_block([line]), isNull);
     expect(_block([line], hasCustomer: true), offlineCustomerMessage);
+    expect(_block([line], hasReferrer: true), offlineReferrerMessage);
     expect(_block([line], priceListId: 'l'), offlinePublicPriceMessage);
     expect(
       _block([line.withPricing(const LinePricing(customPrice: 5))]),

@@ -1,4 +1,5 @@
 import 'package:casca_app/core/printing/sale_ticket.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
 
 double _amount(Object? value) => (value as num?)?.toDouble() ?? 0;
 
@@ -229,6 +230,8 @@ class SaleDetailModel {
     this.returnUnavailableReason,
     this.refundable = const [],
     this.history = const [],
+    this.commission,
+    this.canAddReferrer = false,
   });
 
   factory SaleDetailModel.fromJson(Map<String, dynamic> json) {
@@ -254,6 +257,8 @@ class SaleDetailModel {
       returnUnavailableReason: json['returnUnavailableReason'] as String?,
       refundable: _items(json['refundableByMethod'], SaleRefundModel.fromJson),
       history: _items(json['history'], SaleHistoryEntryModel.fromJson),
+      commission: SaleCommissionModel.tryParse(json['commission']),
+      canAddReferrer: json['canAddReferrer'] as bool? ?? false,
     );
   }
 
@@ -278,4 +283,6 @@ class SaleDetailModel {
   final String? returnUnavailableReason;
   final List<SaleRefundModel> refundable;
   final List<SaleHistoryEntryModel> history;
+  final SaleCommissionModel? commission;
+  final bool canAddReferrer;
 }

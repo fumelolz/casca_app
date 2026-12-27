@@ -78,6 +78,7 @@ List<TicketBlock> buildSaleTicket(
   final cashier = _filled(header.cashierName);
   final customer = _filled(sale.customerName);
   final notes = _filled(sale.notes);
+  final storeCommission = duplicate ? sale.commission : null;
   final cash = sale.payments.where((payment) => payment.cashReceived != null);
 
   return [
@@ -87,7 +88,11 @@ List<TicketBlock> buildSaleTicket(
     const TicketSeparator(),
     if (sale.cancelled)
       centered('*** VENTA CANCELADA ***', TicketTextStyle.bold),
-    if (duplicate) centered('*** DUPLICADO ***', TicketTextStyle.bold),
+    if (duplicate)
+      centered(
+        storeCommission == null ? '*** DUPLICADO ***' : '*** COPIA TIENDA ***',
+        TicketTextStyle.bold,
+      ),
     if (reprintedAt != null)
       centered('*** REIMPRESIÓN ***', TicketTextStyle.bold),
     TicketRow(
@@ -131,6 +136,15 @@ List<TicketBlock> buildSaleTicket(
       ),
     ],
     const TicketSeparator(),
+    if (storeCommission != null) ...[
+      TicketRow('Referidor:', storeCommission.referrerName),
+      TicketRow(
+        'Comisión (${formatQuantity(storeCommission.ratePercent)} %):',
+        formatMoney(storeCommission.amount),
+        style: TicketTextStyle.bold,
+      ),
+      const TicketSeparator(),
+    ],
     if (notes != null) centered(notes),
     centered('¡Gracias por su compra!', TicketTextStyle.normal),
     if (cashier != null) centered('Atendió: $cashier'),

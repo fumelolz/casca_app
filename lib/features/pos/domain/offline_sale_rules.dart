@@ -9,6 +9,8 @@ const String offlinePublicPriceMessage =
     'Quita la lista de precios o el precio personalizado para cobrar sin internet.';
 const String offlineCustomerMessage =
     'Quita el cliente para cobrar sin internet.';
+const String offlineReferrerMessage =
+    'Quita al referidor para cobrar sin internet.';
 const String offlineNoPriceMessage =
     'Este producto no tiene precio. No se puede vender sin internet.';
 const String offlineNoMetalPriceMessage =
@@ -28,10 +30,12 @@ String? offlineSaleBlock(
   List<CartLine> lines, {
   required String? priceListId,
   required bool hasCustomer,
+  required bool hasReferrer,
   required Duration timeLeft,
 }) {
   if (timeLeft <= Duration.zero) return offlineExpiredMessage;
   if (hasCustomer) return offlineCustomerMessage;
+  if (hasReferrer) return offlineReferrerMessage;
   if (priceListId != null || !lines.every(hasPublicPrice)) {
     return offlinePublicPriceMessage;
   }

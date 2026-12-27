@@ -1,4 +1,5 @@
 import 'package:casca_app/core/printing/sale_ticket.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
 
 double _amount(Object? value) => (value as num?)?.toDouble() ?? 0;
 
@@ -91,6 +92,7 @@ class SaleResultModel {
     required this.totalAmount,
     this.customerName,
     this.ticket,
+    this.commission,
   });
 
   factory SaleResultModel.fromJson(Map<String, dynamic> json) {
@@ -100,6 +102,7 @@ class SaleResultModel {
       totalAmount: (json['totalAmount'] as num).toDouble(),
       customerName: json['customerName'] as String?,
       ticket: SaleTicket.tryParse(json),
+      commission: SaleCommissionModel.tryParse(json['commission']),
     );
   }
 
@@ -108,4 +111,5 @@ class SaleResultModel {
   final double totalAmount;
   final String? customerName;
   final SaleTicket? ticket;
+  final SaleCommissionModel? commission;
 }

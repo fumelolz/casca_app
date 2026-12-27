@@ -1,4 +1,5 @@
 import 'package:casca_app/core/layout/navigation_item.dart';
+import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 
@@ -48,6 +49,14 @@ const navigationModules = [
     icon: CascaIcons.addressBook,
     route: '/customers',
     permission: 'customer.view',
+  ),
+  NavigationItem(
+    id: 'referrers',
+    label: 'Referidos',
+    section: 'Principal',
+    icon: CascaIcons.users,
+    route: AppRoutes.referrers,
+    anyPermission: referrerModulePermissions,
   ),
   NavigationItem(
     id: 'cash-register-current-shift',

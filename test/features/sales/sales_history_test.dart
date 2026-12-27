@@ -62,6 +62,8 @@ class _Server {
   bool debitPayment = false;
   bool canReturn = false;
   bool returned = false;
+  bool canAddReferrer = false;
+  bool referred = false;
   String? unavailableReason;
   final requests = <RequestOptions>[];
 
@@ -70,6 +72,15 @@ class _Server {
     if (fail) return jsonResponse({'message': 'Venta no encontrada'}, 404);
 
     if (options.path == '/api/v1/sales/v1/returns') returned = true;
+    if (options.path == '/api/v1/sales/v1/referrer') referred = true;
+
+    if (options.path == '/api/v1/referrers') {
+      return jsonResponse({
+        'data': [
+          {'id': 'r1', 'name': 'Juan Pérez', 'ratePercent': 15, 'active': true},
+        ],
+      }, 200);
+    }
 
     if (options.path == '/api/v1/sales/v1/cancel') {
       if (rejectCancel) {
@@ -138,6 +149,17 @@ class _Server {
           },
         ],
         'canReturn': canReturn && !returned,
+        'canAddReferrer': canAddReferrer && !referred,
+        if (referred)
+          'commission': {
+            'id': 'k1',
+            'referrerId': 'r1',
+            'referrerName': 'Juan Pérez',
+            'amount': 15,
+            'ratePercent': 15,
+            'discounted': 0,
+            'status': 1,
+          },
         'refundableByMethod': [
           if (debitPayment) ...[
             {'method': 0, 'amount': 60},
@@ -627,6 +649,31 @@ void main() {
     await tester.tap(find.text('Entendido'));
     await tester.pumpAndSettle();
     expect(find.text('No se puede cancelar la venta'), findsNothing);
+  });
+
+  testWidgets('agrega un referidor olvidado mostrando antes su comisión', (
+    tester,
+  ) async {
+    final server = _Server()..canAddReferrer = true;
+    await _pump(tester, server, location: AppRoutes.saleDetailFor('v1'));
+
+    await _openMenu(tester);
+    await tester.tap(find.text('Agregar referidor'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Juan Pérez'));
+    await tester.pumpAndSettle();
+    expect(find.text(r'Comisión de 15 %: $15.00'), findsOneWidget);
+    expect(
+      find.text('Después de guardar no se podrá cambiar ni quitar.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    final sent = server.requests.singleWhere((r) => r.method == 'PUT');
+    expect(sent.data, {'referrerId': 'r1'});
+    expect(find.text('Juan Pérez'), findsOneWidget);
+    expect(find.text(r'$15.00 · Pendiente'), findsOneWidget);
   });
 
   testWidgets('sin autorización del servidor no ofrece cancelar', (

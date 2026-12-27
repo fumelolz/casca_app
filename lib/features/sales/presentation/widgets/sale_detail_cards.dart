@@ -2,6 +2,7 @@ import 'package:casca_app/app/theme/casca_radius.dart';
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
+import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/features/sales/data/models/sale_history_model.dart';
 import 'package:casca_app/features/sales/domain/sale_labels.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_status_chip.dart';
@@ -25,6 +26,7 @@ class SaleHeaderCard extends StatelessWidget {
     final cash = saleCashSummary(sale.payments);
     final modifiedAt = sale.modifiedAt;
     final notes = sale.notes;
+    final commission = sale.commission;
     final divider = Divider(color: colors.border, height: 1);
 
     return CascaCard(
@@ -60,6 +62,19 @@ class SaleHeaderCard extends StatelessWidget {
             if (modifiedAt != null)
               _Field('Última actualización', formatDateTime(modifiedAt)),
           ]),
+          if (commission != null)
+            _FieldGrid([
+              _Field('Referidor', commission.referrerName),
+              _Field(
+                'Comisión',
+                '${formatMoney(commission.amount)} · ${saleCommissionStatusLabel(commission.status)}',
+              ),
+              if (commission.discounted != 0)
+                _Field(
+                  'Descontado de la comisión',
+                  formatMoney(commission.discounted),
+                ),
+            ]),
           if (notes != null && notes.isNotEmpty) _Field('Notas', notes),
           divider,
           _FieldGrid([

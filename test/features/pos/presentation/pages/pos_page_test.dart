@@ -221,6 +221,32 @@ class _Server {
         _ => jsonResponse({'message': 'Producto no encontrado'}, 404),
       };
     }
+    if (path.endsWith('/referrers')) {
+      return jsonResponse({
+        'data': [
+          {'id': 'r1', 'name': 'Juan Pérez', 'ratePercent': 15, 'active': true},
+        ],
+      }, 200);
+    }
+    if (path.endsWith('/commissions')) {
+      return jsonResponse({
+        'data': {
+          'referrer': {'id': 'r1', 'name': 'Juan Pérez', 'ratePercent': 15},
+          'balance': 15,
+          'commissions': [
+            {
+              'id': 'k1',
+              'saleNumber': 'V-0001',
+              'soldOnUtc': '2026-12-20T16:00:00Z',
+              'saleTotal': 100,
+              'ratePercent': 15,
+              'amount': 15,
+            },
+          ],
+          'adjustments': <Object?>[],
+        },
+      }, 200);
+    }
     if (path.endsWith('/customers')) {
       return jsonResponse({
         'data': {
@@ -254,7 +280,21 @@ class _Server {
       return jsonResponse({'message': 'Error interno'}, 500);
     }
     return jsonResponse({
-      'data': {'id': 'v1', 'saleNumber': 'V-0001', 'totalAmount': 100},
+      'data': {
+        'id': 'v1',
+        'saleNumber': 'V-0001',
+        'totalAmount': 100,
+        if ((options.data as Map)['referrerId'] != null)
+          'commission': {
+            'id': 'k1',
+            'referrerId': 'r1',
+            'referrerName': 'Juan Pérez',
+            'amount': 15,
+            'ratePercent': 15,
+            'discounted': 0,
+            'status': 1,
+          },
+      },
     }, 200);
   }
 }
@@ -627,6 +667,53 @@ void main() {
 
     await _tap(tester, find.text('Nueva venta'));
     expect(find.text('Venta mostrador'), findsOneWidget);
+  });
+
+  testWidgets('cobra con referidor, ofrece pagar su comisión y se limpia', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(
+      tester,
+      server,
+      extraPermissions: ['referrer.select', 'referrer.paycommissions'],
+    );
+    await _tap(tester, _card('a'));
+    await _tap(tester, find.text('Agregar referidor'));
+    await _tap(tester, find.text('Juan Pérez'));
+    expect(find.text('Referidor'), findsOneWidget);
+
+    await _tap(tester, find.text('Cobrar \$100.00'));
+    await tester.enterText(_paymentInput('Efectivo recibido'), '100');
+    await tester.pump();
+    await _tap(tester, find.text('Recibir'));
+
+    final sale = server.sent('/api/v1/sales').single;
+    expect((sale.data as Map)['referrerId'], 'r1');
+    expect(find.text('Comisión de Juan Pérez: \$15.00'), findsOneWidget);
+    await _tap(tester, find.text('Pagar comisión'));
+    expect(find.text('Pagar \$15.00'), findsOneWidget);
+    await _tap(tester, find.text('Cancelar'));
+
+    await _tap(tester, find.text('Nueva venta'));
+    expect(find.text('Agregar referidor'), findsOneWidget);
+  });
+
+  testWidgets('sin permiso no ofrece agregar referidor ni lo envía', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server);
+    await _tap(tester, _card('a'));
+    expect(find.text('Agregar referidor'), findsNothing);
+
+    await _tap(tester, find.text('Cobrar \$100.00'));
+    await tester.enterText(_paymentInput('Efectivo recibido'), '100');
+    await tester.pump();
+    await _tap(tester, find.text('Recibir'));
+
+    final sale = server.sent('/api/v1/sales').single;
+    expect((sale.data as Map).containsKey('referrerId'), isFalse);
   });
 
   testWidgets('reintentar el mismo pago repite la clave', (tester) async {

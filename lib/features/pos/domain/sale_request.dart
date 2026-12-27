@@ -25,9 +25,11 @@ Map<String, dynamic> saleRequest(
   Payment payment, {
   String? priceListId,
   String? customerId,
+  String? referrerId,
 }) {
   return {
     'customerId': customerId,
+    'referrerId': ?referrerId,
     'payments': paymentRequest(payment),
     'notes': '',
     'items': [for (final line in lines) _itemRequest(line)],

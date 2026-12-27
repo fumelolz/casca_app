@@ -10,9 +10,11 @@ import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_price_list_provider.dart';
+import 'package:casca_app/features/pos/presentation/providers/pos_referrer_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_customer_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_list_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_modal.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_referrer_field.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -47,6 +49,7 @@ class PosCartLines extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PosCustomerField(),
+        const PosReferrerField(),
         const PosPriceListField(),
         if (cart.lines.isEmpty)
           Padding(
@@ -342,6 +345,7 @@ class PosCartFooter extends ConsumerWidget {
             cart.lines,
             priceListId: cart.priceListId,
             hasCustomer: ref.watch(saleCustomerProvider) != null,
+            hasReferrer: ref.watch(saleReferrerProvider) != null,
             timeLeft: ref.watch(offlineTimeLeftProvider),
           )
         : null;

@@ -133,6 +133,32 @@ final saleCancelControllerProvider =
       SaleCancelController.new,
     );
 
+class SaleReferrerController extends Notifier<AsyncValue<void>> {
+  @override
+  AsyncValue<void> build() => const AsyncData(null);
+
+  Future<bool> add(String saleId, String referrerId) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final keepAlive = ref.keepAlive();
+    final repository = ref.read(salesRepositoryProvider);
+    final result = await AsyncValue.guard(
+      () => repository.addReferrer(saleId, referrerId),
+    );
+    if (ref.mounted) {
+      ref.invalidate(saleDetailProvider(saleId));
+      state = result;
+    }
+    keepAlive.close();
+    return !result.hasError;
+  }
+}
+
+final saleReferrerControllerProvider =
+    NotifierProvider.autoDispose<SaleReferrerController, AsyncValue<void>>(
+      SaleReferrerController.new,
+    );
+
 class SaleReturnController extends Notifier<AsyncValue<SaleDetailModel?>> {
   @override
   AsyncValue<SaleDetailModel?> build() => const AsyncData(null);

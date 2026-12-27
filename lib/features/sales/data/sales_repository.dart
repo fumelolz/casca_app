@@ -23,6 +23,8 @@ abstract final class SalesHistoryEndpoints {
 
   static String cancel(String saleId) => '${byId(saleId)}/cancel';
 
+  static String referrer(String saleId) => '${byId(saleId)}/referrer';
+
   static String returns(String saleId) => '${byId(saleId)}/returns';
 }
 
@@ -73,6 +75,14 @@ class SalesRepository {
         'reason': reason,
         'externalRefundConfirmed': externalRefundConfirmed,
       },
+      decode: (_) {},
+    );
+  }
+
+  Future<void> addReferrer(String saleId, String referrerId) {
+    return _api.put(
+      SalesHistoryEndpoints.referrer(saleId),
+      body: {'referrerId': referrerId},
       decode: (_) {},
     );
   }

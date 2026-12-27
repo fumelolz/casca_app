@@ -1,12 +1,17 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/app/theme/casca_typography.dart';
+import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/printing/ticket_print_button.dart';
+import 'package:casca_app/core/referrers/pay_commissions_modal.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
+import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_sale_provider.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class PosSuccessModal extends StatelessWidget {
@@ -90,8 +95,74 @@ class PosSuccessModal extends StatelessWidget {
           ],
           if (sale.ticket case final ticket?)
             TicketPrintButton(sale: ticket, justSold: true),
+          if (sale.commission case final commission?)
+            _PayCommission(commission: commission),
         ],
       ),
+    );
+  }
+}
+
+class _PayCommission extends ConsumerStatefulWidget {
+  const _PayCommission({required this.commission});
+
+  final SaleCommissionModel commission;
+
+  @override
+  ConsumerState<_PayCommission> createState() => _PayCommissionState();
+}
+
+class _PayCommissionState extends ConsumerState<_PayCommission> {
+  bool _decided = false;
+
+  Future<void> _pay() async {
+    setState(() => _decided = true);
+    await showCascaModal<void>(
+      context: context,
+      dismissible: false,
+      builder: (_) => PayCommissionsModal(
+        referrerId: widget.commission.referrerId,
+        commissionIds: {widget.commission.id},
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final commission = widget.commission;
+    final canPay = ref.watch(
+      authControllerProvider.select(
+        (s) => s.session?.hasPermission(payCommissionsPermission) ?? false,
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CascaSpacing.space2,
+      children: [
+        Divider(color: context.casca.border),
+        Text(
+          'Comisión de ${commission.referrerName}: ${formatMoney(commission.amount)}',
+          textAlign: TextAlign.center,
+        ),
+        if (canPay && !_decided && commission.status == pendingCommissionStatus)
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: CascaSpacing.space2,
+            children: [
+              CascaButton(
+                label: 'Pagar comisión',
+                variant: CascaButtonVariant.secondary,
+                onPressed: _pay,
+              ),
+              CascaButton(
+                label: 'Después',
+                variant: CascaButtonVariant.text,
+                onPressed: () => setState(() => _decided = true),
+              ),
+            ],
+          ),
+      ],
     );
   }
 }

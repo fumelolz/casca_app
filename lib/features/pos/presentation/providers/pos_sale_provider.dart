@@ -17,6 +17,7 @@ import 'package:casca_app/features/pos/domain/sale_error_rules.dart';
 import 'package:casca_app/features/pos/domain/sale_request.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
+import 'package:casca_app/features/pos/presentation/providers/pos_referrer_provider.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Duration onlineSaleLimit = Duration(seconds: 10);
@@ -62,6 +63,7 @@ class SaleController extends Notifier<SaleState> {
       payment,
       priceListId: cart.priceListId,
       customerId: ref.read(saleCustomerProvider)?.id,
+      referrerId: ref.read(saleReferrerProvider)?.id,
     );
     final attempt = jsonEncode(request);
     if (attempt != _attempt) {
@@ -115,6 +117,7 @@ class SaleController extends Notifier<SaleState> {
       cart.lines,
       priceListId: cart.priceListId,
       hasCustomer: ref.read(saleCustomerProvider) != null,
+      hasReferrer: ref.read(saleReferrerProvider) != null,
       timeLeft: offlineTimeLeft(
         ref.read(connectionProvider.notifier).lastContact,
         DateTime.now(),
@@ -182,6 +185,7 @@ class SaleController extends Notifier<SaleState> {
     _attempt = null;
     ref.read(cartProvider.notifier).finishSale();
     ref.read(saleCustomerProvider.notifier).select(null);
+    ref.read(saleReferrerProvider.notifier).select(null);
     state = SaleState(completed: completed);
   }
 

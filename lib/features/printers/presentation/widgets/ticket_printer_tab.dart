@@ -76,7 +76,7 @@ class TicketPrinterTab extends ConsumerWidget {
             CascaSettingsRow(
               title: 'Imprimir duplicado',
               onTap: () => controller.setDuplicate(!settings.duplicate),
-              description: 'Generar una copia adicional del ticket.',
+              description: 'Generar una copia adicional del ticket. Si la venta tiene referidor, sale como copia de la tienda con su comisión.',
               trailing: CascaSwitch(
                 value: settings.duplicate,
                 semanticLabel: 'Imprimir duplicado',

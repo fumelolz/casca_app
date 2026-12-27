@@ -1,0 +1,456 @@
+import 'package:casca_app/app/theme/casca_theme.dart';
+import 'package:casca_app/core/auth/auth_controller.dart';
+import 'package:casca_app/core/auth/auth_repository.dart';
+import 'package:casca_app/core/network/api_client.dart';
+import 'package:casca_app/core/network/network_providers.dart';
+import 'package:casca_app/core/referrers/referrer_rules.dart';
+import 'package:casca_app/core/routing/app_routes.dart';
+import 'package:casca_app/features/referrers/presentation/pages/referrer_detail_page.dart';
+import 'package:casca_app/features/referrers/presentation/pages/referrer_list_page.dart';
+import 'package:casca_app/shared/ui/casca_button.dart';
+import 'package:casca_app/shared/ui/casca_checkbox.dart';
+import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/network/fake_http_adapter.dart';
+import '../../support/fake_auth_repository.dart';
+
+const _allPermissions = [
+  'referrer.manage',
+  'referrer.viewcommissions',
+  'referrer.paycommissions',
+];
+
+Map<String, dynamic> _commission(String id, String sale, num amount) => {
+  'id': id,
+  'saleId': 's-$id',
+  'saleNumber': sale,
+  'soldOnUtc': '2026-12-20T16:00:00Z',
+  'saleTotal': amount / 0.15,
+  'ratePercent': 15,
+  'amount': amount,
+  'payableFromUtc': '2026-12-20T16:00:00Z',
+};
+
+const _debt = {
+  'id': 'd1',
+  'saleNumber': 'V-090',
+  'reason': 1,
+  'amount': -300,
+  'createdByUserName': 'Ana',
+  'createdOnUtc': '2026-12-21T16:00:00Z',
+};
+
+class _Server {
+  bool shiftOpen = true;
+  bool totalChanged = false;
+  int networkFailures = 0;
+  List<Map<String, dynamic>> commissions = [
+    _commission('c1', 'V-101', 300),
+    _commission('c2', 'V-102', 150),
+  ];
+  List<Map<String, dynamic>> adjustments = [];
+  final requests = <RequestOptions>[];
+
+  List<RequestOptions> sent(String method, String path) => requests
+      .where((r) => r.method == method && r.path.endsWith(path))
+      .toList();
+
+  num get _balance => [
+    ...commissions,
+    ...adjustments,
+  ].fold<num>(0, (sum, item) => sum + (item['amount'] as num));
+
+  Map<String, dynamic> get _referrer => {
+    'id': 'r1',
+    'name': 'Juan Pérez',
+    'ratePercent': 15,
+    'phone': null,
+    'notes': null,
+    'active': true,
+    'balance': _balance,
+  };
+
+  Future<ResponseBody> handle(RequestOptions options) async {
+    requests.add(options);
+    final path = options.path;
+
+    if (path.endsWith('/cash-registers/active')) {
+      return shiftOpen
+          ? jsonResponse({
+              'data': {
+                'cashRegisterShiftId': 't1',
+                'cashRegisterName': 'Caja principal',
+                'openedAt': '2026-12-14T09:20:00',
+                'initialAmount': 0,
+                'summary': {'cashIn': 0, 'cashOut': 0},
+              },
+            }, 200)
+          : jsonResponse({
+              'errors': [
+                {'code': 'CashRegister.NoActiveShift', 'description': 'x'},
+              ],
+            }, 400);
+    }
+    if (path.endsWith('/commission-settlements')) {
+      if (options.method == 'GET') {
+        return jsonResponse({
+          'data': {
+            'items': <Object?>[],
+            'page': 1,
+            'pageSize': 10,
+            'totalCount': 0,
+            'totalPages': 0,
+            'hasNextPage': false,
+            'hasPreviousPage': false,
+          },
+        }, 200);
+      }
+      if (networkFailures > 0) {
+        networkFailures--;
+        return jsonResponse({'message': 'Sin respuesta'}, 503);
+      }
+      if (totalChanged) {
+        totalChanged = false;
+        adjustments = [_debt];
+        return jsonResponse({'message': 'El total a pagar cambió.'}, 409);
+      }
+      final body = options.data as Map;
+      final ids = body['commissionIds'] as List;
+      final paid = commissions.where((c) => ids.contains(c['id'])).toList();
+      final discounts = adjustments;
+      commissions = [
+        for (final item in commissions)
+          if (!ids.contains(item['id'])) item,
+      ];
+      adjustments = [];
+      return jsonResponse({
+        'data': {
+          'id': 'p1',
+          'referrerId': 'r1',
+          'referrerName': 'Juan Pérez',
+          'commissionsTotal': 450,
+          'adjustmentsTotal': 0,
+          'paidAmount': body['expectedTotal'],
+          'method': body['method'],
+          'reference': body['reference'],
+          'cashRegisterName': body['method'] == 0 ? 'Caja principal' : null,
+          'createdByUserName': 'Ana',
+          'createdOnUtc': '2026-12-22T16:00:00Z',
+          'commissions': paid,
+          'adjustments': discounts,
+        },
+      }, 200);
+    }
+    if (path.endsWith('/commissions')) {
+      return jsonResponse({
+        'data': {
+          'referrer': _referrer,
+          'balance': _balance,
+          'commissions': commissions,
+          'adjustments': adjustments,
+        },
+      }, 200);
+    }
+    return jsonResponse({
+      'data': options.method == 'GET' ? [_referrer] : _referrer,
+    }, 200);
+  }
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  _Server server, {
+  String location = '/referrers/r1',
+  double width = 1200,
+  List<String> permissions = _allPermissions,
+}) async {
+  tester.view.physicalSize = Size(width, 1800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  final dio = Dio(BaseOptions(baseUrl: 'https://api.test'))
+    ..httpClientAdapter = FakeHttpAdapter(server.handle);
+  final container = ProviderContainer(
+    overrides: [
+      authRepositoryProvider.overrideWithValue(
+        FakeAuthRepository(
+          hasSession: true,
+          session: fullAccessSession(permissions: permissions),
+        ),
+      ),
+      apiClientProvider.overrideWithValue(ApiClient(dio, DefaultCookieJar())),
+    ],
+  );
+  addTearDown(container.dispose);
+  await container.read(authControllerProvider.notifier).restoreSession();
+
+  final router = GoRouter(
+    initialLocation: location,
+    routes: [
+      GoRoute(
+        path: AppRoutes.referrers,
+        builder: (_, _) => const Scaffold(body: ReferrerListPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.referrerDetail,
+        builder: (_, state) => Scaffold(
+          body: ReferrerDetailPage(
+            referrerId: state.pathParameters['referrerId']!,
+          ),
+        ),
+      ),
+    ],
+  );
+  addTearDown(router.dispose);
+
+  await tester.pumpWidget(
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp.router(theme: CascaTheme.light, routerConfig: router),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+Finder _button(String label) => find.widgetWithText(CascaButton, label);
+
+Finder _input(String hint) =>
+    find.ancestor(of: find.text(hint), matching: find.byType(TextField));
+
+bool _enabled(WidgetTester tester, Finder button) =>
+    tester.widget<CascaButton>(button).onPressed != null;
+
+void main() {
+  test('calcula la comisión como el servidor', () {
+    expect(referralCommissionCents(10.10, 15), 152);
+    expect(referralCommissionCents(1160, 15), 17400);
+    expect(referralCommissionCents(100, 3.33), 333);
+    expect(remainingCommissionCents(1000, 400, 15), 9000);
+    expect(remainingCommissionCents(1000, 1000, 15), 0);
+  });
+
+  test('el saldo nunca se muestra negativo', () {
+    expect(balanceLabel(450), r'Por pagar $450.00');
+    expect(balanceLabel(-300), r'Debe $300.00');
+    expect(balanceLabel(0), 'Sin saldo');
+  });
+
+  test('el porcentaje es mayor que 0 y hasta 100', () {
+    expect(parseRate('0'), isNull);
+    expect(parseRate('100.01'), isNull);
+    expect(parseRate(''), isNull);
+    expect(parseRate('100'), 100);
+  });
+
+  testWidgets('registra un referidor con nombre y porcentaje', (tester) async {
+    final server = _Server();
+    await _pump(tester, server, location: AppRoutes.referrers);
+    expect(find.text(r'15 % · Por pagar $450.00'), findsOneWidget);
+
+    await _tap(tester, _button('Nuevo referidor'));
+    expect(find.text('Teléfono'), findsNothing);
+    expect(find.text('Notas'), findsNothing);
+    await _tap(tester, _button('Guardar'));
+    expect(find.text('Escribe el nombre'), findsOneWidget);
+    await tester.enterText(_input('Por ejemplo: Juan Pérez'), ' Luis ');
+    await tester.enterText(_input('Por ejemplo: 15'), '12.5');
+    await _tap(tester, _button('Guardar'));
+
+    expect(server.sent('POST', '/referrers').single.data, {
+      'name': 'Luis',
+      'ratePercent': 12.5,
+      'phone': null,
+      'notes': null,
+    });
+  });
+
+  testWidgets('el teléfono y las notas se abren al pedirlos', (tester) async {
+    final server = _Server();
+    await _pump(tester, server, location: AppRoutes.referrers);
+    await _tap(tester, _button('Nuevo referidor'));
+    await tester.enterText(_input('Por ejemplo: Juan Pérez'), 'Luis');
+    await tester.enterText(_input('Por ejemplo: 15'), '15');
+
+    await _tap(tester, find.text('Agregar teléfono'));
+    await tester.enterText(find.byType(TextField).last, '5512345678');
+    expect(find.text('Notas'), findsNothing);
+    await _tap(tester, find.text('Agregar notas'));
+    await tester.enterText(find.byType(TextField).last, 'Guía');
+    await _tap(tester, _button('Guardar'));
+
+    final body = server.sent('POST', '/referrers').single.data as Map;
+    expect(body['phone'], '5512345678');
+    expect(body['notes'], 'Guía');
+  });
+
+  testWidgets('las notas se pueden abrir antes que el teléfono', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, location: AppRoutes.referrers);
+    await _tap(tester, _button('Nuevo referidor'));
+    await tester.enterText(_input('Por ejemplo: Juan Pérez'), 'Luis');
+    await tester.enterText(_input('Por ejemplo: 15'), '15');
+
+    await _tap(tester, find.text('notas'));
+    await tester.enterText(find.byType(TextField).last, 'Guía');
+    await _tap(tester, find.text('Agregar teléfono'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('phone')),
+        matching: find.byType(TextField),
+      ),
+      '5512345678',
+    );
+    await _tap(tester, _button('Guardar'));
+
+    final body = server.sent('POST', '/referrers').single.data as Map;
+    expect(body['phone'], '5512345678');
+    expect(body['notes'], 'Guía');
+  });
+
+  testWidgets('al editar puede desactivarlo', (tester) async {
+    final server = _Server();
+    await _pump(
+      tester,
+      server,
+      location: AppRoutes.referrers,
+      permissions: ['referrer.manage'],
+    );
+
+    await _tap(tester, find.text('Juan Pérez'));
+    await _tap(tester, find.bySemanticsLabel('Activo').last);
+    await _tap(tester, _button('Guardar'));
+
+    final body = server.sent('PUT', '/referrers/r1').single.data as Map;
+    expect(body['active'], isFalse);
+  });
+
+  testWidgets('paga en efectivo las comisiones elegidas y muestra el recibo', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, location: AppRoutes.referrers);
+    await _tap(tester, find.text('Juan Pérez'));
+    expect(_button(r'Pagar $450.00'), findsOneWidget);
+
+    await _tap(tester, find.byType(CascaCheckbox).last);
+    await _tap(tester, _button(r'Pagar $300.00'));
+    expect(find.text('El efectivo sale de Caja principal.'), findsOneWidget);
+    await _tap(tester, _button(r'Pagar $300.00').last);
+
+    final payment = server.sent('POST', '/commission-settlements').single;
+    expect(payment.headers['Idempotency-Key'], hasLength(32));
+    expect(payment.data, {
+      'commissionIds': ['c1'],
+      'expectedTotal': 300.0,
+      'method': 0,
+    });
+    expect(find.text('Comisión pagada'), findsOneWidget);
+    await _tap(tester, _button('Listo'));
+    expect(find.text(r'Por pagar $150.00'), findsOneWidget);
+  });
+
+  testWidgets('por transferencia pide la referencia aunque no haya turno', (
+    tester,
+  ) async {
+    final server = _Server()..shiftOpen = false;
+    await _pump(tester, server);
+    await _tap(tester, _button(r'Pagar $450.00'));
+    expect(
+      find.text('Abre tu turno de caja para pagar en efectivo.'),
+      findsOneWidget,
+    );
+    expect(_enabled(tester, _button(r'Pagar $450.00').last), isFalse);
+
+    await _tap(tester, find.text('Transferencia'));
+    await _tap(tester, _button(r'Pagar $450.00').last);
+    expect(find.text('Escribe la referencia'), findsOneWidget);
+    await tester.enterText(_input('Por ejemplo: SPEI 123456'), 'SPEI 1');
+    await _tap(tester, _button(r'Pagar $450.00').last);
+
+    final body =
+        server.sent('POST', '/commission-settlements').single.data as Map;
+    expect(body['method'], 1);
+    expect(body['reference'], 'SPEI 1');
+  });
+
+  testWidgets('descuenta la deuda y si no alcanza no deja pagar', (
+    tester,
+  ) async {
+    final server = _Server()..adjustments = [_debt];
+    await _pump(tester, server);
+
+    expect(find.text('Descuento por venta V-090 cancelada'), findsOneWidget);
+    expect(_enabled(tester, _button(r'Pagar $150.00')), isTrue);
+    await _tap(tester, find.byType(CascaCheckbox).first);
+
+    expect(_enabled(tester, _button('Pagar')), isFalse);
+    expect(
+      find.text(r'Faltan $150.00 por descontar para poder pagarle.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('si el total cambió muestra el nuevo importe antes de pagar', (
+    tester,
+  ) async {
+    final server = _Server()..totalChanged = true;
+    await _pump(tester, server);
+    await _tap(tester, _button(r'Pagar $450.00'));
+    await _tap(tester, _button(r'Pagar $450.00').last);
+
+    expect(find.text('El total a pagar cambió.'), findsOneWidget);
+    await _tap(tester, _button(r'Pagar $150.00').last);
+
+    final sent = server.sent('POST', '/commission-settlements');
+    expect((sent.last.data as Map)['expectedTotal'], 150);
+    expect(
+      sent.first.headers['Idempotency-Key'],
+      isNot(sent.last.headers['Idempotency-Key']),
+    );
+  });
+
+  testWidgets('reintentar sin respuesta repite la clave del pago', (
+    tester,
+  ) async {
+    final server = _Server()..networkFailures = 1;
+    await _pump(tester, server);
+    await _tap(tester, _button(r'Pagar $450.00'));
+    await _tap(tester, _button(r'Pagar $450.00').last);
+    await _tap(tester, _button(r'Pagar $450.00').last);
+
+    final sent = server.sent('POST', '/commission-settlements');
+    expect(sent, hasLength(2));
+    expect(
+      sent.first.headers['Idempotency-Key'],
+      sent.last.headers['Idempotency-Key'],
+    );
+  });
+
+  testWidgets('solo con consultar no puede pagar ni editar', (tester) async {
+    await _pump(
+      tester,
+      _Server(),
+      width: 360,
+      permissions: ['referrer.viewcommissions'],
+    );
+
+    expect(find.text('Venta V-101'), findsOneWidget);
+    expect(find.byType(CascaCheckbox), findsNothing);
+    expect(find.textContaining('Pagar'), findsNothing);
+    expect(_button('Editar'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+}

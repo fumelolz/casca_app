@@ -14,10 +14,12 @@ class CustomerSelector extends StatelessWidget {
     required this.emptyLabel,
     required this.onChoose,
     required this.onClear,
+    this.label = 'Cliente',
     this.phone,
     this.editable = true,
   });
 
+  final String label;
   final String? name;
   final String? phone;
   final String emptyLabel;
@@ -60,7 +62,7 @@ class CustomerSelector extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Cliente', style: textTheme.bodySmall),
+                Text(label, style: textTheme.bodySmall),
                 Text(
                   name ?? emptyLabel,
                   maxLines: 1,

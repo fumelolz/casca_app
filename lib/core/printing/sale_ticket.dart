@@ -1,3 +1,5 @@
+import 'package:casca_app/core/referrers/referrer_models.dart';
+
 double _amount(Object? value) => (value as num?)?.toDouble() ?? 0;
 
 class TicketItem {
@@ -43,6 +45,7 @@ class SaleTicket {
     this.notes,
     this.cancelled = false,
     this.provisional = false,
+    this.commission,
   });
 
   static SaleTicket? tryParse(Map<String, dynamic> json) {
@@ -80,6 +83,7 @@ class SaleTicket {
       customerName: json['customerName'] as String?,
       notes: json['notes'] as String?,
       cancelled: json['status'] == 1,
+      commission: SaleCommissionModel.tryParse(json['commission']),
     );
   }
 
@@ -96,4 +100,5 @@ class SaleTicket {
   final String? notes;
   final bool cancelled;
   final bool provisional;
+  final SaleCommissionModel? commission;
 }

@@ -19,6 +19,8 @@ abstract final class AppRoutes {
   static const inventoryCountSettings = '/inventory-count-settings';
   static const appearance = '/appearance';
   static const customers = '/customers';
+  static const referrers = '/referrers';
+  static const referrerDetail = '/referrers/:referrerId';
   static const employees = '/employees';
   static const employeeDetail = '/employees/:employeeId';
   static const roles = '/roles';
@@ -71,6 +73,8 @@ abstract final class AppRoutes {
   static String quoteCopyOf(String quoteId) {
     return '$quoteNew?$quoteCopyParameter=$quoteId';
   }
+
+  static String referrerFor(String referrerId) => '$referrers/$referrerId';
 
   static String employeeFor(String employeeId) => '$employees/$employeeId';
 

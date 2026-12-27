@@ -4,13 +4,17 @@ import 'package:casca_app/core/layout/page_padding.dart';
 import 'package:casca_app/core/printing/ticket_print_button.dart';
 import 'package:casca_app/core/printing/ticket_print_controller.dart';
 import 'package:casca_app/core/printing/ticket_printer_settings.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
+import 'package:casca_app/core/referrers/referrer_picker_modal.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
+import 'package:casca_app/features/sales/data/models/sale_history_model.dart';
 import 'package:casca_app/features/sales/presentation/providers/sales_providers.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_cancel_modal.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_detail_cards.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_detail_skeleton.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_history_card.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_items_card.dart';
+import 'package:casca_app/features/sales/presentation/widgets/sale_referrer_modal.dart';
 import 'package:casca_app/features/sales/presentation/widgets/sale_return_modal.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
@@ -46,6 +50,20 @@ class SaleDetailPage extends ConsumerWidget {
         if (!didPop) back();
       },
       child: _content(context, ref, backLabel, back),
+    );
+  }
+
+  Future<void> _addReferrer(BuildContext context, SaleDetailModel sale) async {
+    final referrer = await showCascaModal<ReferrerModel>(
+      context: context,
+      builder: (_) => const ReferrerPickerModal(),
+    );
+    if (referrer == null || !context.mounted) return;
+    await showCascaModal<void>(
+      context: context,
+      dismissible: false,
+      builder: (_) =>
+          SaleReferrerModal(saleId: saleId, sale: sale, referrer: referrer),
     );
   }
 
@@ -108,6 +126,13 @@ class SaleDetailPage extends ConsumerWidget {
           onSelected: () => ref
               .read(ticketPrintControllerProvider(ticket.saleNumber).notifier)
               .printSale(ticket, reprint: true),
+        ),
+      if (sale.canAddReferrer)
+        CascaActionMenuItem(
+          id: 'referrer',
+          label: 'Agregar referidor',
+          icon: CascaIcons.users,
+          onSelected: () => _addReferrer(context, sale),
         ),
       if (sale.canReturn || sale.returnUnavailableReason != null)
         CascaActionMenuItem(

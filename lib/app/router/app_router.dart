@@ -39,6 +39,8 @@ import 'package:casca_app/features/products/presentation/pages/product_list_page
 import 'package:casca_app/features/quotes/presentation/pages/quote_detail_page.dart';
 import 'package:casca_app/features/quotes/presentation/pages/quote_editor_page.dart';
 import 'package:casca_app/features/quotes/presentation/pages/quote_list_page.dart';
+import 'package:casca_app/features/referrers/presentation/pages/referrer_detail_page.dart';
+import 'package:casca_app/features/referrers/presentation/pages/referrer_list_page.dart';
 import 'package:casca_app/features/sales/presentation/pages/sale_detail_page.dart';
 import 'package:casca_app/features/sales/presentation/pages/sales_history_page.dart';
 import 'package:casca_app/features/stores/presentation/pages/store_list_page.dart';
@@ -69,6 +71,7 @@ final _placeholderRoutes = allNavigationRoutes
           item.route != AppRoutes.appearance &&
           item.route != AppRoutes.printers &&
           item.route != AppRoutes.customers &&
+          item.route != AppRoutes.referrers &&
           item.route != AppRoutes.employees &&
           item.route != AppRoutes.roles &&
           item.route != AppRoutes.cashRegisters &&
@@ -332,6 +335,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: AppRoutes.customers,
             pageBuilder: (context, state) =>
                 shellPage(state, const CustomerListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.referrers,
+            pageBuilder: (context, state) =>
+                shellPage(state, const ReferrerListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.referrerDetail,
+            pageBuilder: (context, state) => shellPage(
+              state,
+              ReferrerDetailPage(
+                referrerId: state.pathParameters['referrerId']!,
+              ),
+            ),
           ),
           GoRoute(
             path: AppRoutes.printers,
