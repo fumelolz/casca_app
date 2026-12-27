@@ -155,8 +155,7 @@ void main() {
     await tester.tap(
       find.byWidgetPredicate(
         (widget) =>
-            widget is CascaSwitch &&
-            widget.semanticLabel == 'Registrar ventas',
+            widget is CascaSwitch && widget.semanticLabel == 'Registrar ventas',
       ),
     );
     await tester.pumpAndSettle();
@@ -164,7 +163,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Editar nombre y descripción'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+ Agregar descripción', findRichText: true));
+    await tester.tap(find.text('Agregar descripción', findRichText: true));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(CascaInput).last, 'Cobra en caja');
     await tester.tap(find.widgetWithText(CascaButton, 'Aceptar'));

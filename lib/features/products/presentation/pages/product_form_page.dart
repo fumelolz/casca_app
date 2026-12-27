@@ -427,7 +427,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           )
         else
           _RevealLink(
-            label: '+ Agregar descripción',
+            label: 'Agregar descripción',
             onTap: () => setState(() => _showDescription = true),
           ),
       ]),
@@ -532,7 +532,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
           ),
         if (!_isService && !_showBarcode)
           _RevealLink(
-            label: '+ Agregar código de barras',
+            label: 'Agregar código de barras',
             onTap: () => setState(() => _showBarcode = true),
           ),
         if (_isEdit)
@@ -586,7 +586,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         ),
         if (!_showMaximum)
           _RevealLink(
-            label: '+ Agregar stock máximo',
+            label: 'Agregar stock máximo',
             onTap: () => setState(() => _showMaximum = true),
           ),
       ]),
@@ -877,7 +877,11 @@ class _RevealLink extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: CascaLink(label: label, onTap: onTap),
+      child: CascaLink(
+        label: label,
+        color: context.casca.textSecondary,
+        onTap: onTap,
+      ),
     );
   }
 }

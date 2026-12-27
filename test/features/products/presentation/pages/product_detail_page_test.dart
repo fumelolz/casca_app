@@ -398,7 +398,7 @@ void main() {
 
     expect(find.text('1 kg ≈ 16.5 Pieza'), findsOneWidget);
     expect(find.widgetWithText(CascaField, 'Código de barras'), findsNothing);
-    await _tapText(tester, '+ Agregar código de barras');
+    await _tapText(tester, 'Agregar código de barras');
     await _fill(tester, 'Código de barras', '7501');
 
     await _tapText(tester, 'Agregar');

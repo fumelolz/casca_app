@@ -436,7 +436,8 @@ class _ProductPresentationModalState
                   alignment: Alignment.centerLeft,
                   child: CascaLink(
                     key: const ValueKey('add-barcode'),
-                    label: '+ Agregar código de barras',
+                    label: 'Agregar código de barras',
+                    color: context.casca.textSecondary,
                     onTap: () => setState(() => _showBarcode = true),
                   ),
                 )

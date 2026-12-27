@@ -1,4 +1,5 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
+import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/roles/domain/permission_rules.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_field.dart';
@@ -90,7 +91,8 @@ class _RoleInfoModalState extends State<RoleInfoModal> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: CascaLink(
-                  label: '+ Agregar descripción',
+                  label: 'Agregar descripción',
+                  color: context.casca.textSecondary,
                   onTap: () => setState(() => _showDescription = true),
                 ),
               ),

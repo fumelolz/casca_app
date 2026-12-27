@@ -11,11 +11,13 @@ class CascaLink extends StatelessWidget {
     this.textBefore,
     this.textAfter,
     this.fontSize = CascaFontSize.sm,
+    this.color,
   });
 
   final String label;
   final VoidCallback onTap;
   final double fontSize;
+  final Color? color;
   final String? textBefore;
   final String? textAfter;
 
@@ -33,7 +35,7 @@ class CascaLink extends StatelessWidget {
           child: Text(
             label,
             style: textTheme.labelLarge?.copyWith(
-              color: colors.info,
+              color: color ?? colors.info,
               fontSize: fontSize,
               fontWeight: CascaFontWeight.semibold,
             ),

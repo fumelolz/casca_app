@@ -353,13 +353,13 @@ void main() {
       expect(find.text('Stock máximo'), findsNothing);
 
       await _fillNewProduct(tester);
-      await tester.ensureVisible(find.text('+ Agregar descripción'));
-      await _tapText(tester, '+ Agregar descripción');
+      await tester.ensureVisible(find.text('Agregar descripción'));
+      await _tapText(tester, 'Agregar descripción');
       await _fill(tester, 'Descripción', 'Grano largo');
-      await tester.ensureVisible(find.text('+ Agregar stock máximo'));
-      await _tapText(tester, '+ Agregar stock máximo');
+      await tester.ensureVisible(find.text('Agregar stock máximo'));
+      await _tapText(tester, 'Agregar stock máximo');
       await _fill(tester, 'Stock máximo', '40');
-      expect(find.text('+ Agregar stock máximo'), findsNothing);
+      expect(find.text('Agregar stock máximo'), findsNothing);
 
       await _tapText(tester, 'Guardar');
 
@@ -385,8 +385,8 @@ void main() {
       await _fillNewProduct(tester);
       await _fill(tester, 'Costo', '12');
       await _fill(tester, 'Stock inicial', '10');
-      await tester.ensureVisible(find.text('+ Agregar código de barras'));
-      await _tapText(tester, '+ Agregar código de barras');
+      await tester.ensureVisible(find.text('Agregar código de barras'));
+      await _tapText(tester, 'Agregar código de barras');
       await _fill(tester, 'Código de barras', '750100');
 
       await _tapText(tester, 'Guardar');
@@ -408,8 +408,8 @@ void main() {
       tester,
     ) async {
       await _pump(tester, _Server(), scanned: ' 750999 ');
-      await tester.ensureVisible(find.text('+ Agregar código de barras'));
-      await _tapText(tester, '+ Agregar código de barras');
+      await tester.ensureVisible(find.text('Agregar código de barras'));
+      await _tapText(tester, 'Agregar código de barras');
 
       await tester.tap(find.bySemanticsLabel('Escanear código de barras'));
       await tester.pumpAndSettle();
