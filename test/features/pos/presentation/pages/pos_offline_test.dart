@@ -15,6 +15,7 @@ import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/features/pos/presentation/pages/pos_page.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_sale_provider.dart';
+import 'package:casca_app/features/pos/presentation/providers/saved_catalog_provider.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -158,6 +159,40 @@ void main() {
     await app.goOnline();
     expect(await app.pending(), isEmpty);
     expect(find.textContaining('pendiente'), findsNothing);
+    await app.close();
+  });
+
+  testWidgets('sin internet elige un referidor guardado y lo envía al volver', (
+    tester,
+  ) async {
+    server.session = sessionJson(
+      extraPermissions: ['referrer.select', 'referrer.paycommissions'],
+    );
+    server.referrers = [
+      {'id': 'r1', 'name': 'Juan Pérez', 'ratePercent': 15, 'active': true},
+      {'id': 'r2', 'name': 'Ana López', 'ratePercent': 10, 'active': true},
+    ];
+    final app = _App(tester, server);
+    await app.open();
+    app.container.listen(savedCatalogProvider, (_, _) {});
+    await app.pump();
+    await app.goOffline();
+    await app.tap(_card('refresco'));
+    await app.tap(find.text('Agregar referidor'));
+    expect(find.text('Ana López'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'perez');
+    await app.pump();
+    expect(find.text('Ana López'), findsNothing);
+    await app.tap(find.text('Juan Pérez'));
+    await app.charge('20');
+
+    expect(find.text('Comisión de Juan Pérez: \$3.00'), findsOneWidget);
+    expect(find.text('Para pagarla necesitas internet.'), findsOneWidget);
+    expect(find.text('Pagar comisión'), findsNothing);
+    await app.goOnline();
+    final sent = server.sent('/sales/offline').single.data as Map;
+    expect(sent['referrerId'], 'r1');
+    expect(sent['referrerRatePercent'], 15);
     await app.close();
   });
 

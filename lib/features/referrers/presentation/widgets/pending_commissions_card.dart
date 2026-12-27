@@ -49,9 +49,13 @@ class _PendingCommissionsCardState
     );
     final payout = CommissionPayout([
       for (final commission in account.commissions)
-        if (!_excluded.contains(commission.id)) commission,
+        if (_canBePaid(commission) && !_excluded.contains(commission.id))
+          commission,
     ], account.adjustments);
     final missing = -payout.totalCents;
+    final hasPayable = account.commissions.any(
+      (commission) => _canBePaid(commission),
+    );
 
     return CascaCard(
       title: 'Comisiones pendientes',
@@ -64,10 +68,14 @@ class _PendingCommissionsCardState
           for (final commission in account.commissions)
             _EntryRow(
               title: 'Venta ${commission.saleNumber}',
-              subtitle:
-                  '${formatDate(commission.soldAt)} · ${formatRate(commission.ratePercent)} de ${formatMoney(commission.saleTotal)}',
+              subtitle: [
+                '${formatDate(commission.soldAt)} · ${formatRate(commission.ratePercent)} de ${formatMoney(commission.saleTotal)}',
+                if (commission.payableFrom case final payableFrom?
+                    when !_canBePaid(commission))
+                  payableFromLabel(payableFrom),
+              ].join('\n'),
               amount: commission.amount,
-              leading: canPay
+              leading: canPay && _canBePaid(commission)
                   ? CascaCheckbox(
                       value: !_excluded.contains(commission.id),
                       semanticLabel: 'Pagar venta ${commission.saleNumber}',
@@ -86,14 +94,14 @@ class _PendingCommissionsCardState
             ),
           if (missing > 0)
             Text(
-              account.commissions.isEmpty
+              !hasPayable
                   ? 'Se descontará de sus próximas comisiones.'
                   : 'Faltan ${formatMoney(missing / 100)} por descontar para poder pagarle.',
               style: textTheme.bodyMedium?.copyWith(
                 color: context.casca.textSecondary,
               ),
             ),
-          if (canPay && account.commissions.isNotEmpty)
+          if (canPay && hasPayable)
             Align(
               alignment: Alignment.centerRight,
               child: CascaButton(
@@ -108,6 +116,9 @@ class _PendingCommissionsCardState
     );
   }
 }
+
+bool _canBePaid(CommissionModel commission) =>
+    isPayable(commission.payableFrom, soldAt: commission.soldAt);
 
 class _EntryRow extends StatelessWidget {
   const _EntryRow({

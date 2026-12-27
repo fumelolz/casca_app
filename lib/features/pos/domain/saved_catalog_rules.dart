@@ -1,34 +1,21 @@
 import 'dart:math' as math;
 
+import 'package:casca_app/core/utils/plain_text.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 
-const Map<String, String> _plainLetters = {
-  'á': 'a',
-  'é': 'e',
-  'í': 'i',
-  'ó': 'o',
-  'ú': 'u',
-  'ü': 'u',
-};
-
-String _plain(String text) => text.toLowerCase().replaceAllMapped(
-  RegExp('[áéíóúü]'),
-  (match) => _plainLetters[match.group(0)]!,
-);
-
 int _byName(PosCatalogItemModel a, PosCatalogItemModel b) =>
-    _plain(a.displayName).compareTo(_plain(b.displayName));
+    plainText(a.displayName).compareTo(plainText(b.displayName));
 
 List<PosCatalogItemModel> searchSaved(
   List<PosCatalogItemModel> items,
   String search,
 ) {
-  final text = _plain(search.trim());
+  final text = plainText(search.trim());
   return [
     for (final item in items)
-      if (_plain(item.displayName).contains(text) ||
-          _plain(item.sku).contains(text) ||
-          _plain(item.barcode ?? '').contains(text))
+      if (plainText(item.displayName).contains(text) ||
+          plainText(item.sku).contains(text) ||
+          plainText(item.barcode ?? '').contains(text))
         item,
   ]..sort(_byName);
 }

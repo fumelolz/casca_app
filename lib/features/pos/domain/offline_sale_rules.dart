@@ -1,5 +1,7 @@
 import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/core/printing/sale_ticket.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
+import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/core/sync/offline_rules.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 
@@ -9,8 +11,6 @@ const String offlinePublicPriceMessage =
     'Quita la lista de precios o el precio personalizado para cobrar sin internet.';
 const String offlineCustomerMessage =
     'Quita el cliente para cobrar sin internet.';
-const String offlineReferrerMessage =
-    'Quita al referidor para cobrar sin internet.';
 const String offlineNoPriceMessage =
     'Este producto no tiene precio. No se puede vender sin internet.';
 const String offlineNoMetalPriceMessage =
@@ -30,12 +30,10 @@ String? offlineSaleBlock(
   List<CartLine> lines, {
   required String? priceListId,
   required bool hasCustomer,
-  required bool hasReferrer,
   required Duration timeLeft,
 }) {
   if (timeLeft <= Duration.zero) return offlineExpiredMessage;
   if (hasCustomer) return offlineCustomerMessage;
-  if (hasReferrer) return offlineReferrerMessage;
   if (priceListId != null || !lines.every(hasPublicPrice)) {
     return offlinePublicPriceMessage;
   }
@@ -74,11 +72,28 @@ Map<String, double> soldStock(List<CartLine> lines) {
   return sold;
 }
 
+SaleCommissionModel? offlineCommission(
+  ReferrerModel? referrer, {
+  required String saleKey,
+  required double total,
+}) {
+  if (referrer == null) return null;
+  return SaleCommissionModel(
+    id: saleKey,
+    referrerId: referrer.id,
+    referrerName: referrer.name,
+    ratePercent: referrer.ratePercent,
+    amount: referralCommissionCents(total, referrer.ratePercent) / 100,
+    status: pendingCommissionStatus,
+  );
+}
+
 SaleTicket offlineTicket(
   List<CartLine> lines,
   Payment payment, {
   required String offlineNumber,
   required DateTime soldOn,
+  SaleCommissionModel? commission,
 }) {
   final preview = untaxedPreview(lines);
   return SaleTicket(
@@ -105,5 +120,6 @@ SaleTicket offlineTicket(
     ],
     subtotal: preview.subtotal,
     total: preview.finalTotal,
+    commission: commission,
   );
 }

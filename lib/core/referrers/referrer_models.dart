@@ -1,5 +1,7 @@
 double _amount(Object? value) => (value as num?)?.toDouble() ?? 0;
 
+DateTime? _date(Object? value) => DateTime.tryParse(value as String? ?? '');
+
 List<T> _items<T>(Object? value, T Function(Map<String, dynamic>) fromJson) {
   return [
     for (final item in (value as List<Object?>?) ?? const [])
@@ -30,6 +32,12 @@ class ReferrerModel {
     );
   }
 
+  Map<String, dynamic> toSavedJson() => {
+    'id': id,
+    'name': name,
+    'ratePercent': ratePercent,
+  };
+
   final String id;
   final String name;
   final double ratePercent;
@@ -47,6 +55,7 @@ class CommissionModel {
     required this.saleTotal,
     required this.ratePercent,
     required this.amount,
+    this.payableFrom,
   });
 
   factory CommissionModel.fromJson(Map<String, dynamic> json) {
@@ -57,6 +66,7 @@ class CommissionModel {
       saleTotal: _amount(json['saleTotal']),
       ratePercent: _amount(json['ratePercent']),
       amount: _amount(json['amount']),
+      payableFrom: _date(json['payableFromUtc']),
     );
   }
 
@@ -66,29 +76,33 @@ class CommissionModel {
   final double saleTotal;
   final double ratePercent;
   final double amount;
+  final DateTime? payableFrom;
 }
 
 class CommissionAdjustmentModel {
   const CommissionAdjustmentModel({
     required this.id,
-    required this.saleNumber,
     required this.reason,
     required this.amount,
+    this.saleNumber,
+    this.note,
   });
 
   factory CommissionAdjustmentModel.fromJson(Map<String, dynamic> json) {
     return CommissionAdjustmentModel(
       id: json['id'] as String,
-      saleNumber: json['saleNumber'] as String,
+      saleNumber: json['saleNumber'] as String?,
       reason: json['reason'] as int,
       amount: _amount(json['amount']),
+      note: json['note'] as String?,
     );
   }
 
   final String id;
-  final String saleNumber;
+  final String? saleNumber;
   final int reason;
   final double amount;
+  final String? note;
 }
 
 class ReferrerAccountModel {
@@ -173,8 +187,9 @@ class SaleCommissionModel {
     required this.referrerName,
     required this.ratePercent,
     required this.amount,
-    required this.discounted,
     required this.status,
+    this.discounted = 0,
+    this.payableFrom,
   });
 
   static SaleCommissionModel? tryParse(Object? json) {
@@ -187,6 +202,7 @@ class SaleCommissionModel {
       amount: _amount(json['amount']),
       discounted: _amount(json['discounted']),
       status: json['status'] as int,
+      payableFrom: _date(json['payableFromUtc']),
     );
   }
 
@@ -197,4 +213,31 @@ class SaleCommissionModel {
   final double amount;
   final double discounted;
   final int status;
+  final DateTime? payableFrom;
+}
+
+class CommissionSummaryModel {
+  const CommissionSummaryModel({
+    required this.generated,
+    required this.discounted,
+    required this.forgiven,
+    required this.cost,
+    required this.paid,
+  });
+
+  factory CommissionSummaryModel.fromJson(Map<String, dynamic> json) {
+    return CommissionSummaryModel(
+      generated: _amount(json['generated']),
+      discounted: _amount(json['discounted']),
+      forgiven: _amount(json['forgiven']),
+      cost: _amount(json['cost']),
+      paid: _amount(json['paid']),
+    );
+  }
+
+  final double generated;
+  final double discounted;
+  final double forgiven;
+  final double cost;
+  final double paid;
 }

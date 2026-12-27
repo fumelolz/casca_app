@@ -1,3 +1,5 @@
+import 'package:casca_app/core/referrers/referrer_models.dart';
+
 class PendingSale {
   const PendingSale({
     required this.id,
@@ -30,6 +32,7 @@ class PendingSaleDraft {
     required this.cashReceivedCents,
     required this.items,
     required this.soldStock,
+    this.referrer,
   });
 
   final String saleKey;
@@ -40,6 +43,7 @@ class PendingSaleDraft {
   final int cashReceivedCents;
   final List<Map<String, dynamic>> items;
   final Map<String, double> soldStock;
+  final ReferrerModel? referrer;
 }
 
 typedef SalesOwner = ({String accountId, String storeId});

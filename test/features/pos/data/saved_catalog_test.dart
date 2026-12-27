@@ -1,3 +1,6 @@
+import 'package:casca_app/core/auth/session_state.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
+import 'package:casca_app/core/sync/offline_storage.dart';
 import 'package:casca_app/core/errors/api_exception.dart';
 import 'package:casca_app/core/network/connection_provider.dart';
 import 'package:casca_app/core/sync/pending_sales_repository.dart';
@@ -48,6 +51,26 @@ void main() {
       source().findByCode('nada'),
       throwsA(isA<ApiException>().having((e) => e.statusCode, 'estado', 404)),
     );
+  });
+
+  test('los referidores guardados se borran al cambiar de sucursal', () async {
+    const juan = ReferrerModel(
+      id: 'r1',
+      name: 'Juan',
+      ratePercent: 15,
+      active: true,
+    );
+    await start();
+    final storage = container.read(offlineStorageProvider);
+    await storage.saveReferrers([juan], stillValid: () => false);
+    expect(await storage.readReferrers(), isEmpty);
+    await storage.saveReferrers([juan], stillValid: () => true);
+    expect((await storage.readReferrers()).single.ratePercent, 15);
+
+    await storage.saveSession(
+      SessionState.fromJson(sessionJson(storeId: 's2')),
+    );
+    expect(await storage.readReferrers(), isEmpty);
   });
 
   test('usa lo guardado aunque la app aún crea que hay internet', () async {

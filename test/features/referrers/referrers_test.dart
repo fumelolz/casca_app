@@ -49,6 +49,7 @@ class _Server {
   bool shiftOpen = true;
   bool totalChanged = false;
   int networkFailures = 0;
+  int delayDays = 0;
   List<Map<String, dynamic>> commissions = [
     _commission('c1', 'V-101', 300),
     _commission('c2', 'V-102', 150),
@@ -144,6 +145,45 @@ class _Server {
           'commissions': paid,
           'adjustments': discounts,
         },
+      }, 200);
+    }
+    if (path.endsWith('/referrers/settings')) {
+      if (options.method == 'PUT') {
+        delayDays = (options.data as Map)['payoutDelayDays'] as int;
+      }
+      return jsonResponse({
+        'data': {'payoutDelayDays': delayDays},
+      }, 200);
+    }
+    if (path.endsWith('/commissions/summary')) {
+      return jsonResponse({
+        'data': {
+          'generated': 4500,
+          'discounted': 300,
+          'forgiven': 0,
+          'cost': 4200,
+          'paid': 3800,
+        },
+      }, 200);
+    }
+    if (path.endsWith('/commission-adjustments')) {
+      if (networkFailures > 0) {
+        networkFailures--;
+        return jsonResponse({'message': 'Sin respuesta'}, 503);
+      }
+      final body = options.data as Map;
+      adjustments = [
+        ...adjustments,
+        {
+          'id': 'd${adjustments.length + 1}',
+          'saleNumber': null,
+          'reason': body['type'],
+          'amount': body['amount'],
+          'note': body['reason'],
+        },
+      ];
+      return jsonResponse({
+        'data': {'balance': _balance},
       }, 200);
     }
     if (path.endsWith('/commissions')) {
@@ -452,5 +492,144 @@ void main() {
     expect(find.textContaining('Pagar'), findsNothing);
     expect(_button('Editar'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  test('el periodo cubre meses completos aunque cambie el año', () {
+    final now = DateTime(2027, 1, 15);
+    expect(CommissionPeriod.lastMonth.range(now), (
+      from: DateTime(2026, 12),
+      to: DateTime(2027),
+    ));
+    expect(CommissionPeriod.thisYear.range(now), (
+      from: DateTime(2027),
+      to: DateTime(2028),
+    ));
+  });
+
+  test('sin días de espera se paga aunque el reloj esté atrasado', () {
+    final sold = DateTime.now().add(const Duration(hours: 1));
+    expect(isPayable(sold, soldAt: sold), isTrue);
+    expect(isPayable(sold.add(const Duration(days: 1)), soldAt: sold), isFalse);
+  });
+
+  testWidgets('cambia los días de espera', (tester) async {
+    final server = _Server();
+    await _pump(tester, server, location: AppRoutes.referrers);
+    expect(
+      find.text('Las comisiones se pagan en el momento de la venta.'),
+      findsOneWidget,
+    );
+    await _tap(tester, find.text('Cambiar'));
+    await _tap(tester, find.text('En el momento de la venta'));
+    await _tap(tester, find.text('Después de unos días').last);
+    await _tap(tester, _button('Guardar'));
+    expect(find.text('Escribe entre 1 y 365 días'), findsOneWidget);
+    await tester.enterText(_input('Por ejemplo: 7'), '7');
+    await _tap(tester, _button('Guardar'));
+
+    expect(server.delayDays, 7);
+    expect(
+      find.text('Las comisiones se pagan 7 días después de la venta.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('muestra el costo del mes y al cambiar de periodo consulta', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, location: AppRoutes.referrers, width: 360);
+    expect(find.text(r'$4,200.00'), findsOneWidget);
+    expect(find.text(r'$3,800.00'), findsOneWidget);
+
+    await _tap(tester, find.text('Este mes'));
+    await _tap(tester, find.text('Mes pasado').last);
+
+    final sent = server.sent('GET', '/commissions/summary');
+    expect(sent, hasLength(2));
+    expect(sent.last.queryParameters['to'], sent.first.queryParameters['from']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('las comisiones en espera dicen desde cuándo y no se pagan', (
+    tester,
+  ) async {
+    final server = _Server();
+    server.commissions = [
+      server.commissions.first,
+      {...server.commissions.last, 'payableFromUtc': '2099-01-05T16:00:00Z'},
+    ];
+    await _pump(tester, server);
+
+    expect(find.textContaining('Se puede pagar desde el 05/01/2099'), findsOne);
+    expect(find.byType(CascaCheckbox), findsOneWidget);
+    expect(_button(r'Pagar $300.00'), findsOneWidget);
+  });
+
+  testWidgets('perdonar la deuda pide el motivo', (tester) async {
+    final server = _Server()
+      ..commissions = []
+      ..adjustments = [_debt];
+    await _pump(tester, server, width: 360);
+    await _tap(tester, _button('Perdonar deuda'));
+    await _tap(tester, _button('Perdonar'));
+    expect(find.text('Escribe el motivo'), findsOneWidget);
+    await tester.enterText(
+      _input('Por ejemplo: Ya no trabaja con nosotros'),
+      ' Se mudó ',
+    );
+    await _tap(tester, _button('Perdonar'));
+
+    expect(server.sent('POST', '/commission-adjustments').single.data, {
+      'referrerId': 'r1',
+      'type': 3,
+      'amount': 300.0,
+      'reason': 'Se mudó',
+    });
+    expect(find.text('Sin saldo'), findsOneWidget);
+    expect(find.text('Deuda perdonada: Se mudó'), findsOneWidget);
+    expect(_button('Perdonar deuda'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('recibe efectivo sin pasar de la deuda y repite la clave', (
+    tester,
+  ) async {
+    final server = _Server()
+      ..commissions = []
+      ..adjustments = [_debt]
+      ..networkFailures = 1;
+    await _pump(tester, server);
+    await _tap(tester, _button('Recibir efectivo'));
+    expect(find.text('El efectivo entra a Caja principal.'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, '300.01');
+    await _tap(tester, _button('Recibir'));
+    expect(server.sent('POST', '/commission-adjustments'), isEmpty);
+    await tester.enterText(find.byType(TextField).last, '100');
+    await _tap(tester, _button('Recibir'));
+    await _tap(tester, _button('Recibir'));
+
+    final sent = server.sent('POST', '/commission-adjustments');
+    expect(sent, hasLength(2));
+    expect(
+      sent.first.headers['Idempotency-Key'],
+      sent.last.headers['Idempotency-Key'],
+    );
+    expect(find.text(r'Debe $200.00'), findsOneWidget);
+  });
+
+  testWidgets('sin turno abierto no recibe efectivo', (tester) async {
+    final server = _Server()
+      ..shiftOpen = false
+      ..commissions = []
+      ..adjustments = [_debt];
+    await _pump(tester, server);
+    await _tap(tester, _button('Recibir efectivo'));
+
+    expect(
+      find.text('Abre tu turno de caja para recibir el efectivo.'),
+      findsOneWidget,
+    );
+    expect(_enabled(tester, _button('Recibir')), isFalse);
   });
 }

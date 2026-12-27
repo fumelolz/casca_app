@@ -8,6 +8,9 @@ abstract final class ReferrerEndpoints {
   static const String referrers = '/api/v1/referrers';
   static const String commissions = '/api/v1/commissions';
   static const String settlements = '/api/v1/commission-settlements';
+  static const String adjustments = '/api/v1/commission-adjustments';
+  static const String summary = '$commissions/summary';
+  static const String settings = '$referrers/settings';
 
   static String byId(String id) => '$referrers/$id';
 }
@@ -68,6 +71,47 @@ class ReferrerRepository {
         data as Map<String, dynamic>,
         CommissionSettlementModel.fromJson,
       ),
+    );
+  }
+
+  Future<CommissionSummaryModel> getSummary(DateTime from, DateTime to) {
+    return _api.get(
+      ReferrerEndpoints.summary,
+      query: {
+        'from': from.toUtc().toIso8601String(),
+        'to': to.toUtc().toIso8601String(),
+      },
+      decode: (data) =>
+          CommissionSummaryModel.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  static int _delayDays(Object? data) {
+    return (data as Map<String, dynamic>)['payoutDelayDays'] as int;
+  }
+
+  Future<int> getPayoutDelayDays() {
+    return _api.get(ReferrerEndpoints.settings, decode: _delayDays);
+  }
+
+  Future<int> setPayoutDelayDays(int days) {
+    return _api.put(
+      ReferrerEndpoints.settings,
+      body: {'payoutDelayDays': days},
+      decode: _delayDays,
+    );
+  }
+
+  Future<double> adjustDebt(
+    Map<String, dynamic> request, {
+    required String idempotencyKey,
+  }) {
+    return _api.post(
+      ReferrerEndpoints.adjustments,
+      body: request,
+      headers: {'Idempotency-Key': idempotencyKey},
+      decode: (data) =>
+          ((data as Map<String, dynamic>)['balance'] as num).toDouble(),
     );
   }
 

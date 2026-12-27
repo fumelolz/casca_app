@@ -14,7 +14,11 @@ InventoryMovementModel _movement(double quantity) => InventoryMovementModel(
 void main() {
   test('reconstruye la existencia después de cada movimiento', () {
     expect(
-      stockAfterEachMovement([_movement(-1), _movement(-2), _movement(100)], 97),
+      stockAfterEachMovement([
+        _movement(-1),
+        _movement(-2),
+        _movement(100),
+      ], 97),
       [97, 98, 100],
     );
   });

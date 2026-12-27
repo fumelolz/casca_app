@@ -117,7 +117,6 @@ class SaleController extends Notifier<SaleState> {
       cart.lines,
       priceListId: cart.priceListId,
       hasCustomer: ref.read(saleCustomerProvider) != null,
-      hasReferrer: ref.read(saleReferrerProvider) != null,
       timeLeft: offlineTimeLeft(
         ref.read(connectionProvider.notifier).lastContact,
         DateTime.now(),
@@ -143,6 +142,7 @@ class SaleController extends Notifier<SaleState> {
     try {
       final shift = ref.read(currentShiftProvider).value!;
       final total = untaxedPreview(lines).finalTotal;
+      final referrer = ref.read(saleReferrerProvider);
       final saved = await ref
           .read(pendingSalesRepositoryProvider)
           .save(
@@ -156,8 +156,14 @@ class SaleController extends Notifier<SaleState> {
               cashReceivedCents: payment.receivedCents!,
               items: offlineSaleItems(lines),
               soldStock: soldStock(lines),
+              referrer: referrer,
             ),
           );
+      final commission = offlineCommission(
+        referrer,
+        saleKey: saved.saleKey,
+        total: total,
+      );
       _finish(
         CompletedSale(
           savedOffline: true,
@@ -166,11 +172,13 @@ class SaleController extends Notifier<SaleState> {
             id: saved.saleKey,
             saleNumber: saved.offlineNumber,
             totalAmount: total,
+            commission: commission,
             ticket: offlineTicket(
               lines,
               payment,
               offlineNumber: saved.offlineNumber,
               soldOn: soldOn,
+              commission: commission,
             ),
           ),
         ),

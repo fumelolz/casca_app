@@ -48,9 +48,6 @@ void main() {
     expect(requests.where((r) => r.method == 'PUT').single.data, {
       'blindClose': true,
     });
-    expect(
-      tester.widget<CascaSwitch>(find.byType(CascaSwitch)).value,
-      isTrue,
-    );
+    expect(tester.widget<CascaSwitch>(find.byType(CascaSwitch)).value, isTrue);
   });
 }

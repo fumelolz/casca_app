@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:casca_app/core/auth/session_state.dart';
 import 'package:casca_app/core/cash_registers/current_shift_model.dart';
 import 'package:casca_app/core/database/app_database.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,6 +11,7 @@ const String _sessionKey = 'session';
 const String _ownerKey = 'owner';
 const String _shiftKey = 'shift';
 const String _lastContactKey = 'last_contact';
+const String _referrersKey = 'referrers';
 
 const bool offlineSupported = !kIsWeb;
 
@@ -35,7 +37,7 @@ class OfflineStorage {
       await database.transaction(() async {
         if (await database.readValue(_ownerKey) != owner) {
           await database.delete(database.savedProducts).go();
-          await database.deleteValues([_shiftKey]);
+          await database.deleteValues([_shiftKey, _referrersKey]);
           await database.writeValue(_ownerKey, owner);
         }
         await database.writeValue(_sessionKey, jsonEncode(session.toJson()));
@@ -69,6 +71,34 @@ class OfflineStorage {
                 'summary': <String, Object?>{},
               }),
             ),
+    );
+  }
+
+  Future<List<ReferrerModel>> readReferrers() async {
+    final saved = await _read(
+      _referrersKey,
+      (json) => [
+        for (final item in json['items'] as List<Object?>)
+          ReferrerModel.fromJson(item as Map<String, dynamic>),
+      ],
+    );
+    return saved ?? const [];
+  }
+
+  Future<void> saveReferrers(
+    List<ReferrerModel> referrers, {
+    required bool Function() stillValid,
+  }) {
+    return _attempt(
+      (database) => database.transaction(() async {
+        if (!stillValid()) return;
+        await database.writeValue(
+          _referrersKey,
+          jsonEncode({
+            'items': [for (final item in referrers) item.toSavedJson()],
+          }),
+        );
+      }),
     );
   }
 

@@ -1,5 +1,6 @@
 import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/core/printing/sale_ticket_layout.dart';
+import 'package:casca_app/core/referrers/referrer_models.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
@@ -22,13 +23,11 @@ String? _block(
   List<CartLine> lines, {
   String? priceListId,
   bool hasCustomer = false,
-  bool hasReferrer = false,
   Duration timeLeft = const Duration(hours: 1),
 }) => offlineSaleBlock(
   lines,
   priceListId: priceListId,
   hasCustomer: hasCustomer,
-  hasReferrer: hasReferrer,
   timeLeft: timeLeft,
 );
 
@@ -38,7 +37,6 @@ void main() {
   test('solo permite precio público y sin cliente', () {
     expect(_block([line]), isNull);
     expect(_block([line], hasCustomer: true), offlineCustomerMessage);
-    expect(_block([line], hasReferrer: true), offlineReferrerMessage);
     expect(_block([line], priceListId: 'l'), offlinePublicPriceMessage);
     expect(
       _block([line.withPricing(const LinePricing(customPrice: 5))]),
@@ -108,5 +106,26 @@ void main() {
     expect(rows['Folio provisional:'], 'C1-0045');
     expect(ticket.total, 20);
     expect(ticket.payments.single.changeGiven, 30);
+  });
+
+  test('la copia de la tienda lleva la comisión calculada sin internet', () {
+    const referrer = ReferrerModel(
+      id: 'r1',
+      name: 'Juan Pérez',
+      ratePercent: 15,
+      active: true,
+    );
+    final commission = offlineCommission(referrer, saleKey: 'k', total: 10.10);
+
+    expect(commission!.amount, 1.52);
+    expect(offlineCommission(null, saleKey: 'k', total: 10), isNull);
+    final ticket = offlineTicket(
+      [line],
+      cashPayment(2000, '50')!,
+      offlineNumber: 'C1-0045',
+      soldOn: DateTime(2026, 12, 24, 17),
+      commission: commission,
+    );
+    expect(ticket.commission, commission);
   });
 }

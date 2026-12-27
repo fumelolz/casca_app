@@ -2,6 +2,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
+import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/core/referrers/referrer_models.dart';
 import 'package:casca_app/core/referrers/referrer_providers.dart';
 import 'package:casca_app/core/referrers/referrer_rules.dart';
@@ -9,6 +10,7 @@ import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/referrers/presentation/providers/referrer_providers.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/pending_commissions_card.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/referrer_form_modal.dart';
+import 'package:casca_app/features/referrers/presentation/widgets/referrer_debt_modal.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/settlement_history.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -122,7 +124,11 @@ class ReferrerDetailPage extends ConsumerWidget {
                 )
               : null,
         ),
-        _Summary(referrer: referrer, balance: value.balance),
+        _Summary(
+          referrer: referrer,
+          balance: value.balance,
+          canManage: canManage,
+        ),
         PendingCommissionsCard(account: value),
         SettlementHistory(referrerId: referrerId),
       ],
@@ -131,10 +137,15 @@ class ReferrerDetailPage extends ConsumerWidget {
 }
 
 class _Summary extends StatelessWidget {
-  const _Summary({required this.referrer, required this.balance});
+  const _Summary({
+    required this.referrer,
+    required this.balance,
+    required this.canManage,
+  });
 
   final ReferrerModel referrer;
   final double balance;
+  final bool canManage;
 
   @override
   Widget build(BuildContext context) {
@@ -162,6 +173,27 @@ class _Summary extends StatelessWidget {
             ],
           ),
           if (!referrer.active) const CascaStatusChip(label: 'Desactivado'),
+          if (canManage && toCents(balance) < 0)
+            Wrap(
+              spacing: CascaSpacing.space2,
+              runSpacing: CascaSpacing.space2,
+              children: [
+                for (final action in DebtAction.values)
+                  CascaButton(
+                    label: action.label,
+                    variant: CascaButtonVariant.secondary,
+                    onPressed: () => showCascaModal<void>(
+                      context: context,
+                      dismissible: false,
+                      builder: (_) => ReferrerDebtModal(
+                        referrer: referrer,
+                        debt: -balance,
+                        action: action,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
         ],
       ),
     );

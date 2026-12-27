@@ -10,7 +10,6 @@ import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_price_list_provider.dart';
-import 'package:casca_app/features/pos/presentation/providers/pos_referrer_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_customer_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_list_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_modal.dart';
@@ -345,7 +344,6 @@ class PosCartFooter extends ConsumerWidget {
             cart.lines,
             priceListId: cart.priceListId,
             hasCustomer: ref.watch(saleCustomerProvider) != null,
-            hasReferrer: ref.watch(saleReferrerProvider) != null,
             timeLeft: ref.watch(offlineTimeLeftProvider),
           )
         : null;

@@ -12,10 +12,11 @@ Map<String, dynamic> sessionJson({
   String accountId = 'a1',
   String storeId = 's1',
   bool taxesEnabled = false,
+  List<String> extraPermissions = const [],
 }) => {
   'account': {'id': accountId, 'email': 'x@y.com', 'name': 'Caja'},
   'roles': <Object?>[],
-  'permissions': cashierPermissions,
+  'permissions': [...cashierPermissions, ...extraPermissions],
   'store': {
     'id': storeId,
     'name': 'Centro',
@@ -70,6 +71,7 @@ class OfflineServer {
     productJson('refresco', 'Refresco', barcode: '750'),
     productJson('gratis', 'Bolsa', price: 0),
   ];
+  List<Map<String, dynamic>> referrers = [];
   Future<ResponseBody> Function(RequestOptions options)? onSale;
   Future<ResponseBody> Function(RequestOptions options)? onOfflineSale;
   Future<ResponseBody> Function(RequestOptions options)? onCatalog;
@@ -103,6 +105,9 @@ class OfflineServer {
           jsonResponse({
             'data': {'items': products, 'hasNextPage': false},
           }, 200);
+    }
+    if (path.endsWith('/referrers')) {
+      return jsonResponse({'data': referrers}, 200);
     }
     if (path.endsWith('/sales/offline')) {
       return onOfflineSale?.call(options) ?? saleRegistered();

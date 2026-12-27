@@ -96,7 +96,11 @@ class PosSuccessModal extends StatelessWidget {
           if (sale.ticket case final ticket?)
             TicketPrintButton(sale: ticket, justSold: true),
           if (sale.commission case final commission?)
-            _PayCommission(commission: commission),
+            _PayCommission(
+              commission: commission,
+              soldAt: sale.ticket?.createdAt,
+              savedOffline: completed.savedOffline,
+            ),
         ],
       ),
     );
@@ -104,9 +108,15 @@ class PosSuccessModal extends StatelessWidget {
 }
 
 class _PayCommission extends ConsumerStatefulWidget {
-  const _PayCommission({required this.commission});
+  const _PayCommission({
+    required this.commission,
+    required this.soldAt,
+    required this.savedOffline,
+  });
 
   final SaleCommissionModel commission;
+  final DateTime? soldAt;
+  final bool savedOffline;
 
   @override
   ConsumerState<_PayCommission> createState() => _PayCommissionState();
@@ -136,6 +146,16 @@ class _PayCommissionState extends ConsumerState<_PayCommission> {
       ),
     );
 
+    final payableFrom = commission.payableFrom;
+    final payable = isPayable(payableFrom, soldAt: widget.soldAt);
+    final notice = !canPay
+        ? null
+        : widget.savedOffline
+        ? 'Para pagarla necesitas internet.'
+        : payable
+        ? null
+        : payableFromLabel(payableFrom!);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CascaSpacing.space2,
@@ -145,7 +165,17 @@ class _PayCommissionState extends ConsumerState<_PayCommission> {
           'Comisión de ${commission.referrerName}: ${formatMoney(commission.amount)}',
           textAlign: TextAlign.center,
         ),
-        if (canPay && !_decided && commission.status == pendingCommissionStatus)
+        if (notice != null)
+          Text(
+            notice,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: context.casca.textSecondary),
+          ),
+        if (canPay &&
+            notice == null &&
+            !_decided &&
+            commission.status == pendingCommissionStatus)
           Wrap(
             alignment: WrapAlignment.center,
             spacing: CascaSpacing.space2,

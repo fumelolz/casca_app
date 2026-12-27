@@ -58,6 +58,10 @@ class PendingSalesRepository {
                 'soldOnUtc': soldOn,
                 'cashReceived': draft.cashReceivedCents / 100,
                 'items': draft.items,
+                if (draft.referrer case final referrer?) ...{
+                  'referrerId': referrer.id,
+                  'referrerRatePercent': referrer.ratePercent,
+                },
               }),
             ),
           );

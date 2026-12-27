@@ -5,7 +5,6 @@ import 'package:casca_app/core/customers/customer_selector.dart';
 import 'package:casca_app/core/referrers/referrer_models.dart';
 import 'package:casca_app/core/referrers/referrer_picker_modal.dart';
 import 'package:casca_app/core/referrers/referrer_rules.dart';
-import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_referrer_provider.dart';
 import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
@@ -34,8 +33,6 @@ class PosReferrerField extends ConsumerWidget {
     if (!canSelect) return const SizedBox.shrink();
 
     final referrer = ref.watch(saleReferrerProvider);
-    final offline = ref.watch(offlineModeProvider);
-    if (referrer == null && offline) return const SizedBox.shrink();
     void choose() => _choose(context, ref);
 
     return Padding(
@@ -53,7 +50,7 @@ class PosReferrerField extends ConsumerWidget {
               label: 'Referidor',
               name: referrer.name,
               emptyLabel: '',
-              onChoose: offline ? null : choose,
+              onChoose: choose,
               onClear: () =>
                   ref.read(saleReferrerProvider.notifier).select(null),
             ),

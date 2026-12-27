@@ -8,6 +8,8 @@ import 'package:casca_app/core/payments/payment_rules.dart';
 import 'package:casca_app/core/referrers/referrer_models.dart';
 import 'package:casca_app/core/referrers/referrer_repository.dart';
 import 'package:casca_app/core/referrers/referrer_rules.dart';
+import 'package:casca_app/core/sync/offline_mode.dart';
+import 'package:casca_app/core/sync/offline_storage.dart';
 import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -23,6 +25,10 @@ final activeReferrerSearchProvider = FutureProvider.autoDispose
       ref.onDispose(() => cancelled = true);
       if (term.isNotEmpty) await Future<void>.delayed(referrerSearchDelay);
       if (cancelled) return const [];
+      if (ref.read(offlineModeProvider)) {
+        final saved = await ref.read(offlineStorageProvider).readReferrers();
+        return searchReferrers(saved, term);
+      }
       return ref
           .read(referrerRepositoryProvider)
           .getReferrers(search: term, active: true);
