@@ -18,6 +18,9 @@ class ReferrerModel {
     this.phone,
     this.notes,
     this.balance,
+    this.salesCount,
+    this.salesTotal,
+    this.netCommissions,
   });
 
   factory ReferrerModel.fromJson(Map<String, dynamic> json) {
@@ -29,6 +32,9 @@ class ReferrerModel {
       phone: json['phone'] as String?,
       notes: json['notes'] as String?,
       balance: (json['balance'] as num?)?.toDouble(),
+      salesCount: json['salesCount'] as int?,
+      salesTotal: (json['salesTotal'] as num?)?.toDouble(),
+      netCommissions: (json['netCommissions'] as num?)?.toDouble(),
     );
   }
 
@@ -45,6 +51,9 @@ class ReferrerModel {
   final String? phone;
   final String? notes;
   final double? balance;
+  final int? salesCount;
+  final double? salesTotal;
+  final double? netCommissions;
 }
 
 class CommissionModel {
@@ -178,6 +187,44 @@ class CommissionSettlementModel {
   final DateTime createdAt;
   final List<CommissionModel> commissions;
   final List<CommissionAdjustmentModel> adjustments;
+}
+
+class ReferrerHistoryEntryModel {
+  const ReferrerHistoryEntryModel({
+    required this.type,
+    required this.occurredAt,
+    required this.userName,
+    required this.amount,
+    this.saleNumber,
+    this.saleId,
+    this.note,
+    this.settlement,
+  });
+
+  factory ReferrerHistoryEntryModel.fromJson(Map<String, dynamic> json) {
+    final settlement = json['settlement'] as Map<String, dynamic>?;
+    return ReferrerHistoryEntryModel(
+      type: json['type'] as String,
+      occurredAt: DateTime.parse(json['occurredOnUtc'] as String),
+      userName: json['userName'] as String? ?? '',
+      amount: _amount(json['amount']),
+      saleNumber: json['saleNumber'] as String?,
+      saleId: json['saleId'] as String?,
+      note: json['note'] as String?,
+      settlement: settlement == null
+          ? null
+          : CommissionSettlementModel.fromJson(settlement),
+    );
+  }
+
+  final String type;
+  final DateTime occurredAt;
+  final String userName;
+  final double amount;
+  final String? saleNumber;
+  final String? saleId;
+  final String? note;
+  final CommissionSettlementModel? settlement;
 }
 
 class SaleCommissionModel {

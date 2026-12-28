@@ -43,11 +43,15 @@ double? parseRate(String text) {
   return rate == null || rate <= 0 || rate > 100 ? null : rate;
 }
 
+String balanceState(double balance) => switch (toCents(balance)) {
+  0 => 'Al corriente',
+  > 0 => 'Por pagar',
+  _ => 'Por recuperar',
+};
+
 String balanceLabel(double balance) {
-  final cents = toCents(balance.abs());
-  if (cents == 0) return 'Sin saldo';
-  final amount = formatMoney(cents / 100);
-  return balance < 0 ? 'Debe $amount' : 'Por pagar $amount';
+  final state = balanceState(balance);
+  return toCents(balance) == 0 ? state : '$state ${formatMoney(balance.abs())}';
 }
 
 String adjustmentLabel(CommissionAdjustmentModel adjustment) {

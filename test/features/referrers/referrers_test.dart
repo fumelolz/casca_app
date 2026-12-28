@@ -45,6 +45,22 @@ const _debt = {
   'createdOnUtc': '2026-12-21T16:00:00Z',
 };
 
+Map<String, dynamic> _entry(
+  String type,
+  num amount, {
+  String? saleNumber,
+  Map<String, dynamic>? settlement,
+}) => {
+  'type': type,
+  'occurredOnUtc': '2026-12-21T16:00:00Z',
+  'userName': 'Ana',
+  'amount': amount,
+  'saleNumber': saleNumber,
+  'saleId': saleNumber == null ? null : 's1',
+  'note': null,
+  'settlement': settlement,
+};
+
 class _Server {
   bool shiftOpen = true;
   bool totalChanged = false;
@@ -55,6 +71,8 @@ class _Server {
     _commission('c2', 'V-102', 150),
   ];
   List<Map<String, dynamic>> adjustments = [];
+  List<Map<String, dynamic>> history = [];
+  int? historyTotal;
   final requests = <RequestOptions>[];
 
   List<RequestOptions> sent(String method, String path) => requests
@@ -74,6 +92,9 @@ class _Server {
     'notes': null,
     'active': true,
     'balance': _balance,
+    'salesCount': 12,
+    'salesTotal': 12074.07,
+    'netCommissions': 1608.68,
   };
 
   Future<ResponseBody> handle(RequestOptions options) async {
@@ -97,20 +118,20 @@ class _Server {
               ],
             }, 400);
     }
+    if (path.endsWith('/commissions/history')) {
+      return jsonResponse({
+        'data': {
+          'items': history,
+          'page': 1,
+          'pageSize': 10,
+          'totalCount': historyTotal ?? history.length,
+          'totalPages': 1,
+          'hasNextPage': false,
+          'hasPreviousPage': false,
+        },
+      }, 200);
+    }
     if (path.endsWith('/commission-settlements')) {
-      if (options.method == 'GET') {
-        return jsonResponse({
-          'data': {
-            'items': <Object?>[],
-            'page': 1,
-            'pageSize': 10,
-            'totalCount': 0,
-            'totalPages': 0,
-            'hasNextPage': false,
-            'hasPreviousPage': false,
-          },
-        }, 200);
-      }
       if (networkFailures > 0) {
         networkFailures--;
         return jsonResponse({'message': 'Sin respuesta'}, 503);
@@ -237,6 +258,10 @@ Future<void> _pump(
         builder: (_, _) => const Scaffold(body: ReferrerListPage()),
       ),
       GoRoute(
+        path: AppRoutes.saleDetail,
+        builder: (_, state) => Text('Venta ${state.uri}'),
+      ),
+      GoRoute(
         path: AppRoutes.referrerDetail,
         builder: (_, state) => Scaffold(
           body: ReferrerDetailPage(
@@ -282,8 +307,8 @@ void main() {
 
   test('el saldo nunca se muestra negativo', () {
     expect(balanceLabel(450), r'Por pagar $450.00');
-    expect(balanceLabel(-300), r'Debe $300.00');
-    expect(balanceLabel(0), 'Sin saldo');
+    expect(balanceLabel(-300), r'Por recuperar $300.00');
+    expect(balanceLabel(0), 'Al corriente');
   });
 
   test('el porcentaje es mayor que 0 y hasta 100', () {
@@ -296,7 +321,9 @@ void main() {
   testWidgets('registra un referidor con nombre y porcentaje', (tester) async {
     final server = _Server();
     await _pump(tester, server, location: AppRoutes.referrers);
-    expect(find.text(r'15 % · Por pagar $450.00'), findsOneWidget);
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text(r'$1,608.68'), findsOneWidget);
+    expect(find.text(r'Por pagar $450.00'), findsOneWidget);
 
     await _tap(tester, _button('Nuevo referidor'));
     expect(find.text('Teléfono'), findsNothing);
@@ -434,7 +461,7 @@ void main() {
 
     expect(find.text('Descuento por venta V-090 cancelada'), findsOneWidget);
     expect(_enabled(tester, _button(r'Pagar $150.00')), isTrue);
-    await _tap(tester, find.byType(CascaCheckbox).first);
+    await _tap(tester, find.byType(CascaCheckbox).at(1));
 
     expect(_enabled(tester, _button('Pagar')), isFalse);
     expect(
@@ -487,7 +514,7 @@ void main() {
       permissions: ['referrer.viewcommissions'],
     );
 
-    expect(find.text('Venta V-101'), findsOneWidget);
+    expect(find.text('V-101'), findsOneWidget);
     expect(find.byType(CascaCheckbox), findsNothing);
     expect(find.textContaining('Pagar'), findsNothing);
     expect(_button('Editar'), findsNothing);
@@ -519,7 +546,7 @@ void main() {
       find.text('Las comisiones se pagan en el momento de la venta.'),
       findsOneWidget,
     );
-    await _tap(tester, find.text('Cambiar'));
+    await _tap(tester, find.text('Configurar pagos'));
     await _tap(tester, find.text('En el momento de la venta'));
     await _tap(tester, find.text('Después de unos días').last);
     await _tap(tester, _button('Guardar'));
@@ -562,8 +589,93 @@ void main() {
     await _pump(tester, server);
 
     expect(find.textContaining('Se puede pagar desde el 05/01/2099'), findsOne);
-    expect(find.byType(CascaCheckbox), findsOneWidget);
+    expect(find.byType(CascaCheckbox), findsNWidgets(2));
+    expect(find.text('En espera'), findsOneWidget);
     expect(_button(r'Pagar $300.00'), findsOneWidget);
+  });
+
+  testWidgets('si solo debe, el descuento se ve en el historial', (
+    tester,
+  ) async {
+    final server = _Server()
+      ..commissions = []
+      ..adjustments = [_debt]
+      ..historyTotal = 12
+      ..history = [
+        _entry('SaleCancelled', 300, saleNumber: 'V-090'),
+        _entry(
+          'CommissionPaid',
+          300,
+          settlement: {
+            'id': 'p1',
+            'referrerName': 'Juan Pérez',
+            'commissionsTotal': 300,
+            'paidAmount': 300,
+            'method': 0,
+            'cashRegisterName': 'Caja principal',
+            'createdByUserName': 'Ana',
+            'createdOnUtc': '2026-12-21T16:00:00Z',
+            'commissions': [_commission('c0', 'V-090', 300)],
+            'adjustments': <Object?>[],
+          },
+        ),
+        _entry('CommissionEarned', 300, saleNumber: 'V-090'),
+      ];
+    await _pump(tester, server, width: 390);
+
+    expect(find.text('Por recuperar'), findsOneWidget);
+    expect(find.text(r'$300.00'), findsOneWidget);
+    expect(find.text('Se descontará de sus próximas comisiones.'), findsOne);
+    expect(find.text('Comisiones pendientes'), findsNothing);
+    expect(
+      find.text(r'Se descontaron $300.00 por cancelación de la venta V-090'),
+      findsOneWidget,
+    );
+    expect(find.text(r'Comisión de $300.00 por la venta V-090'), findsOne);
+    expect(find.text('Ana en Caja principal'), findsOneWidget);
+
+    await _tap(tester, find.bySemanticsLabel('Página siguiente'));
+    expect(
+      server.sent('GET', '/commissions/history').last.queryParameters['page'],
+      2,
+    );
+
+    await _tap(tester, find.text(r'Pago de $300.00 en efectivo'));
+    expect(find.text('Pago de comisiones'), findsOneWidget);
+  });
+
+  testWidgets('el folio del historial abre la venta si tiene permiso', (
+    tester,
+  ) async {
+    const title = r'Comisión de $300.00 por la venta V-090';
+    _Server server() =>
+        _Server()
+          ..history = [_entry('CommissionEarned', 300, saleNumber: 'V-090')];
+    await _pump(tester, server());
+    await _tap(tester, find.text(title));
+    expect(find.text(title), findsOneWidget);
+
+    await _pump(
+      tester,
+      server(),
+      permissions: [..._allPermissions, 'sale.view'],
+    );
+    await _tap(tester, find.text(title));
+    expect(find.text('Venta /sales/s1?referidor=r1'), findsOneWidget);
+  });
+
+  testWidgets('en teléfono la lista y el resumen muestran el rendimiento', (
+    tester,
+  ) async {
+    await _pump(tester, _Server(), location: AppRoutes.referrers, width: 360);
+    expect(find.text('15 % · 12 ventas'), findsOneWidget);
+    expect(find.text('Por pagar'), findsOneWidget);
+    expect(find.text(r'$450.00'), findsOneWidget);
+
+    await _tap(tester, find.text('Juan Pérez'));
+    expect(find.text(r'$12,074.07'), findsOneWidget);
+    expect(find.text(r'$1,608.68'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('perdonar la deuda pide el motivo', (tester) async {
@@ -586,8 +698,8 @@ void main() {
       'amount': 300.0,
       'reason': 'Se mudó',
     });
-    expect(find.text('Sin saldo'), findsOneWidget);
-    expect(find.text('Deuda perdonada: Se mudó'), findsOneWidget);
+    expect(find.text('Al corriente'), findsOneWidget);
+    expect(server.sent('GET', '/commissions/history'), hasLength(2));
     expect(_button('Perdonar deuda'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -615,7 +727,7 @@ void main() {
       sent.first.headers['Idempotency-Key'],
       sent.last.headers['Idempotency-Key'],
     );
-    expect(find.text(r'Debe $200.00'), findsOneWidget);
+    expect(find.text(r'Por recuperar $200.00'), findsOneWidget);
   });
 
   testWidgets('sin turno abierto no recibe efectivo', (tester) async {

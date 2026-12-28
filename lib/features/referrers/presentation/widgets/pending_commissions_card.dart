@@ -7,9 +7,8 @@ import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/shared/formatters/date_formatters.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
-import 'package:casca_app/shared/ui/casca_card.dart';
-import 'package:casca_app/shared/ui/casca_checkbox.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
+import 'package:casca_app/shared/ui/casca_table.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,72 +46,60 @@ class _PendingCommissionsCardState
         (s) => s.session?.hasPermission(payCommissionsPermission) ?? false,
       ),
     );
-    final payout = CommissionPayout([
+    final payable = account.commissions.where(_canBePaid).toList();
+    final selectable = canPay ? payable : const <CommissionModel>[];
+    final readOnly = [
       for (final commission in account.commissions)
-        if (_canBePaid(commission) && !_excluded.contains(commission.id))
-          commission,
+        if (!canPay || !_canBePaid(commission)) commission,
+    ];
+    final payout = CommissionPayout([
+      for (final commission in payable)
+        if (!_excluded.contains(commission.id)) commission,
     ], account.adjustments);
     final missing = -payout.totalCents;
-    final hasPayable = account.commissions.any(
-      (commission) => _canBePaid(commission),
-    );
+    final hasPayable = payable.isNotEmpty;
 
-    return CascaCard(
-      title: 'Comisiones pendientes',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: CascaSpacing.space3,
-        children: [
-          if (account.commissions.isEmpty && account.adjustments.isEmpty)
-            Text('No hay comisiones por pagar.', style: textTheme.bodyMedium),
-          for (final commission in account.commissions)
-            _EntryRow(
-              title: 'Venta ${commission.saleNumber}',
-              subtitle: [
-                '${formatDate(commission.soldAt)} · ${formatRate(commission.ratePercent)} de ${formatMoney(commission.saleTotal)}',
-                if (commission.payableFrom case final payableFrom?
-                    when !_canBePaid(commission))
-                  payableFromLabel(payableFrom),
-              ].join('\n'),
-              amount: commission.amount,
-              leading: canPay && _canBePaid(commission)
-                  ? CascaCheckbox(
-                      value: !_excluded.contains(commission.id),
-                      semanticLabel: 'Pagar venta ${commission.saleNumber}',
-                      onChanged: (selected) => setState(
-                        () => selected
-                            ? _excluded.remove(commission.id)
-                            : _excluded.add(commission.id),
-                      ),
-                    )
-                  : null,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CascaSpacing.space3,
+      children: [
+        Text('Comisiones pendientes', style: textTheme.titleSmall),
+        if (selectable.isNotEmpty)
+          _CommissionsTable(
+            commissions: selectable,
+            selectedKeys: {for (final item in payout.commissions) item.id},
+            onSelectionChanged: (selected) => setState(() {
+              _excluded
+                ..clear()
+                ..addAll([
+                  for (final commission in selectable)
+                    if (!selected.contains(commission.id)) commission.id,
+                ]);
+            }),
+          ),
+        if (selectable.isNotEmpty && readOnly.isNotEmpty)
+          Text('En espera', style: textTheme.titleSmall),
+        if (readOnly.isNotEmpty) _CommissionsTable(commissions: readOnly),
+        for (final adjustment in account.adjustments)
+          _AdjustmentRow(adjustment: adjustment),
+        if (missing > 0 && hasPayable)
+          Text(
+            'Faltan ${formatMoney(missing / 100)} por descontar para poder pagarle.',
+            style: textTheme.bodyMedium?.copyWith(
+              color: context.casca.textSecondary,
             ),
-          for (final adjustment in account.adjustments)
-            _EntryRow(
-              title: adjustmentLabel(adjustment),
-              amount: adjustment.amount,
+          ),
+        if (canPay && hasPayable)
+          Align(
+            alignment: Alignment.centerRight,
+            child: CascaButton(
+              label: payout.canPay
+                  ? 'Pagar ${formatMoney(payout.totalCents / 100)}'
+                  : 'Pagar',
+              onPressed: payout.canPay ? () => _pay(payout) : null,
             ),
-          if (missing > 0)
-            Text(
-              !hasPayable
-                  ? 'Se descontará de sus próximas comisiones.'
-                  : 'Faltan ${formatMoney(missing / 100)} por descontar para poder pagarle.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: context.casca.textSecondary,
-              ),
-            ),
-          if (canPay && hasPayable)
-            Align(
-              alignment: Alignment.centerRight,
-              child: CascaButton(
-                label: payout.canPay
-                    ? 'Pagar ${formatMoney(payout.totalCents / 100)}'
-                    : 'Pagar',
-                onPressed: payout.canPay ? () => _pay(payout) : null,
-              ),
-            ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
@@ -120,44 +107,144 @@ class _PendingCommissionsCardState
 bool _canBePaid(CommissionModel commission) =>
     isPayable(commission.payableFrom, soldAt: commission.soldAt);
 
-class _EntryRow extends StatelessWidget {
-  const _EntryRow({
-    required this.title,
-    required this.amount,
-    this.subtitle,
-    this.leading,
+class _CommissionsTable extends StatelessWidget {
+  const _CommissionsTable({
+    required this.commissions,
+    this.selectedKeys,
+    this.onSelectionChanged,
   });
 
-  final String title;
-  final double amount;
-  final String? subtitle;
-  final Widget? leading;
+  final List<CommissionModel> commissions;
+  final Set<String>? selectedKeys;
+  final ValueChanged<Set<String>>? onSelectionChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) => CascaTable<CommissionModel>(
+        columns: _columns(
+          compact: constraints.maxWidth < cascaTableCompactBreakpoint,
+        ),
+        rows: commissions,
+        rowKey: (commission) => commission.id,
+        selectedKeys: selectedKeys,
+        onSelectionChanged: onSelectionChanged,
+      ),
+    );
+  }
+}
+
+List<CascaTableColumn<CommissionModel>> _columns({required bool compact}) => [
+  CascaTableColumn(
+    id: 'sale',
+    header: 'Venta',
+    flex: 3,
+    showOnCompact: true,
+    cellBuilder: (_, commission) =>
+        _SaleCell(commission: commission, compact: compact),
+  ),
+  CascaTableColumn(
+    id: 'date',
+    header: 'Fecha',
+    flex: 2,
+    cellBuilder: (_, commission) => _ValueCell(formatDate(commission.soldAt)),
+  ),
+  CascaTableColumn(
+    id: 'total',
+    header: 'Total de la venta',
+    flex: 2,
+    align: CascaTableAlign.end,
+    cellBuilder: (_, commission) =>
+        _ValueCell(formatMoney(commission.saleTotal)),
+  ),
+  CascaTableColumn(
+    id: 'rate',
+    header: 'Porcentaje',
+    flex: 2,
+    align: CascaTableAlign.end,
+    cellBuilder: (_, commission) =>
+        _ValueCell(formatRate(commission.ratePercent)),
+  ),
+  CascaTableColumn(
+    id: 'amount',
+    header: 'Comisión',
+    flex: 2,
+    align: CascaTableAlign.end,
+    showOnCompact: true,
+    cellBuilder: (context, commission) => Text(
+      formatMoney(commission.amount),
+      style: Theme.of(context).textTheme.titleSmall,
+    ),
+  ),
+];
+
+class _SaleCell extends StatelessWidget {
+  const _SaleCell({required this.commission, required this.compact});
+
+  final CommissionModel commission;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final details = [
+      if (compact)
+        '${formatDate(commission.soldAt)} · ${formatRate(commission.ratePercent)} de ${formatMoney(commission.saleTotal)}',
+      if (commission.payableFrom case final payableFrom?
+          when !_canBePaid(commission))
+        payableFromLabel(payableFrom),
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(commission.saleNumber, style: textTheme.bodyMedium),
+        for (final detail in details)
+          Text(
+            detail,
+            style: textTheme.bodySmall?.copyWith(
+              color: context.casca.textSecondary,
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _ValueCell extends StatelessWidget {
+  const _ValueCell(this.value);
+
+  final String value;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(value, style: Theme.of(context).textTheme.bodyMedium);
+}
+
+class _AdjustmentRow extends StatelessWidget {
+  const _AdjustmentRow({required this.adjustment});
+
+  final CommissionAdjustmentModel adjustment;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Row(
-      spacing: CascaSpacing.space3,
-      children: [
-        ?leading,
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: textTheme.bodyMedium),
-              if (subtitle case final subtitle?)
-                Text(
-                  subtitle,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: context.casca.textSecondary,
-                  ),
-                ),
-            ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: CascaSpacing.space4),
+      child: Row(
+        spacing: CascaSpacing.space3,
+        children: [
+          Expanded(
+            child: Text(
+              adjustmentLabel(adjustment),
+              style: textTheme.bodyMedium,
+            ),
           ),
-        ),
-        Text(formatMoney(amount), style: textTheme.titleSmall),
-      ],
+          Text(formatMoney(adjustment.amount), style: textTheme.titleSmall),
+        ],
+      ),
     );
   }
 }

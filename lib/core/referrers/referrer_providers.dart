@@ -14,7 +14,7 @@ import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const Duration referrerSearchDelay = Duration(milliseconds: 300);
-const int settlementsPageSize = 10;
+const int referrerHistoryPageSize = 10;
 
 final activeReferrerSearchProvider = FutureProvider.autoDispose
     .family<List<ReferrerModel>, String>(retry: (_, _) => null, (
@@ -41,18 +41,18 @@ final referrerAccountProvider = refreshableFamily<ReferrerAccountModel, String>(
   },
 );
 
-typedef SettlementsQuery = ({String referrerId, int page});
+typedef ReferrerHistoryQuery = ({String referrerId, int page});
 
-final commissionSettlementsProvider =
+final referrerHistoryProvider =
     refreshableFamily<
-      PagedResponse<CommissionSettlementModel>,
-      SettlementsQuery
+      PagedResponse<ReferrerHistoryEntryModel>,
+      ReferrerHistoryQuery
     >((read, query) {
       read(authControllerProvider.select((s) => s.session?.activeStore.id));
-      return read(referrerRepositoryProvider).getSettlements(
+      return read(referrerRepositoryProvider).getHistory(
         query.referrerId,
         page: query.page,
-        pageSize: settlementsPageSize,
+        pageSize: referrerHistoryPageSize,
       );
     });
 
@@ -95,7 +95,7 @@ class CommissionSettlementController
       final error = result.error;
       if (error is! ApiException || !error.isUnreachable) {
         ref.invalidate(referrerAccountProvider(referrerId));
-        ref.invalidate(commissionSettlementsProvider);
+        ref.invalidate(referrerHistoryProvider);
         ref.invalidate(currentShiftProvider);
       }
       state = result;

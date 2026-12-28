@@ -9,9 +9,11 @@ import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/referrers/presentation/providers/referrer_providers.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/pending_commissions_card.dart';
+import 'package:casca_app/features/referrers/presentation/widgets/referrer_balance_chip.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/referrer_form_modal.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/referrer_debt_modal.dart';
-import 'package:casca_app/features/referrers/presentation/widgets/settlement_history.dart';
+import 'package:casca_app/features/referrers/presentation/widgets/referrer_history.dart';
+import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_breadcrumb.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
@@ -26,6 +28,7 @@ import 'package:material_ui/material_ui.dart';
 
 const double _maxWidth = 880;
 const double _skeletonHeight = 160;
+const double _wideSummary = 560;
 
 class ReferrerDetailPage extends ConsumerWidget {
   const ReferrerDetailPage({super.key, required this.referrerId});
@@ -46,7 +49,7 @@ class ReferrerDetailPage extends ConsumerWidget {
       },
       child: CascaRefresh(
         onRefresh: () async {
-          ref.invalidate(commissionSettlementsProvider);
+          ref.invalidate(referrerHistoryProvider);
           await ref
               .read(referrerAccountProvider(referrerId).notifier)
               .refresh();
@@ -129,8 +132,9 @@ class ReferrerDetailPage extends ConsumerWidget {
           balance: value.balance,
           canManage: canManage,
         ),
-        PendingCommissionsCard(account: value),
-        SettlementHistory(referrerId: referrerId),
+        if (value.commissions.isNotEmpty)
+          PendingCommissionsCard(account: value),
+        ReferrerHistory(referrerId: referrerId),
       ],
     );
   }
@@ -152,27 +156,55 @@ class _Summary extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return CascaCard(
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: CascaSpacing.space3,
-        runSpacing: CascaSpacing.space2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: CascaSpacing.space4,
         children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: CascaSpacing.space1,
-            children: [
-              Text(balanceLabel(balance), style: textTheme.titleLarge),
-              Text(
-                [
-                  'Comisión de ${formatRate(referrer.ratePercent)}',
-                  ?referrer.phone,
-                ].join(' · '),
-                style: textTheme.bodySmall,
-              ),
-            ],
+          if (referrer.phone != null || !referrer.active)
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: CascaSpacing.space2,
+              children: [
+                if (referrer.phone case final phone?)
+                  Text(phone, style: textTheme.bodySmall),
+                if (!referrer.active)
+                  const CascaStatusChip(label: 'Desactivado'),
+              ],
+            ),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth < _wideSummary ? 2 : 4;
+              final width =
+                  (constraints.maxWidth - CascaSpacing.space3 * (columns - 1)) /
+                  columns;
+              return Wrap(
+                spacing: CascaSpacing.space3,
+                runSpacing: CascaSpacing.space4,
+                children: [
+                  for (final (label, value) in _metrics(
+                    textTheme,
+                    compact: columns == 2,
+                  ))
+                    SizedBox(
+                      width: width.floorToDouble(),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: CascaSpacing.space1,
+                        children: [
+                          Text(label, style: textTheme.bodySmall),
+                          value,
+                        ],
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
-          if (!referrer.active) const CascaStatusChip(label: 'Desactivado'),
+          if (toCents(balance) < 0)
+            Text(
+              'Se descontará de sus próximas comisiones.',
+              style: textTheme.bodySmall,
+            ),
           if (canManage && toCents(balance) < 0)
             Wrap(
               spacing: CascaSpacing.space2,
@@ -197,5 +229,25 @@ class _Summary extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  List<(String, Widget)> _metrics(
+    TextTheme textTheme, {
+    required bool compact,
+  }) {
+    Widget amount(double? value) => Text(
+      value == null ? '—' : formatMoney(value),
+      style: textTheme.titleMedium,
+    );
+
+    return [
+      (
+        'Comisión',
+        Text(formatRate(referrer.ratePercent), style: textTheme.titleMedium),
+      ),
+      ('Ventas generadas', amount(referrer.salesTotal)),
+      ('Comisiones netas', amount(referrer.netCommissions)),
+      ('Saldo', ReferrerBalanceChip(balance: balance, compact: compact)),
+    ];
   }
 }

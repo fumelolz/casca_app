@@ -42,6 +42,7 @@ abstract final class AppRoutes {
   static const sales = '/sales';
   static const saleDetail = '/sales/:saleId';
   static const saleShiftParameter = 'turno';
+  static const saleReferrerParameter = 'referidor';
 
   static const priceLists = '/price-lists';
   static const priceListDetail = '/price-lists/:priceListId';
@@ -55,10 +56,18 @@ abstract final class AppRoutes {
 
   static String shiftDetailFor(String shiftId) => '$shiftHistory/$shiftId';
 
-  static String saleDetailFor(String saleId, {String? shiftId}) {
+  static String saleDetailFor(
+    String saleId, {
+    String? shiftId,
+    String? referrerId,
+  }) {
+    final origin = {
+      saleShiftParameter: ?shiftId,
+      saleReferrerParameter: ?referrerId,
+    };
     return Uri(
       path: '$sales/$saleId',
-      queryParameters: shiftId == null ? null : {saleShiftParameter: shiftId},
+      queryParameters: origin.isEmpty ? null : origin,
     ).toString();
   }
 

@@ -178,6 +178,7 @@ class ReferrerDebtController extends Notifier<AsyncValue<void>> {
       final error = result.error;
       if (error is! ApiException || !error.isUnreachable) {
         ref.invalidate(referrerAccountProvider(referrerId));
+        ref.invalidate(referrerHistoryProvider);
         ref.invalidate(currentShiftProvider);
       }
       state = result;

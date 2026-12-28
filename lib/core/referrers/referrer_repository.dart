@@ -9,6 +9,7 @@ abstract final class ReferrerEndpoints {
   static const String commissions = '/api/v1/commissions';
   static const String settlements = '/api/v1/commission-settlements';
   static const String adjustments = '/api/v1/commission-adjustments';
+  static const String history = '$commissions/history';
   static const String summary = '$commissions/summary';
   static const String settings = '$referrers/settings';
 
@@ -59,17 +60,17 @@ class ReferrerRepository {
     );
   }
 
-  Future<PagedResponse<CommissionSettlementModel>> getSettlements(
+  Future<PagedResponse<ReferrerHistoryEntryModel>> getHistory(
     String referrerId, {
     required int page,
     required int pageSize,
   }) {
     return _api.get(
-      ReferrerEndpoints.settlements,
+      ReferrerEndpoints.history,
       query: {'referrerId': referrerId, 'page': page, 'pageSize': pageSize},
       decode: (data) => PagedResponse.fromJson(
         data as Map<String, dynamic>,
-        CommissionSettlementModel.fromJson,
+        ReferrerHistoryEntryModel.fromJson,
       ),
     );
   }

@@ -8,7 +8,10 @@ import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/referrers/presentation/providers/referrer_providers.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/commission_summary_card.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/payout_delay_modal.dart';
+import 'package:casca_app/features/referrers/presentation/widgets/referrer_balance_chip.dart';
 import 'package:casca_app/features/referrers/presentation/widgets/referrer_form_modal.dart';
+import 'package:casca_app/features/referrers/domain/referrer_history_rules.dart';
+import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_filter_bar.dart';
 import 'package:casca_app/shared/ui/casca_link.dart';
@@ -22,31 +25,72 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final _columns = <CascaTableColumn<ReferrerModel>>[
+List<CascaTableColumn<ReferrerModel>> _columns({
+  required bool compact,
+  required bool showAccount,
+}) => [
   CascaTableColumn(
     id: 'name',
     header: 'Referidor',
-    flex: 4,
+    flex: 3,
     showOnCompact: true,
-    cellBuilder: (context, referrer) => CascaTableTwoLineCell(
+    cellBuilder: (_, referrer) => CascaTableTwoLineCell(
       title: referrer.name,
-      subtitle: [
-        formatRate(referrer.ratePercent),
-        if (referrer.balance case final balance?) balanceLabel(balance),
-      ].join(' · '),
+      subtitle: compact
+          ? [
+              formatRate(referrer.ratePercent),
+              if (referrer.salesCount case final count?) salesCountLabel(count),
+              if (!referrer.active) 'Desactivado',
+            ].join(' · ')
+          : referrer.phone ?? '',
     ),
   ),
+  CascaTableColumn(
+    id: 'rate',
+    header: 'Comisión',
+    flex: 2,
+    cellBuilder: (_, referrer) => Text(formatRate(referrer.ratePercent)),
+  ),
+  if (showAccount) ...[
+    CascaTableColumn(
+      id: 'sales',
+      header: 'Ventas',
+      flex: 2,
+      cellBuilder: (_, referrer) => Text('${referrer.salesCount ?? '—'}'),
+    ),
+    CascaTableColumn(
+      id: 'net',
+      header: 'Comisiones netas',
+      flex: 3,
+      cellBuilder: (_, referrer) => Text(_money(referrer.netCommissions)),
+    ),
+    CascaTableColumn(
+      id: 'balance',
+      header: 'Saldo',
+      flex: 3,
+      showOnCompact: true,
+      cellBuilder: (_, referrer) => switch (referrer.balance) {
+        final balance? => ReferrerBalanceChip(
+          balance: balance,
+          compact: compact,
+        ),
+        null => const Text('—'),
+      },
+    ),
+  ],
   CascaTableColumn(
     id: 'status',
     header: 'Estado',
     flex: 2,
-    showOnCompact: true,
-    cellBuilder: (context, referrer) => CascaStatusChip(
+    showOnCompact: !showAccount,
+    cellBuilder: (_, referrer) => CascaStatusChip(
       label: referrer.active ? 'Activo' : 'Desactivado',
       tone: referrer.active ? CascaChipTone.success : CascaChipTone.neutral,
     ),
   ),
 ];
+
+String _money(double? amount) => amount == null ? '—' : formatMoney(amount);
 
 class ReferrerListPage extends ConsumerWidget {
   const ReferrerListPage({super.key});
@@ -112,38 +156,50 @@ class ReferrerListPage extends ConsumerWidget {
                 onChanged: queryController.setStatus,
               ),
             ),
-            CascaTable<ReferrerModel>(
-              columns: _columns,
-              rows: value ?? const [],
-              rowKey: (referrer) => referrer.id,
-              loading: referrers.isLoading,
-              errorMessage: error == null || value != null
-                  ? null
-                  : apiErrorMessage(
-                      error,
-                      'No fue posible obtener los referidores.',
-                      forbidden: 'No tienes permiso para ver los referidores.',
+            LayoutBuilder(
+              builder: (context, constraints) => CascaTable<ReferrerModel>(
+                columns: _columns(
+                  compact: constraints.maxWidth < cascaTableCompactBreakpoint,
+                  showAccount: canViewAccount,
+                ),
+                rows: value ?? const [],
+                rowKey: (referrer) => referrer.id,
+                loading: referrers.isLoading,
+                errorMessage: error == null || value != null
+                    ? null
+                    : apiErrorMessage(
+                        error,
+                        'No fue posible obtener los referidores.',
+                        forbidden:
+                            'No tienes permiso para ver los referidores.',
+                      ),
+                onRetry: () => ref.invalidate(referrerListProvider),
+                emptyTitle: filtered
+                    ? 'No se encontraron referidores.'
+                    : 'No hay referidores.',
+                emptyMessage: filtered
+                    ? 'Prueba con otra búsqueda.'
+                    : 'Registra uno para agregarlo a tus ventas.',
+                rowActions: [
+                  if (canManage)
+                    CascaTableRowAction(
+                      label: 'Editar',
+                      onSelected: (referrer) => _edit(context, referrer),
                     ),
-              onRetry: () => ref.invalidate(referrerListProvider),
-              emptyTitle: filtered
-                  ? 'No se encontraron referidores.'
-                  : 'No hay referidores.',
-              emptyMessage: filtered
-                  ? 'Prueba con otra búsqueda.'
-                  : 'Registra uno para agregarlo a tus ventas.',
-              rowActions: [
-                if (canManage)
-                  CascaTableRowAction(
-                    label: 'Editar',
-                    onSelected: (referrer) => _edit(context, referrer),
-                  ),
-              ],
-              onRowTap: canViewAccount
-                  ? (referrer) => context.go(AppRoutes.referrerFor(referrer.id))
-                  : canManage
-                  ? (referrer) => _edit(context, referrer)
-                  : null,
+                ],
+                onRowTap: canViewAccount
+                    ? (referrer) =>
+                          context.go(AppRoutes.referrerFor(referrer.id))
+                    : canManage
+                    ? (referrer) => _edit(context, referrer)
+                    : null,
+              ),
             ),
+            if (canViewAccount)
+              Text(
+                'Ventas y comisiones netas son el total acumulado en esta sucursal.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
           ],
         ),
       ),
@@ -168,7 +224,7 @@ class _PayoutDelay extends ConsumerWidget {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         CascaLink(
-          label: 'Cambiar',
+          label: 'Configurar pagos',
           onTap: () => showCascaModal<void>(
             context: context,
             builder: (_) => PayoutDelayModal(days: days),

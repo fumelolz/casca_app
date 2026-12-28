@@ -31,18 +31,28 @@ import 'package:material_ui/material_ui.dart';
 const String _title = 'Detalle de la venta';
 
 class SaleDetailPage extends ConsumerWidget {
-  const SaleDetailPage({super.key, required this.saleId, this.shiftId});
+  const SaleDetailPage({
+    super.key,
+    required this.saleId,
+    this.shiftId,
+    this.referrerId,
+  });
 
   final String saleId;
   final String? shiftId;
+  final String? referrerId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final shiftId = this.shiftId;
-    final backLabel = shiftId == null ? 'Ventas realizadas' : 'Turno';
-    void back() => context.go(
-      shiftId == null ? AppRoutes.sales : AppRoutes.shiftDetailFor(shiftId),
-    );
+    final (backLabel, backRoute) = switch ((shiftId, referrerId)) {
+      (final shiftId?, _) => ('Turno', AppRoutes.shiftDetailFor(shiftId)),
+      (_, final referrerId?) => (
+        'Referidor',
+        AppRoutes.referrerFor(referrerId),
+      ),
+      _ => ('Ventas realizadas', AppRoutes.sales),
+    };
+    void back() => context.go(backRoute);
 
     return PopScope(
       canPop: false,

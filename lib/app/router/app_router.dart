@@ -193,6 +193,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 saleId: state.pathParameters['saleId']!,
                 shiftId:
                     state.uri.queryParameters[AppRoutes.saleShiftParameter],
+                referrerId:
+                    state.uri.queryParameters[AppRoutes.saleReferrerParameter],
               ),
             ),
           ),

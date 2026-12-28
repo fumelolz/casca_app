@@ -66,13 +66,13 @@ class _CommissionSummaryCardState extends ConsumerState<CommissionSummaryCard> {
             row('Comisiones generadas', summary.generated),
             if (summary.discounted != 0)
               row(
-                'Bajaron por cancelaciones y devoluciones',
+                'Ajustes por cancelaciones y devoluciones',
                 -summary.discounted,
               ),
             if (summary.forgiven != 0)
               row('Deudas perdonadas', summary.forgiven),
             Divider(color: context.casca.border),
-            row('Costo del periodo', summary.cost, style: textTheme.titleSmall),
+            row('Comisiones netas', summary.cost, style: textTheme.titleSmall),
             row('Pagado a referidores', summary.paid),
           ] else if (error == null || state.isLoading)
             const CascaSkeleton(height: CascaSpacing.space8)
