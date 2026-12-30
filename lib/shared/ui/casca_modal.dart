@@ -16,6 +16,9 @@ enum CascaModalSize {
   final double maxWidth;
 }
 
+enum CascaModalPosition { center, side }
+
+const Duration _sideDuration = Duration(milliseconds: 220);
 const Color _barrierColor = Color(0x520F172A);
 const double _closeSize = 44;
 const double _sheetMaxHeightFactor = 0.92;
@@ -24,6 +27,7 @@ Future<T?> showCascaModal<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   CascaModalSize size = CascaModalSize.md,
+  CascaModalPosition position = CascaModalPosition.center,
   bool dismissible = true,
 }) {
   final isMobile = MediaQuery.sizeOf(context).width <= mobileBreakpoint;
@@ -67,6 +71,45 @@ Future<T?> showCascaModal<T>({
     );
   }
 
+  if (position == CascaModalPosition.side) {
+    return showGeneralDialog<T>(
+      context: context,
+      barrierDismissible: dismissible,
+      barrierLabel: 'Cerrar',
+      barrierColor: _barrierColor,
+      transitionDuration: animation == null ? _sideDuration : Duration.zero,
+      transitionBuilder: (_, animation, _, child) => SlideTransition(
+        position: Tween(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOut)),
+        child: child,
+      ),
+      pageBuilder: (dialogContext, _, _) => PopScope(
+        canPop: dismissible,
+        child: Align(
+          alignment: Alignment.centerRight,
+          child: Material(
+            color: dialogContext.casca.surface,
+            child: SizedBox(
+              width: size.maxWidth,
+              height: double.infinity,
+              child: Padding(
+                padding: EdgeInsets.only(
+                  bottom: MediaQuery.viewInsetsOf(dialogContext).bottom,
+                ),
+                child: SafeArea(
+                  left: false,
+                  child: _FullHeight(child: builder(dialogContext)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   return showDialog<T>(
     context: context,
     barrierDismissible: dismissible,
@@ -88,18 +131,32 @@ Future<T?> showCascaModal<T>({
   );
 }
 
+class _FullHeight extends InheritedWidget {
+  const _FullHeight({required super.child});
+
+  static bool of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_FullHeight>() != null;
+
+  @override
+  bool updateShouldNotify(_FullHeight oldWidget) => false;
+}
+
 class CascaModal extends StatelessWidget {
   const CascaModal({
     super.key,
     required this.title,
     required this.child,
     this.actions = const [],
+    this.pinned,
+    this.summary,
     this.showCloseButton = true,
   });
 
   final String title;
   final Widget child;
   final List<Widget> actions;
+  final Widget? pinned;
+  final Widget? summary;
   final bool showCloseButton;
 
   @override
@@ -136,7 +193,18 @@ class CascaModal extends StatelessWidget {
               ),
             ),
           ),
+          if (pinned case final pinned?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                CascaSpacing.space5,
+                CascaSpacing.space4,
+                CascaSpacing.space5,
+                0,
+              ),
+              child: pinned,
+            ),
           Flexible(
+            fit: _FullHeight.of(context) ? FlexFit.tight : FlexFit.loose,
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(CascaSpacing.space5),
               child: child,
@@ -149,10 +217,22 @@ class CascaModal extends StatelessWidget {
                 border: Border(top: BorderSide(color: colors.border)),
               ),
               child: Wrap(
-                alignment: WrapAlignment.end,
+                alignment: summary == null
+                    ? WrapAlignment.end
+                    : WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: CascaSpacing.space3,
                 runSpacing: CascaSpacing.space2,
-                children: actions,
+                children: summary == null
+                    ? actions
+                    : [
+                        summary!,
+                        Wrap(
+                          spacing: CascaSpacing.space3,
+                          runSpacing: CascaSpacing.space2,
+                          children: actions,
+                        ),
+                      ],
               ),
             ),
         ],

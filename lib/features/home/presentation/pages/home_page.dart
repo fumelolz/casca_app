@@ -148,6 +148,7 @@ class _DashboardContent extends ConsumerWidget {
         ),
         DashboardBlock.topProducts => TopProductsPanel(
           products: summary.topProducts,
+          combos: summary.combos,
         ),
         DashboardBlock.lowStock => LowStockPanel(products: summary.lowStock),
         DashboardBlock.ordersToday ||

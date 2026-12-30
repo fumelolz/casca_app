@@ -4,13 +4,11 @@ import 'package:casca_app/app/theme/casca_typography.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/features/products/domain/product_variant_view_rules.dart';
 import 'package:casca_app/features/products/presentation/providers/product_variant_actions_provider.dart';
+import 'package:casca_app/features/products/presentation/widgets/move_button.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
-import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-
-const double _moveSize = 44;
 
 class VariantOrderModal extends ConsumerStatefulWidget {
   const VariantOrderModal({
@@ -63,12 +61,12 @@ class _VariantOrderModalState extends ConsumerState<VariantOrderModal> {
                   : textTheme.bodyMedium,
             ),
           ),
-          _MoveButton(
+          MoveButton(
             label: 'Subir $label',
             up: true,
             onPressed: index == 0 ? null : () => _move(items, index, -1),
           ),
-          _MoveButton(
+          MoveButton(
             label: 'Bajar $label',
             up: false,
             onPressed: index == items.length - 1
@@ -119,47 +117,6 @@ class _VariantOrderModalState extends ConsumerState<VariantOrderModal> {
               _row(group.values, position, value),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _MoveButton extends StatelessWidget {
-  const _MoveButton({
-    required this.label,
-    required this.up,
-    required this.onPressed,
-  });
-
-  final String label;
-  final bool up;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.casca;
-
-    return Semantics(
-      button: true,
-      enabled: onPressed != null,
-      label: label,
-      excludeSemantics: true,
-      child: InkResponse(
-        onTap: onPressed,
-        radius: _moveSize / 2,
-        child: SizedBox.square(
-          dimension: _moveSize,
-          child: Center(
-            child: RotatedBox(
-              quarterTurns: up ? 2 : 0,
-              child: CascaIcon(
-                CascaIcons.chevronDown,
-                size: CascaSpacing.space4,
-                color: onPressed == null ? colors.border : colors.textSecondary,
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }

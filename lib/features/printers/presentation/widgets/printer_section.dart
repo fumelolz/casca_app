@@ -22,6 +22,7 @@ class PrinterSection extends ConsumerWidget {
     required this.successMessage,
     required this.onSelect,
     required this.onTest,
+    this.testLabel = 'Imprimir prueba',
     this.rows = const [],
   });
 
@@ -33,13 +34,17 @@ class PrinterSection extends ConsumerWidget {
   final String? successMessage;
   final ValueChanged<PrinterDevice?> onSelect;
   final VoidCallback onTest;
+  final String testLabel;
   final List<Widget> rows;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
-    final scan = ref.watch(printerScanProvider);
+    final activeScan = ref.watch(printerScanProvider);
+    final scan = activeScan.requester == label
+        ? activeScan
+        : const PrinterScanState();
     final scanner = ref.read(printerScanProvider.notifier);
     final usb =
         ref.watch(devicePrinterProvider).transport == PrinterTransport.usb;
@@ -48,6 +53,8 @@ class PrinterSection extends ConsumerWidget {
     final searching = scan.scanning || scan.searched;
     Text message(String text, Color color) =>
         Text(text, style: textTheme.bodySmall?.copyWith(color: color));
+
+    void search() => scanner.start(label);
 
     void choose(PrinterDevice found) {
       ref.invalidate(printerScanProvider);
@@ -78,7 +85,7 @@ class PrinterSection extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 CascaButton(
-                  label: 'Imprimir prueba',
+                  label: testLabel,
                   variant: CascaButtonVariant.secondary,
                   loading: printing,
                   onPressed: () {
@@ -88,7 +95,7 @@ class PrinterSection extends ConsumerWidget {
                 ),
                 _PrinterMenu(
                   enabled: !printing,
-                  onChange: scanner.start,
+                  onChange: search,
                   onRemove: () => onSelect(null),
                 ),
               ],
@@ -105,16 +112,13 @@ class PrinterSection extends ConsumerWidget {
                       'una a la vez.',
             trailing: searching
                 ? null
-                : CascaButton(
-                    label: 'Buscar impresoras',
-                    onPressed: scanner.start,
-                  ),
+                : CascaButton(label: 'Buscar impresoras', onPressed: search),
             stackTrailing: true,
           ),
         if (searching) ...[
           _SearchResults(
             scan: scan,
-            onRetry: scanner.start,
+            onRetry: search,
             onCancel: () => ref.invalidate(printerScanProvider),
           ),
           for (final found in scan.devices)

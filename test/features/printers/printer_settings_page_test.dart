@@ -121,6 +121,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('configura otra impresora para la comanda', (tester) async {
+    tester.view.physicalSize = const Size(360, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final storage = _MemoryStorage()
+      ..values[PreferencesStorage.ticketPrinterKey] =
+          '{"deviceId":"t1","deviceName":"Tickets"}';
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          devicePrinterProvider.overrideWithValue(_FakePrinter()),
+          preferencesStorageProvider.overrideWithValue(storage),
+        ],
+        child: MaterialApp(
+          theme: CascaTheme.light,
+          home: const Scaffold(
+            body: PrinterSettingsPage(initialTab: PrinterTab.tickets),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Otra impresora'), findsNothing);
+
+    await tester.tap(find.text('Imprimir comanda'));
+    await tester.pumpAndSettle();
+    expect(find.text('Imprimir comanda de prueba'), findsOneWidget);
+
+    await tester.tap(find.text('Otra impresora'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CascaButton, 'Buscar impresoras'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('RP425-1234'), findsOneWidget);
+    await _tap(tester, 'Usar');
+
+    final saved =
+        jsonDecode(storage.values[PreferencesStorage.ticketPrinterKey]!) as Map;
+    expect(saved['deviceId'], 't1');
+    expect(saved['orderDeviceId'], 'a1');
+    expect(saved['printOrder'], isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('elige una medida común o una personalizada', (tester) async {
     tester.view.physicalSize = const Size(800, 1600);
     tester.view.devicePixelRatio = 1;

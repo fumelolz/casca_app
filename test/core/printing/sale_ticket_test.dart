@@ -140,6 +140,7 @@ void main() {
   });
 
   test('codifica acentos y eñes en la página PC850', () {
+    expect(encodePc850('· BBQ'), [0xFA, ...' BBQ'.codeUnits]);
     expect(encodePc850('Atendió: Ñoño ¡€'), [
       ...'Atendi'.codeUnits,
       0xA2,

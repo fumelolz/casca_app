@@ -57,7 +57,7 @@ final _wideColumns = <CascaTableColumn<SaleLineModel>>[
     id: 'description',
     header: 'Descripción',
     flex: _descriptionFlex,
-    cellBuilder: (context, item) => _Product(item.name),
+    cellBuilder: (context, item) => _Product(item.name, options: item.details),
   ),
   CascaTableColumn(
     id: 'price',
@@ -79,6 +79,7 @@ final _compactColumns = <CascaTableColumn<SaleLineModel>>[
     showOnCompact: true,
     cellBuilder: (context, item) => _Product(
       item.name,
+      options: item.details,
       detail:
           '${formatQuantity(item.quantity)} ${item.unitName} × '
           '${formatMoney(item.unitPrice)}',
@@ -266,18 +267,10 @@ class _ReturnSection extends ConsumerWidget {
     final ticketId = saleReturn.returnNumber;
     final printer = ref.watch(ticketPrinterSettingsProvider).device;
     final printing = ref.watch(ticketPrintControllerProvider(ticketId));
-    final lines = {for (final line in sale.items) line.id: line};
-    String detail(SaleReturnLineModel item) {
-      final line = lines[item.saleItemId];
-      return line == null
-          ? formatQuantity(item.quantity)
-          : '${formatQuantity(item.quantity)} ${line.unitName} × ${formatMoney(line.unitPrice)}';
-    }
+    String detail(SaleReturnRow row) =>
+        '${formatQuantity(row.quantity)} ${row.unitName} × ${formatMoney(row.unitPrice)}';
 
-    String destination(SaleReturnLineModel item) =>
-        item.restock ? 'Regresó a inventario' : 'Dañado';
-
-    final amount = CascaTableColumn<SaleReturnLineModel>(
+    final amount = CascaTableColumn<SaleReturnRow>(
       id: 'amount',
       header: 'Reembolso',
       width: _compactAmountWidth,
@@ -288,33 +281,37 @@ class _ReturnSection extends ConsumerWidget {
         style: Theme.of(context).textTheme.titleSmall,
       ),
     );
-    final wide = <CascaTableColumn<SaleReturnLineModel>>[
+    final wide = <CascaTableColumn<SaleReturnRow>>[
       CascaTableColumn(
         id: 'quantity',
         header: 'Cant.',
         flex: _quantityFlex,
         cellBuilder: (context, item) => CascaTableTwoLineCell(
           title: formatQuantity(item.quantity),
-          subtitle: lines[item.saleItemId]?.unitName ?? '',
+          subtitle: item.unitName,
         ),
       ),
       CascaTableColumn(
         id: 'description',
         header: 'Descripción',
         flex: _descriptionFlex,
-        cellBuilder: (context, item) =>
-            _Product(item.name, detail: destination(item)),
+        cellBuilder: (context, item) => _Product(
+          item.name,
+          options: item.details,
+          detail: item.destination,
+        ),
       ),
       amount,
     ];
-    final compact = <CascaTableColumn<SaleReturnLineModel>>[
+    final compact = <CascaTableColumn<SaleReturnRow>>[
       CascaTableColumn(
         id: 'description',
         header: 'Descripción',
         showOnCompact: true,
         cellBuilder: (context, item) => _Product(
           item.name,
-          detail: '${detail(item)} · ${destination(item)}',
+          options: item.details,
+          detail: '${detail(item)} · ${item.destination}',
         ),
       ),
       amount,
@@ -329,13 +326,13 @@ class _ReturnSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           LayoutBuilder(
-            builder: (context, constraints) => CascaTable<SaleReturnLineModel>(
+            builder: (context, constraints) => CascaTable<SaleReturnRow>(
               columns: constraints.maxWidth >= cascaTableCompactBreakpoint
                   ? wide
                   : compact,
-              rows: saleReturn.items,
+              rows: returnRows(sale, saleReturn),
               framed: false,
-              rowKey: (item) => item.saleItemId,
+              rowKey: (item) => item.id,
               emptyTitle: 'La devolución no tiene productos.',
             ),
           ),
@@ -387,9 +384,10 @@ class _ReturnSection extends ConsumerWidget {
 }
 
 class _Product extends StatelessWidget {
-  const _Product(this.name, {this.detail});
+  const _Product(this.name, {this.options = '', this.detail});
 
   final String name;
+  final String options;
   final String? detail;
 
   @override
@@ -421,6 +419,7 @@ class _Product extends StatelessWidget {
             spacing: CascaSpacing.space1,
             children: [
               Text(name, style: textTheme.bodyMedium),
+              if (options.isNotEmpty) Text(options, style: muted),
               Text(_missingSku, style: muted),
               if (detail != null) Text(detail, style: muted),
             ],

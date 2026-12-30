@@ -33,7 +33,10 @@ import 'package:casca_app/features/price_lists/presentation/pages/price_list_pag
 import 'package:casca_app/features/printers/presentation/pages/printer_settings_page.dart';
 import 'package:casca_app/features/printers/presentation/providers/printer_scan_provider.dart';
 import 'package:casca_app/features/products/presentation/pages/category_list_page.dart';
+import 'package:casca_app/features/products/presentation/pages/modifier_group_form_page.dart';
+import 'package:casca_app/features/products/presentation/pages/modifier_group_list_page.dart';
 import 'package:casca_app/features/products/presentation/pages/product_detail_page.dart';
+import 'package:casca_app/features/products/presentation/pages/combo_form_page.dart';
 import 'package:casca_app/features/products/presentation/pages/product_form_page.dart';
 import 'package:casca_app/features/products/presentation/pages/product_list_page.dart';
 import 'package:casca_app/features/quotes/presentation/pages/quote_detail_page.dart';
@@ -76,6 +79,7 @@ final _placeholderRoutes = allNavigationRoutes
           item.route != AppRoutes.roles &&
           item.route != AppRoutes.cashRegisters &&
           item.route != AppRoutes.cashSettings &&
+          item.route != AppRoutes.modifierGroups &&
           item.route != AppRoutes.productCategories,
     )
     .toList();
@@ -196,6 +200,25 @@ final routerProvider = Provider<GoRouter>((ref) {
                 referrerId:
                     state.uri.queryParameters[AppRoutes.saleReferrerParameter],
               ),
+            ),
+          ),
+          GoRoute(
+            path: AppRoutes.modifierGroups,
+            pageBuilder: (context, state) =>
+                shellPage(state, const ModifierGroupListPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.modifierGroupNew,
+            onExit: confirmDiscard(ref),
+            pageBuilder: (context, state) =>
+                shellPage(state, const ModifierGroupFormPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.modifierGroupEdit,
+            onExit: confirmDiscard(ref),
+            pageBuilder: (context, state) => shellPage(
+              state,
+              ModifierGroupFormPage(groupId: state.pathParameters['groupId']),
             ),
           ),
           GoRoute(
@@ -368,6 +391,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             onExit: confirmDiscard(ref),
             pageBuilder: (context, state) =>
                 shellPage(state, const ProductFormPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.comboNew,
+            onExit: confirmDiscard(ref),
+            pageBuilder: (context, state) =>
+                shellPage(state, const ComboFormPage()),
+          ),
+          GoRoute(
+            path: AppRoutes.comboEdit,
+            onExit: confirmDiscard(ref),
+            pageBuilder: (context, state) => shellPage(
+              state,
+              ComboFormPage(comboId: state.pathParameters['comboId']),
+            ),
           ),
           GoRoute(
             path: AppRoutes.productEdit,

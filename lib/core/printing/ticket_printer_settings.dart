@@ -23,42 +23,94 @@ class TicketPrinterSettings {
     this.autoPrint = false,
     this.duplicate = false,
     this.openDrawer = false,
+    this.printOrder = false,
+    this.orderUsesOwnPrinter = false,
+    this.ownOrderDevice,
+    this.ownOrderPaper = TicketPaper.mm80,
   });
 
   factory TicketPrinterSettings.decode(String? raw) {
     if (raw == null) return const TicketPrinterSettings();
     try {
       final json = jsonDecode(raw) as Map<String, dynamic>;
-      final id = json['deviceId'] as String?;
 
       return TicketPrinterSettings(
-        device: id == null
-            ? null
-            : PrinterDevice(id: id, name: json['deviceName'] as String? ?? id),
-        paper: TicketPaper.values.firstWhere(
-          (paper) => paper.widthMm == json['paperWidthMm'],
-          orElse: () => TicketPaper.mm80,
-        ),
+        device: _device(json['deviceId'], json['deviceName']),
+        paper: _paper(json['paperWidthMm']),
         autoPrint: json['autoPrint'] == true,
         duplicate: json['duplicate'] == true,
         openDrawer: json['openDrawer'] == true,
+        printOrder: json['printOrder'] == true,
+        orderUsesOwnPrinter: json['orderUsesOwnPrinter'] == true,
+        ownOrderDevice: _device(json['orderDeviceId'], json['orderDeviceName']),
+        ownOrderPaper: _paper(json['orderPaperWidthMm']),
       );
     } catch (_) {
       return const TicketPrinterSettings();
     }
   }
 
+  static PrinterDevice? _device(Object? id, Object? name) =>
+      id is String ? PrinterDevice(id: id, name: name as String? ?? id) : null;
+
+  static TicketPaper _paper(Object? widthMm) => TicketPaper.values.firstWhere(
+    (paper) => paper.widthMm == widthMm,
+    orElse: () => TicketPaper.mm80,
+  );
+
   final PrinterDevice? device;
   final TicketPaper paper;
   final bool autoPrint;
   final bool duplicate;
   final bool openDrawer;
+  final bool printOrder;
+  final bool orderUsesOwnPrinter;
+  final PrinterDevice? ownOrderDevice;
+  final TicketPaper ownOrderPaper;
+
+  PrinterDevice? get orderDevice =>
+      orderUsesOwnPrinter ? ownOrderDevice : device;
+
+  TicketPaper get orderPaper => orderUsesOwnPrinter ? ownOrderPaper : paper;
 
   TicketPrinterSettings copyWith({
     TicketPaper? paper,
     bool? autoPrint,
     bool? duplicate,
     bool? openDrawer,
+    bool? printOrder,
+    bool? orderUsesOwnPrinter,
+    TicketPaper? ownOrderPaper,
+  }) {
+    return _with(
+      device: device,
+      ownOrderDevice: ownOrderDevice,
+      paper: paper,
+      autoPrint: autoPrint,
+      duplicate: duplicate,
+      openDrawer: openDrawer,
+      printOrder: printOrder,
+      orderUsesOwnPrinter: orderUsesOwnPrinter,
+      ownOrderPaper: ownOrderPaper,
+    );
+  }
+
+  TicketPrinterSettings withDevice(PrinterDevice? device) =>
+      _with(device: device, ownOrderDevice: ownOrderDevice);
+
+  TicketPrinterSettings withOrderDevice(PrinterDevice? device) =>
+      _with(device: this.device, ownOrderDevice: device);
+
+  TicketPrinterSettings _with({
+    required PrinterDevice? device,
+    required PrinterDevice? ownOrderDevice,
+    TicketPaper? paper,
+    bool? autoPrint,
+    bool? duplicate,
+    bool? openDrawer,
+    bool? printOrder,
+    bool? orderUsesOwnPrinter,
+    TicketPaper? ownOrderPaper,
   }) {
     return TicketPrinterSettings(
       device: device,
@@ -66,16 +118,10 @@ class TicketPrinterSettings {
       autoPrint: autoPrint ?? this.autoPrint,
       duplicate: duplicate ?? this.duplicate,
       openDrawer: openDrawer ?? this.openDrawer,
-    );
-  }
-
-  TicketPrinterSettings withDevice(PrinterDevice? device) {
-    return TicketPrinterSettings(
-      device: device,
-      paper: paper,
-      autoPrint: autoPrint,
-      duplicate: duplicate,
-      openDrawer: openDrawer,
+      printOrder: printOrder ?? this.printOrder,
+      orderUsesOwnPrinter: orderUsesOwnPrinter ?? this.orderUsesOwnPrinter,
+      ownOrderDevice: ownOrderDevice,
+      ownOrderPaper: ownOrderPaper ?? this.ownOrderPaper,
     );
   }
 
@@ -87,6 +133,11 @@ class TicketPrinterSettings {
       'autoPrint': autoPrint,
       'duplicate': duplicate,
       'openDrawer': openDrawer,
+      'printOrder': printOrder,
+      'orderUsesOwnPrinter': orderUsesOwnPrinter,
+      'orderDeviceId': ownOrderDevice?.id,
+      'orderDeviceName': ownOrderDevice?.name,
+      'orderPaperWidthMm': ownOrderPaper.widthMm,
     });
   }
 }
@@ -118,6 +169,22 @@ class TicketPrinterSettingsController extends Notifier<TicketPrinterSettings> {
 
   void setOpenDrawer(bool openDrawer) {
     _save(state.copyWith(openDrawer: openDrawer));
+  }
+
+  void setPrintOrder(bool printOrder) {
+    _save(state.copyWith(printOrder: printOrder));
+  }
+
+  void setOrderUsesOwnPrinter(bool ownPrinter) {
+    _save(state.copyWith(orderUsesOwnPrinter: ownPrinter));
+  }
+
+  void selectOrderDevice(PrinterDevice? device) {
+    _save(state.withOrderDevice(device));
+  }
+
+  void selectOrderPaper(TicketPaper paper) {
+    _save(state.copyWith(ownOrderPaper: paper));
   }
 
   void _save(TicketPrinterSettings settings) {

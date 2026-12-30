@@ -70,6 +70,7 @@ class DashboardSummaryModel {
     required this.percentageChange,
     required this.todayProfit,
     this.topProducts = const [],
+    this.combos = const [],
     this.lowStock = const [],
     this.payments = const [],
     this.generatedAt,
@@ -87,6 +88,7 @@ class DashboardSummaryModel {
       percentageChange: _number(sales['percentageChange']),
       todayProfit: _number(profit?['todayProfit']),
       topProducts: _items(json['topProducts'], DashboardProductSale.fromJson),
+      combos: _items(json['combos'], DashboardProductSale.fromJson),
       lowStock: _items(json['lowStock'], DashboardLowStock.fromJson),
       payments: _items(json['paymentMethods'], DashboardPayment.fromJson),
       generatedAt: DateTime.tryParse(json['generatedAt'] as String? ?? ''),
@@ -100,6 +102,7 @@ class DashboardSummaryModel {
   final double percentageChange;
   final double todayProfit;
   final List<DashboardProductSale> topProducts;
+  final List<DashboardProductSale> combos;
   final List<DashboardLowStock> lowStock;
   final List<DashboardPayment> payments;
   final DateTime? generatedAt;

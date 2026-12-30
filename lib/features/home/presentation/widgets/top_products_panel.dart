@@ -14,9 +14,14 @@ const double _rankSize = 28;
 const double _barHeight = 6;
 
 class TopProductsPanel extends StatelessWidget {
-  const TopProductsPanel({super.key, required this.products});
+  const TopProductsPanel({
+    super.key,
+    required this.products,
+    this.combos = const [],
+  });
 
   final List<DashboardProductSale> products;
+  final List<DashboardProductSale> combos;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +40,7 @@ class TopProductsPanel extends StatelessWidget {
               style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
             )
           : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: CascaSpacing.space4,
               children: [
                 for (final (index, product) in products.indexed)
@@ -43,6 +49,22 @@ class TopProductsPanel extends StatelessWidget {
                     product: product,
                     share: most <= 0 ? 0 : product.quantity / most,
                   ),
+                if (combos.isNotEmpty) ...[
+                  Text('Combos vendidos hoy', style: textTheme.titleSmall),
+                  for (final combo in combos)
+                    Row(
+                      spacing: CascaSpacing.space3,
+                      children: [
+                        Expanded(
+                          child: Text(combo.name, style: textTheme.bodyMedium),
+                        ),
+                        Text(
+                          formatQuantity(combo.quantity),
+                          style: textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                ],
               ],
             ),
     );

@@ -32,6 +32,10 @@ import 'package:material_ui/material_ui.dart';
 
 const double _sidePanelBreakpoint = 840;
 const double _panelWidth = 420;
+const Set<String> _tapMessages = {
+  offlineNoPriceMessage,
+  offlineRequiredOptionsMessage,
+};
 
 class PosPage extends ConsumerStatefulWidget {
   const PosPage({super.key});
@@ -66,8 +70,10 @@ class _PosPageState extends ConsumerState<PosPage> {
   Future<void> _add(PosCatalogItemModel item) async {
     final outcome = await addItemToCart(context, ref, item);
     if (!mounted) return;
-    final noPrice = outcome?.message == offlineNoPriceMessage;
-    setState(() => _codeMessage = noPrice ? offlineNoPriceMessage : null);
+    final message = outcome?.message;
+    setState(
+      () => _codeMessage = _tapMessages.contains(message) ? message : null,
+    );
   }
 
   Future<void> _submitCode(String text) async {

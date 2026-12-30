@@ -10,9 +10,14 @@ abstract final class AppRoutes {
   static const preferences = '/preferences';
   static const products = '/products';
   static const productNew = '/products/new';
+  static const comboNew = '/products/combos/new';
+  static const comboEdit = '/products/combos/:comboId/edit';
   static const productEdit = '/products/:productId/edit';
   static const productDetail = '/products/:productId';
   static const productCategories = '/categories';
+  static const modifierGroups = '/modifier-groups';
+  static const modifierGroupNew = '/modifier-groups/new';
+  static const modifierGroupEdit = '/modifier-groups/:groupId/edit';
   static const stores = '/stores';
   static const inventoryCounts = '/inventory-counts';
   static const inventoryCountDetail = '/inventory-counts/:countId';
@@ -97,10 +102,20 @@ abstract final class AppRoutes {
 
   static String productEditFor(String productId) => '/products/$productId/edit';
 
+  static String comboEditFor(String comboId) =>
+      '/products/combos/$comboId/edit';
+
+  static String modifierGroupEditFor(String groupId) =>
+      '$modifierGroups/$groupId/edit';
+
   static String productDetailFor(String productId) => '$products/$productId';
 
   static bool isFormRoute(String location) {
     return location == productNew ||
+        location == comboNew ||
+        RegExp(r'^/products/combos/[^/]+/edit$').hasMatch(location) ||
+        location == modifierGroupNew ||
+        RegExp(r'^/modifier-groups/[^/]+/edit$').hasMatch(location) ||
         location == quoteNew ||
         RegExp(r'^/quotes/[^/]+/edit$').hasMatch(location) ||
         RegExp(r'^/products/[^/]+/edit$').hasMatch(location) ||

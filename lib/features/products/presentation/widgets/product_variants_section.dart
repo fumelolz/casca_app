@@ -15,7 +15,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ProductVariantsSection extends ConsumerWidget {
-  const ProductVariantsSection({super.key});
+  const ProductVariantsSection({super.key, this.tracksInventory = true});
+
+  final bool tracksInventory;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -79,7 +81,8 @@ class ProductVariantsSection extends ConsumerWidget {
                 onChanged: controller.groupBy,
               ),
             ),
-          if (state.variants.isNotEmpty) const ProductVariantsTable(),
+          if (state.variants.isNotEmpty)
+            ProductVariantsTable(tracksInventory: tracksInventory),
         ],
       ),
     );

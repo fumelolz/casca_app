@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
+import 'package:casca_app/features/pos/domain/combo_rules.dart';
+import 'package:casca_app/features/pos/domain/line_options.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
 
@@ -23,6 +25,8 @@ class CartLine {
     this.customPrice,
     this.priceListId,
     this.metalPrice,
+    this.options = const LineOptions(),
+    this.combo = const [],
   });
 
   final PosCatalogItemModel item;
@@ -30,10 +34,17 @@ class CartLine {
   final double? customPrice;
   final String? priceListId;
   final double? metalPrice;
+  final LineOptions options;
+  final List<ComboSelection> combo;
+
+  bool get isCombo => item.combo != null;
+
+  double get extrasTotal => options.total + comboExtrasTotal(combo);
 
   double get catalogPrice => priceWithMetal(item, metalPrice);
 
-  double get unitPrice => customPrice ?? catalogPrice;
+  double get unitPrice =>
+      roundTo((customPrice ?? catalogPrice) + extrasTotal, _amountDecimals);
 
   String get key => [
     item.productId,
@@ -42,27 +53,56 @@ class CartLine {
     customPrice ?? '',
     customPrice == null ? priceListId ?? '' : '',
     metalPrice ?? '',
+    options.key,
+    comboSelectionsKey(combo),
   ].join('|');
 
-  CartLine withQuantity(double quantity) {
-    return CartLine(
-      item: item,
-      quantity: quantity,
-      customPrice: customPrice,
-      priceListId: priceListId,
-      metalPrice: metalPrice,
-    );
-  }
+  CartLine withQuantity(double quantity) => _copy(quantity: quantity);
 
-  CartLine withPricing(LinePricing pricing) {
+  CartLine withOptions(LineOptions options) => _copy(options: options);
+
+  CartLine withCombo(PosCatalogItemModel item, List<ComboSelection> combo) =>
+      _copy(item: item, combo: combo);
+
+  CartLine withPricing(LinePricing pricing) => _copy(pricing: pricing);
+
+  CartLine _copy({
+    PosCatalogItemModel? item,
+    double? quantity,
+    LinePricing? pricing,
+    LineOptions? options,
+    List<ComboSelection>? combo,
+  }) {
     return CartLine(
-      item: item,
-      quantity: quantity,
-      customPrice: pricing.customPrice,
-      priceListId: pricing.priceListId,
+      item: item ?? this.item,
+      quantity: quantity ?? this.quantity,
+      customPrice: pricing == null ? customPrice : pricing.customPrice,
+      priceListId: pricing == null ? priceListId : pricing.priceListId,
       metalPrice: metalPrice,
+      options: options ?? this.options,
+      combo: combo ?? this.combo,
     );
   }
+}
+
+List<CartLine> replaceLine(
+  List<CartLine> lines,
+  CartLine current,
+  CartLine next,
+) {
+  final merged = <CartLine>[];
+  for (final line in lines) {
+    final added = line.key == current.key ? next : line;
+    final index = merged.indexWhere((other) => other.key == added.key);
+    if (index == -1) {
+      merged.add(added);
+    } else {
+      merged[index] = merged[index].withQuantity(
+        roundQuantity(merged[index].quantity + added.quantity),
+      );
+    }
+  }
+  return merged;
 }
 
 double priceWithMetal(PosCatalogItemModel item, double? metalPrice) {
@@ -120,6 +160,7 @@ LinePricing _withoutRedundantPrice(
 }
 
 bool isAvailable(PosCatalogItemModel item) {
+  if (item.combo case final combo?) return combo.isAvailable;
   if (!item.stockLimits) return true;
   return item.allowsDecimalQuantity
       ? item.quantity > 0
@@ -235,6 +276,39 @@ double maxQuantity(List<CartLine> lines, PosCatalogItemModel item, String key) {
   return math.max(0, (available * precision + 1e-6).floor() / precision);
 }
 
+double maxLineQuantity(List<CartLine> lines, CartLine line) => line.isCombo
+    ? _maxComboQuantity(lines, line)
+    : maxQuantity(lines, line.item, line.key);
+
+double _maxComboQuantity(List<CartLine> lines, CartLine line) {
+  final others = lines.where((other) => other.key != line.key);
+  final stock = {
+    for (final part in line.item.combo?.parts ?? const <PosComboPartModel>[])
+      for (final choice in part.choices)
+        choice.sellableItemId: choice.availableQuantity,
+  };
+
+  var max = maxCombos;
+  for (final id in {for (final piece in line.combo) piece.sellableItemId}) {
+    final available = stock[id];
+    if (available == null) continue;
+    final reserved = others.fold(
+      0.0,
+      (sum, other) =>
+          sum +
+          other.quantity *
+              (other.isCombo
+                  ? comboPieceCount(other.combo, id)
+                  : other.item.sellableItemId == id
+                  ? 1
+                  : 0),
+    );
+    final possible = (available - reserved) / comboPieceCount(line.combo, id);
+    max = math.min(max, possible.floorToDouble());
+  }
+  return math.max(0, max);
+}
+
 // El servidor redondea la suma y no cada renglón: con pesos puede variar un
 // centavo y rechazar el pago exacto. Con enteros el resultado es el mismo.
 double _exactTotal(List<CartLine> lines) {
@@ -245,21 +319,45 @@ double _exactTotal(List<CartLine> lines) {
   return (thousandthsOfCent + 500) ~/ 1000 / 100;
 }
 
+List<CartLine> looseLines(List<CartLine> lines) => [
+  for (final line in lines)
+    if (!line.isCombo) line,
+];
+
+List<CartLine> comboLines(List<CartLine> lines) => [
+  for (final line in lines)
+    if (line.isCombo) line,
+];
+
+SalePreviewLineModel? linePreview(
+  SalePreviewModel? preview,
+  List<CartLine> lines,
+  CartLine line,
+) {
+  final same = line.isCombo ? comboLines(lines) : looseLines(lines);
+  final index = same.indexWhere((other) => other.key == line.key);
+  if (index == -1) return null;
+  final previews = line.isCombo ? preview?.combos : preview?.items;
+  return previews?.elementAtOrNull(index);
+}
+
 SalePreviewModel untaxedPreview(List<CartLine> lines) {
-  final items = [
-    for (final line in lines)
-      SalePreviewLineModel(
-        productId: line.item.productId,
-        productVariantId: line.item.productVariantId,
-        sellableItemId: line.item.sellableItemId,
-        unitPrice: line.unitPrice,
-        lineTotal: estimateAmount(line.quantity, line.unitPrice),
-        metalPrice: line.metalPrice ?? line.item.metalPrice,
-      ),
-  ];
+  SalePreviewLineModel preview(CartLine line) => SalePreviewLineModel(
+    productId: line.item.productId,
+    productVariantId: line.item.productVariantId,
+    sellableItemId: line.item.sellableItemId,
+    unitPrice: line.unitPrice,
+    lineTotal: estimateAmount(line.quantity, line.unitPrice),
+    metalPrice: line.metalPrice ?? line.item.metalPrice,
+  );
   final total = _exactTotal(lines);
 
-  return SalePreviewModel(items: items, subtotal: total, finalTotal: total);
+  return SalePreviewModel(
+    items: [for (final line in looseLines(lines)) preview(line)],
+    combos: [for (final line in comboLines(lines)) preview(line)],
+    subtotal: total,
+    finalTotal: total,
+  );
 }
 
 String? measureSymbol(PosCatalogItemModel item) => switch (item.unitOfMeasure) {

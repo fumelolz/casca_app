@@ -22,6 +22,9 @@ import 'package:material_ui/material_ui.dart';
 const double _thumbnailSize = 48;
 const int _maxCodeLength = 50;
 const int _notFoundStatus = 404;
+const String _combosMessage = 'Los combos todavía no se pueden cotizar.';
+const String _requiredOptionsMessage =
+    'Este producto tiene opciones obligatorias y no se puede cotizar.';
 
 class QuoteProductSearch extends ConsumerStatefulWidget {
   const QuoteProductSearch({super.key, required this.target});
@@ -55,8 +58,17 @@ class _QuoteProductSearchState extends ConsumerState<QuoteProductSearch> {
     if (_message != null) setState(() => _message = null);
   }
 
-  void _add(QuoteProductModel product) {
+  bool _add(QuoteProductModel product) {
+    if (product.isCombo) {
+      setState(() => _message = _combosMessage);
+      return false;
+    }
+    if (product.requiresOptions) {
+      setState(() => _message = _requiredOptionsMessage);
+      return false;
+    }
     ref.read(quoteEditorProvider(widget.target).notifier).add(product);
+    return true;
   }
 
   Future<void> _submit(String text) async {
@@ -71,8 +83,7 @@ class _QuoteProductSearchState extends ConsumerState<QuoteProductSearch> {
       final notFound =
           error is ApiException && error.statusCode == _notFoundStatus;
       if (notFound && first != null) {
-        _add(first);
-        _search.clear();
+        if (_add(first)) _search.clear();
         return;
       }
       setState(
@@ -83,8 +94,7 @@ class _QuoteProductSearchState extends ConsumerState<QuoteProductSearch> {
       return;
     }
     if (!mounted) return;
-    _add(product);
-    _search.clear();
+    if (_add(product)) _search.clear();
     _focus.requestFocus();
   }
 

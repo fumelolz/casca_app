@@ -2,6 +2,7 @@ import 'package:casca_app/core/utils/refreshable_notifier.dart';
 import 'package:casca_app/features/products/data/category_repository.dart';
 import 'package:casca_app/features/products/data/models/category_model.dart';
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
+import 'package:casca_app/features/products/data/modifier_group_repository.dart';
 import 'package:casca_app/features/products/data/product_repository.dart';
 import 'package:casca_app/features/products/data/product_variant_repository.dart';
 import 'package:casca_app/features/products/domain/product_form_rules.dart';
@@ -27,6 +28,26 @@ final productCategoryOptionsProvider =
 class ProductFormController extends Notifier<AsyncValue<void>> {
   @override
   AsyncValue<void> build() => const AsyncData(null);
+
+  Future<bool> assignModifierGroups(
+    String productId,
+    List<String> groupIds,
+  ) async {
+    if (state.isLoading) return false;
+    state = const AsyncLoading();
+    final keepAlive = ref.keepAlive();
+    final result = await AsyncValue.guard(
+      () => ref
+          .read(modifierGroupRepositoryProvider)
+          .assignToProduct(productId, groupIds),
+    );
+    if (ref.mounted) {
+      if (!result.hasError) ref.invalidate(productDetailProvider(productId));
+      state = result;
+    }
+    keepAlive.close();
+    return !result.hasError;
+  }
 
   Future<String?> save(
     Map<String, dynamic> request, {

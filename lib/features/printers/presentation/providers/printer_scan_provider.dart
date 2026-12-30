@@ -13,12 +13,14 @@ class PrinterScanState {
     this.searched = false,
     this.devices = const [],
     this.error,
+    this.requester,
   });
 
   final bool scanning;
   final bool searched;
   final List<PrinterDevice> devices;
   final Object? error;
+  final String? requester;
 
   bool get foundNothing {
     return searched && !scanning && devices.isEmpty && error == null;
@@ -35,9 +37,13 @@ class PrinterScanController extends Notifier<PrinterScanState> {
     return const PrinterScanState();
   }
 
-  void start() {
+  void start(String requester) {
     _release();
-    state = const PrinterScanState(scanning: true, searched: true);
+    state = PrinterScanState(
+      scanning: true,
+      searched: true,
+      requester: requester,
+    );
     _timer = Timer(printerScanDuration, stop);
     _subscription = ref
         .read(devicePrinterProvider)
@@ -49,6 +55,7 @@ class PrinterScanController extends Notifier<PrinterScanState> {
     _release();
     state = PrinterScanState(
       searched: state.searched,
+      requester: state.requester,
       devices: state.devices,
       error: state.error,
     );
@@ -60,6 +67,7 @@ class PrinterScanController extends Notifier<PrinterScanState> {
       searched: true,
       devices: state.devices,
       error: error,
+      requester: state.requester,
     );
   }
 
@@ -69,6 +77,7 @@ class PrinterScanController extends Notifier<PrinterScanState> {
       scanning: true,
       searched: true,
       devices: [...state.devices, device],
+      requester: state.requester,
     );
   }
 

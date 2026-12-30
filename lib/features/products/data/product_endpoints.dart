@@ -3,6 +3,13 @@ abstract final class ProductEndpoints {
 
   static const String metalPrices = '/api/v1/metal-prices';
 
+  static const String modifierGroups = '/api/v1/modifier-groups';
+
+  static String modifierGroup(String groupId) => '$modifierGroups/$groupId';
+
+  static String productModifierGroups(String productId) =>
+      '${byId(productId)}/modifier-groups';
+
   static String byId(String productId) => '$list/$productId';
 
   static String image(String productId) => '${byId(productId)}/image';

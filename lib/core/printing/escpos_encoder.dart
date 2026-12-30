@@ -62,6 +62,7 @@ const Map<String, int> _pc850 = {
   'Û': 0xEA,
   'Ù': 0xEB,
   '°': 0xF8,
+  '·': 0xFA,
 };
 
 enum EscPosAlign { left, center }

@@ -149,6 +149,13 @@ const preferenceModules = [
     permission: 'category.view',
   ),
   NavigationItem(
+    id: 'modifier-groups',
+    label: 'Opciones y extras',
+    icon: CascaIcons.clipboardList,
+    route: AppRoutes.modifierGroups,
+    permission: 'product.view',
+  ),
+  NavigationItem(
     id: 'businesses',
     label: 'Negocios',
     icon: CascaIcons.building,

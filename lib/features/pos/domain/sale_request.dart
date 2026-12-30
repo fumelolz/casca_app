@@ -10,14 +10,42 @@ Map<String, dynamic> _itemRequest(CartLine line) {
     'customPrice': line.customPrice,
     'priceListId': line.priceListId,
     'metalPrice': ?line.metalPrice,
+    if (line.options.modifiers.isNotEmpty)
+      'modifierIds': line.options.modifierIds,
+    'note': ?line.options.note,
+  };
+}
+
+Map<String, dynamic> _comboRequest(CartLine line) {
+  return {
+    'productId': line.item.productId,
+    'quantity': line.quantity.toInt(),
+    'customPrice': line.customPrice,
+    'priceListId': line.priceListId,
+    'selections': [
+      for (final piece in line.combo)
+        {
+          'comboPartId': piece.comboPartId,
+          'sellableItemId': piece.sellableItemId,
+          if (piece.options.modifiers.isNotEmpty)
+            'modifierIds': piece.options.modifierIds,
+          'note': ?piece.options.note,
+        },
+    ],
+  };
+}
+
+Map<String, dynamic> _linesRequest(List<CartLine> lines) {
+  final combos = comboLines(lines);
+  return {
+    'items': [for (final line in looseLines(lines)) _itemRequest(line)],
+    if (combos.isNotEmpty)
+      'combos': [for (final line in combos) _comboRequest(line)],
   };
 }
 
 Map<String, dynamic> previewRequest(List<CartLine> lines, String? priceListId) {
-  return {
-    'items': [for (final line in lines) _itemRequest(line)],
-    'priceListId': priceListId,
-  };
+  return {..._linesRequest(lines), 'priceListId': priceListId};
 }
 
 Map<String, dynamic> saleRequest(
@@ -32,7 +60,7 @@ Map<String, dynamic> saleRequest(
     'referrerId': ?referrerId,
     'payments': paymentRequest(payment),
     'notes': '',
-    'items': [for (final line in lines) _itemRequest(line)],
+    ..._linesRequest(lines),
     'priceListId': priceListId,
   };
 }

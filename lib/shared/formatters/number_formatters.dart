@@ -4,6 +4,11 @@ String formatMoney(double amount) {
   return '$sign\$${_groupThousands(parts.first)}.${parts.last}';
 }
 
+String formatShortMoney(double amount) {
+  final money = formatMoney(amount);
+  return money.endsWith('.00') ? money.substring(0, money.length - 3) : money;
+}
+
 String formatQuantity(double quantity) {
   final sign = quantity < 0 ? '-' : '';
   final parts = quantity.abs().toStringAsFixed(3).split('.');
@@ -15,3 +20,6 @@ String formatQuantity(double quantity) {
 String _groupThousands(String digits) {
   return digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 }
+
+String formatCounted(int quantity, String name) =>
+    quantity > 1 ? '$quantity x $name' : name;

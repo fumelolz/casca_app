@@ -4,6 +4,7 @@ import 'package:casca_app/core/referrers/referrer_models.dart';
 import 'package:casca_app/core/referrers/referrer_rules.dart';
 import 'package:casca_app/core/sync/offline_rules.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/line_options.dart';
 
 const String offlineCashOnlyMessage =
     'Sin internet solo puedes cobrar en efectivo.';
@@ -11,10 +12,17 @@ const String offlinePublicPriceMessage =
     'Quita la lista de precios o el precio personalizado para cobrar sin internet.';
 const String offlineCustomerMessage =
     'Quita el cliente para cobrar sin internet.';
+const String offlineComboMessage = 'Necesitas internet para vender combos.';
 const String offlineNoPriceMessage =
     'Este producto no tiene precio. No se puede vender sin internet.';
 const String offlineNoMetalPriceMessage =
     'No hay un precio de la plata guardado. Conéctate a internet para vender este producto.';
+const String offlineRequiredOptionsMessage =
+    'Necesitas internet para elegir las opciones de este producto.';
+const String offlineOptionsMessage =
+    'Quita las opciones y las notas para cobrar sin internet.';
+const String offlineRequiredOptionsInCartMessage =
+    'Quita los productos con opciones obligatorias para cobrar sin internet.';
 const String offlinePriceChangedMessage =
     'El precio cambió. Quita el producto y vuelve a agregarlo para cobrar sin internet.';
 const String offlineSaveError =
@@ -34,6 +42,11 @@ String? offlineSaleBlock(
 }) {
   if (timeLeft <= Duration.zero) return offlineExpiredMessage;
   if (hasCustomer) return offlineCustomerMessage;
+  if (lines.any((line) => line.isCombo)) return offlineComboMessage;
+  if (lines.any((line) => requiresOptions(line.item.modifierGroups))) {
+    return offlineRequiredOptionsInCartMessage;
+  }
+  if (lines.any((line) => !line.options.isEmpty)) return offlineOptionsMessage;
   if (priceListId != null || !lines.every(hasPublicPrice)) {
     return offlinePublicPriceMessage;
   }

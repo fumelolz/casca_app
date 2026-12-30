@@ -27,6 +27,9 @@ const _summary = <String, dynamic>{
   'topProducts': [
     {'productId': 'p1', 'name': 'Arroz', 'quantity': 14, 'revenue': 350},
   ],
+  'combos': [
+    {'productId': 'k1', 'name': 'Combo de alitas', 'quantity': 3},
+  ],
   'lowStock': [
     {'productId': 'p2', 'name': 'Frijol', 'stock': 0, 'minimumStock': 10},
   ],

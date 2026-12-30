@@ -16,7 +16,9 @@ const int _cellFlex = 2;
 const List<String> _columns = ['Precio', 'Costo', 'Disponible'];
 
 class ProductVariantsTable extends ConsumerStatefulWidget {
-  const ProductVariantsTable({super.key});
+  const ProductVariantsTable({super.key, this.tracksInventory = true});
+
+  final bool tracksInventory;
 
   @override
   ConsumerState<ProductVariantsTable> createState() =>
@@ -59,13 +61,14 @@ class _ProductVariantsTableState extends ConsumerState<ProductVariantsTable> {
           prefix: r'$',
           onChanged: (cost) => _controller.setCost(keys, cost ?? 0),
         ),
-        _AmountCell(
-          key: Key('variant-stock-${variant.key}'),
-          value: variant.stock,
-          hint: '0',
-          decimals: false,
-          onChanged: (stock) => _controller.setStock(keys, stock ?? 0),
-        ),
+        if (widget.tracksInventory)
+          _AmountCell(
+            key: Key('variant-stock-${variant.key}'),
+            value: variant.stock,
+            hint: '0',
+            decimals: false,
+            onChanged: (stock) => _controller.setStock(keys, stock ?? 0),
+          ),
       ],
     );
   }
@@ -119,17 +122,18 @@ class _ProductVariantsTableState extends ConsumerState<ProductVariantsTable> {
                 if (value != null) _controller.setCost(group.keys, value);
               },
             ),
-            Padding(
-              key: Key('group-stock-${group.title}'),
-              padding: const EdgeInsets.symmetric(
-                horizontal: CascaSpacing.space3,
-                vertical: CascaSpacing.space2,
+            if (widget.tracksInventory)
+              Padding(
+                key: Key('group-stock-${group.title}'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: CascaSpacing.space3,
+                  vertical: CascaSpacing.space2,
+                ),
+                child: Text(
+                  formatQuantity(stock),
+                  style: variantTitleStyle(context),
+                ),
               ),
-              child: Text(
-                formatQuantity(stock),
-                style: variantTitleStyle(context),
-              ),
-            ),
           ],
         ),
         if (expanded)
@@ -170,7 +174,10 @@ class _ProductVariantsTableState extends ConsumerState<ProductVariantsTable> {
                     : 0,
                 columns: [
                   const VariantTableColumn('Variante', _titleFlex),
-                  for (final column in _columns)
+                  for (final column
+                      in widget.tracksInventory
+                          ? _columns
+                          : _columns.take(_columns.length - 1))
                     VariantTableColumn(column, _cellFlex),
                 ],
               ),

@@ -115,9 +115,11 @@ class ProductFormValues {
     this.maximumStock,
     this.variants = const [],
     this.includesSilver = false,
+    this.tracksInventory = true,
   });
 
   final bool includesSilver;
+  final bool tracksInventory;
 
   final List<ProductVariantDraft> variants;
   final ProductKind kind;
@@ -147,7 +149,8 @@ Map<String, dynamic> toCreateProductRequest(ProductFormValues values) {
   final service = values.isService;
   final unit = service ? ProductUnit.piece : values.unit;
   final variants = service ? const <ProductVariantDraft>[] : values.variants;
-  final ownStock = !service && variants.isEmpty;
+  final tracks = !service && values.tracksInventory;
+  final ownStock = tracks && variants.isEmpty;
 
   return {
     'hasInitialStock': ownStock && values.initialStock > 0,
@@ -161,7 +164,7 @@ Map<String, dynamic> toCreateProductRequest(ProductFormValues values) {
     'minimumStock': ownStock ? values.minimumStock : 0,
     'maximumStock': ownStock ? values.maximumStock : null,
     'initialStock': ownStock ? values.initialStock : 0,
-    'unitCost': ownStock ? values.cost : 0,
+    'unitCost': !service && variants.isEmpty ? values.cost : 0,
     'defaultTaxRate': values.iva.code,
     'defaultIepsTaxRate': values.ieps.code,
     'iepsQuantityFactor': values.ieps.needsQuantity
@@ -169,18 +172,21 @@ Map<String, dynamic> toCreateProductRequest(ProductFormValues values) {
         : null,
     'satUnitCode': service ? _serviceSatUnit : _productSatUnit,
     'satProductServiceCode': null,
-    'variants': [for (final variant in variants) toVariantRequest(variant)],
+    'variants': [
+      for (final variant in variants)
+        toVariantRequest(variant, tracksInventory: tracks),
+    ],
     'saleUnits': [
       if (variants.isEmpty)
         {
           'unitOfMeasure': unit.code,
           'conversionFactor': 1,
           'price': values.price,
-          'affectsInventory': !service,
+          'affectsInventory': tracks,
           'allowsDecimalQuantity': !service && unit.allowsDecimals,
           'isInventoryBaseUnit': true,
           'barcode': service ? null : _textOrNull(values.barcode),
-          'cost': service ? values.cost : 0,
+          'cost': tracks ? 0 : values.cost,
           'includedMetal': includedMetalFor(
             unit.code,
             includesSilver: values.includesSilver,
@@ -188,6 +194,24 @@ Map<String, dynamic> toCreateProductRequest(ProductFormValues values) {
         },
     ],
   };
+}
+
+bool isSoldByPiece({
+  required ProductKind kind,
+  required ProductUnit unit,
+  required ProductDetailModel? current,
+  required bool usesVariants,
+}) {
+  if (current != null && current.hasVariants) {
+    return current.variants.every(
+      (variant) =>
+          (variant.saleUnit?.unitOfMeasure ?? ProductUnit.piece.code) ==
+          ProductUnit.piece.code,
+    );
+  }
+  return kind == ProductKind.service ||
+      usesVariants ||
+      unit == ProductUnit.piece;
 }
 
 bool managesStockLimits(ProductDetailModel product) {
@@ -294,10 +318,13 @@ DefaultSaleUnitUpdate? toDefaultSaleUnitUpdate(
     unitCode,
     includesSilver: values.includesSilver,
   );
+  final startsTracking =
+      !current.isService && values.tracksInventory && !unit.affectsInventory;
   final metalChanged = metal != (unit.includedMetal ?? _noMetal);
   if (values.price == unit.price &&
       barcode == unit.barcode &&
       !metalChanged &&
+      !startsTracking &&
       !unitChanged) {
     return null;
   }
@@ -311,7 +338,7 @@ DefaultSaleUnitUpdate? toDefaultSaleUnitUpdate(
       'barcode': barcode,
       'conversionFactor': unit.conversionFactor,
       'price': values.price,
-      'affectsInventory': unit.affectsInventory,
+      'affectsInventory': unit.affectsInventory || startsTracking,
       'allowsDecimalQuantity': unitChanged
           ? values.unit.allowsDecimals
           : unit.allowsDecimalQuantity,

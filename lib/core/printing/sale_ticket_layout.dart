@@ -110,6 +110,15 @@ List<TicketBlock> buildSaleTicket(
         '${formatQuantity(item.quantity)} x ${formatMoney(item.unitPrice)}',
         formatMoney(item.total),
       ),
+      for (final modifier in item.modifiers)
+        modifier.price > 0
+            ? TicketRow(
+                '- ${modifier.label}',
+                '+${formatMoney(modifier.total)}',
+              )
+            : TicketText('- ${modifier.label}', style: TicketTextStyle.small),
+      if (item.note case final note?)
+        TicketText('Nota: $note', style: TicketTextStyle.small),
     ],
     const TicketSeparator(),
     money('Subtotal:', sale.subtotal),

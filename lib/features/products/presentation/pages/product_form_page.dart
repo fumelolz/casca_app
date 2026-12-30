@@ -5,12 +5,11 @@ import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/core/auth/auth_controller.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
-import 'package:casca_app/core/layout/sidebar_controller.dart';
 import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/core/routing/unsaved_changes.dart';
-import 'package:casca_app/features/products/data/models/category_model.dart';
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
 import 'package:casca_app/features/products/domain/product_form_rules.dart';
+import 'package:casca_app/features/products/presentation/pages/combo_form_page.dart';
 import 'package:casca_app/features/products/domain/product_list_rules.dart';
 import 'package:casca_app/features/products/domain/product_variant_rules.dart';
 import 'package:casca_app/features/products/presentation/providers/product_variants_provider.dart';
@@ -18,9 +17,11 @@ import 'package:casca_app/features/products/presentation/widgets/product_variant
 import 'package:casca_app/features/products/presentation/widgets/product_variants_section.dart';
 import 'package:casca_app/features/products/presentation/providers/product_form_provider.dart';
 import 'package:casca_app/features/products/presentation/providers/product_photos_provider.dart';
-import 'package:casca_app/features/products/presentation/widgets/category_form_modal.dart';
+import 'package:casca_app/features/products/presentation/widgets/product_category_field.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_fields.dart';
+import 'package:casca_app/features/products/presentation/widgets/product_form_footer.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_form_skeleton.dart';
+import 'package:casca_app/features/products/presentation/widgets/product_modifiers_card.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_photos_field.dart';
 import 'package:casca_app/features/products/presentation/widgets/silver_price_reference.dart';
 import 'package:casca_app/features/products/presentation/widgets/silver_price_type.dart';
@@ -28,19 +29,16 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
-import 'package:casca_app/shared/ui/casca_icon.dart';
 import 'package:casca_app/shared/ui/casca_input.dart';
 import 'package:casca_app/shared/ui/casca_link.dart';
-import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_segmented_control.dart';
-import 'package:casca_app/shared/ui/casca_skeleton.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-const double _contentMaxWidth = 720;
 const int _maxNameLength = 50;
 const int _maxDescriptionLength = 150;
 const int _maxBarcodeLength = 50;
@@ -48,8 +46,6 @@ const int _maxBarcodeLength = 50;
 String _exitRoute(String? productId) => productId == null
     ? AppRoutes.products
     : AppRoutes.productDetailFor(productId);
-
-const String _newCategoryValue = '';
 
 class ProductFormPage extends ConsumerWidget {
   const ProductFormPage({super.key, this.productId});
@@ -73,6 +69,9 @@ class ProductFormPage extends ConsumerWidget {
 
     final detail = ref.watch(productDetailProvider(id));
     final product = detail.value;
+    if (product != null && product.isCombo) {
+      return ComboFormPage(comboId: product.id);
+    }
     if (product != null) {
       return _ProductForm(key: ValueKey(product.id), current: product);
     }
@@ -128,10 +127,12 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     (unit) => unit.code == _current?.baseUnit?.unitOfMeasure,
     orElse: () => ProductUnit.piece,
   );
+  late bool _tracksInventory = _current?.tracksInventory ?? true;
+  late List<String> _modifierGroupIds = _savedGroupIds;
+  bool _optionsFailed = false;
   late bool _includesSilver = includesSilver(_current?.baseUnit?.includedMetal);
   late String? _categoryId = _current?.categoryId;
   bool _categoryMissing = false;
-  CategoryModel? _addedCategory;
   String? _createdId;
 
   late final _name = TextEditingController(text: _current?.name);
@@ -141,7 +142,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   );
   late final _price = _amount(_current?.baseUnit?.price);
   late final _cost = _amount(
-    _current?.productType == ProductKind.service.code
+    _current != null && !_current!.tracksInventory
         ? _current?.baseUnit?.cost
         : _current?.averageCost,
   );
@@ -154,6 +155,19 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late bool _showBarcode = _barcode.text.trim().isNotEmpty;
 
   bool get _isService => _kind == ProductKind.service;
+  bool get _startedUntracked => !(_current?.tracksInventory ?? true);
+
+  List<String> get _savedGroupIds => [
+    for (final group in _current?.modifierGroups ?? const []) group.id,
+  ];
+
+  bool get _soldByPiece => isSoldByPiece(
+    kind: _kind,
+    unit: _unit,
+    current: _current,
+    usesVariants: _variantsToCreate().isNotEmpty,
+  );
+
   bool get _hasVariants => _current?.hasVariants ?? false;
 
   static TextEditingController _amount(double? value) {
@@ -165,6 +179,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
   late final UnsavedChanges _unsavedChanges;
   late final List<Object?> _initialValues;
   bool _saved = false;
+  bool _optionsSaved = false;
   String? _variantError;
 
   List<ProductVariantDraft> _variantsToCreate() {
@@ -176,7 +191,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     if (_isEdit || _isService) return null;
     final state = ref.read(productVariantsProvider);
     if (state.isEditing) return 'Termina de editar la opción de variantes.';
-    return missingVariantCostMessage(state.variants);
+    return _tracksInventory ? missingVariantCostMessage(state.variants) : null;
   }
 
   @override
@@ -192,6 +207,8 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       _kind,
       _unit,
       _includesSilver,
+      _tracksInventory,
+      _modifierGroupIds.join(','),
       _categoryId,
       for (final controller in [
         _name,
@@ -235,7 +252,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
   Future<void> _save() async {
     final createdId = _createdId;
-    if (createdId != null) return _uploadPhotos(createdId);
+    if (createdId != null) return _finishCreation(createdId);
 
     final categoryId = _categoryId;
     final variantError = _checkVariants();
@@ -270,7 +287,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
       maximumStock: parseAmount(_maximumStock.text),
       variants: _variantsToCreate(),
       includesSilver: _includesSilver,
+      tracksInventory: _tracksInventory,
     );
+    setState(() => _optionsFailed = false);
     final savedId = await ref
         .read(productFormControllerProvider.notifier)
         .save(
@@ -284,12 +303,34 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         );
     if (savedId == null || !mounted) return;
     if (current != null) {
+      if (!await _saveModifierGroups(current.id) || !mounted) return;
       _saved = true;
       return context.go(_exitRoute(current.id));
     }
 
     setState(() => _createdId = savedId);
-    await _uploadPhotos(savedId);
+    await _finishCreation(savedId);
+  }
+
+  Future<void> _finishCreation(String productId) async {
+    if (await _saveModifierGroups(productId) && mounted) {
+      await _uploadPhotos(productId);
+    }
+  }
+
+  Future<bool> _saveModifierGroups(String productId) async {
+    final groupIds = _soldByPiece ? _modifierGroupIds : const <String>[];
+    if (_optionsSaved || listEquals(groupIds, _savedGroupIds)) return true;
+    final saved = await ref
+        .read(productFormControllerProvider.notifier)
+        .assignModifierGroups(productId, groupIds);
+    if (mounted) {
+      setState(() {
+        _optionsFailed = !saved;
+        _optionsSaved = saved && !_isEdit;
+      });
+    }
+    return saved;
   }
 
   Future<void> _uploadPhotos(String productId) async {
@@ -301,46 +342,10 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     }
   }
 
-  Future<void> _addCategory() async {
-    final created = await showCascaModal<CategoryModel>(
-      context: context,
-      builder: (_) => const CategoryFormModal(),
-    );
-    if (created == null || !mounted) return;
-    ref.invalidate(productCategoryOptionsProvider);
-    setState(() {
-      _addedCategory = created;
-      _categoryId = created.id;
-      _categoryMissing = false;
-    });
-  }
-
-  Widget _informationCard(AsyncValue<List<CategoryModel>> options) {
-    final listed = options.value ?? const <CategoryModel>[];
-    final added = _addedCategory;
-    final categories = [
-      if (added != null && !listed.any((category) => category.id == added.id))
-        added,
-      ...listed,
-    ];
-    final canAddCategory = ref.watch(
-      authControllerProvider.select(
-        (s) => s.session?.hasPermission('category.create') ?? false,
-      ),
-    );
-    final loading = options.isLoading && !options.hasValue;
-    final loadFailed = options.hasError;
-    final colors = context.casca;
-    final errorStyle = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(color: colors.danger);
-    final current = _current;
-    final currentListed = categories.any(
-      (category) => category.id == current?.categoryId,
-    );
-
+  Widget _informationCard() {
     return CascaCard(
       child: _FieldColumn([
-        ProductPhotosField(productId: current?.id),
+        ProductPhotosField(productId: _current?.id),
         CascaField(
           label: 'Nombre',
           child: CascaInput(
@@ -363,57 +368,15 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             onChanged: (kind) => setState(() => _kind = kind),
           ),
         ),
-        CascaField(
-          label: 'Categoría',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (loading)
-                const CascaSkeleton(height: CascaSpacing.space8)
-              else
-                CascaSelect<String>(
-                  options: [
-                    if (canAddCategory)
-                      const CascaSelectOption(
-                        value: _newCategoryValue,
-                        label: 'Agregar categoría',
-                        icon: CascaIcons.plus,
-                      ),
-                    if (current?.categoryId != null && !currentListed)
-                      CascaSelectOption(
-                        value: current!.categoryId!,
-                        label: current.categoryName ?? 'Categoría actual',
-                      ),
-                    for (final category in categories)
-                      CascaSelectOption(
-                        value: category.id,
-                        label: category.parentCategoryName == null
-                            ? category.name
-                            : '${category.parentCategoryName} › ${category.name}',
-                      ),
-                  ],
-                  value: _categoryId,
-                  hintText: 'Selecciona una categoría',
-                  onChanged: (id) {
-                    if (id == _newCategoryValue) {
-                      _addCategory();
-                      return;
-                    }
-                    setState(() {
-                      _categoryId = id;
-                      _categoryMissing = false;
-                    });
-                  },
-                ),
-              if (_categoryMissing)
-                Text('Selecciona una categoría', style: errorStyle),
-              if (loadFailed)
-                Text(
-                  'No fue posible cargar las categorías.',
-                  style: errorStyle,
-                ),
-            ],
-          ),
+        ProductCategoryField(
+          value: _categoryId,
+          currentId: _current?.categoryId,
+          currentName: _current?.categoryName,
+          missing: _categoryMissing,
+          onChanged: (id) => setState(() {
+            _categoryId = id;
+            _categoryMissing = false;
+          }),
         ),
         if (_showDescription)
           CascaField(
@@ -487,7 +450,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             CascaField(
               label: addsSilver
                   ? 'Costo base por gramo'
-                  : _isEdit && !_isService
+                  : _isEdit && !_isService && !_startedUntracked
                   ? 'Costo promedio'
                   : 'Costo',
               child: ProductAmountInput(
@@ -497,7 +460,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                 enabled: !_isEdit,
                 validator: _isEdit
                     ? null
-                    : (value) => _isService
+                    : (value) => _isService || !_tracksInventory
                           ? validateOptionalAmount(value)
                           : validateCost(
                               value,
@@ -509,7 +472,7 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             _ProfitField(
               price: _price,
               cost: _cost,
-              isService: _isService,
+              isService: _isService || !_tracksInventory,
               perGram: addsSilver,
             ),
           ],
@@ -544,47 +507,77 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
     );
   }
 
-  Widget _inventoryCard() {
+  Widget _inventoryCard({required bool showStock}) {
+    final showsStock = showStock && _tracksInventory;
+    final textTheme = Theme.of(context).textTheme;
     return CascaCard(
       title: 'Inventario',
       child: _FieldColumn([
-        ProductFieldRow(
-          children: [
-            CascaField(
-              label: _isEdit ? 'Existencias' : 'Stock inicial',
-              child: ProductAmountInput(
-                controller: _initialStock,
-                hintText: '0',
-                unit: _unit.symbol,
-                enabled: !_isEdit,
-                validator: validateOptionalAmount,
-              ),
-            ),
-            CascaField(
-              label: 'Stock mínimo',
-              child: ProductAmountInput(
-                controller: _minimumStock,
-                hintText: '0',
-                unit: _unit.symbol,
-                validator: validateOptionalAmount,
-              ),
-            ),
-            if (_showMaximum)
-              CascaField(
-                label: 'Stock máximo',
-                child: ProductAmountInput(
-                  controller: _maximumStock,
-                  hintText: 'Opcional',
-                  unit: _unit.symbol,
-                  validator: (value) => validateMaximumStock(
-                    value,
-                    minimumStock: parseAmount(_minimumStock.text) ?? 0,
-                  ),
+        if (!_isEdit || _startedUntracked)
+          Row(
+            spacing: CascaSpacing.space3,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Llevar existencias', style: textTheme.titleSmall),
+                    if (!_tracksInventory)
+                      Text(
+                        'Para lo que se prepara al momento. Se puede vender siempre.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: context.casca.textSecondary,
+                        ),
+                      ),
+                  ],
                 ),
               ),
-          ],
-        ),
-        if (!_showMaximum)
+              CascaSwitch(
+                value: _tracksInventory,
+                semanticLabel: 'Llevar existencias',
+                onChanged: (tracks) =>
+                    setState(() => _tracksInventory = tracks),
+              ),
+            ],
+          ),
+        if (showsStock)
+          ProductFieldRow(
+            children: [
+              CascaField(
+                label: _isEdit ? 'Existencias' : 'Stock inicial',
+                child: ProductAmountInput(
+                  controller: _initialStock,
+                  hintText: '0',
+                  unit: _unit.symbol,
+                  enabled: !_isEdit,
+                  validator: validateOptionalAmount,
+                ),
+              ),
+              CascaField(
+                label: 'Stock mínimo',
+                child: ProductAmountInput(
+                  controller: _minimumStock,
+                  hintText: '0',
+                  unit: _unit.symbol,
+                  validator: validateOptionalAmount,
+                ),
+              ),
+              if (_showMaximum)
+                CascaField(
+                  label: 'Stock máximo',
+                  child: ProductAmountInput(
+                    controller: _maximumStock,
+                    hintText: 'Opcional',
+                    unit: _unit.symbol,
+                    validator: (value) => validateMaximumStock(
+                      value,
+                      minimumStock: parseAmount(_minimumStock.text) ?? 0,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        if (showsStock && !_showMaximum)
           _RevealLink(
             label: 'Agregar stock máximo',
             onTap: () => setState(() => _showMaximum = true),
@@ -595,14 +588,14 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
 
   @override
   Widget build(BuildContext context) {
-    final categories = ref.watch(productCategoryOptionsProvider);
     final saveState = ref.watch(productFormControllerProvider);
     final uploading = ref.watch(
       productPhotosProvider(_current?.id).select((state) => state.busy),
     );
     final saving = saveState.isLoading || (!_isEdit && uploading);
     final error = saveState.error;
-    final photosPending = _createdId != null && !saving;
+    final optionsFailed = _optionsFailed && !saving;
+    final photosPending = _createdId != null && !saving && !optionsFailed;
     final showVariants = !_isEdit && !_isService;
     var usesVariants = false;
     if (!_isEdit) {
@@ -614,18 +607,22 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
         if (_variantError != null) setState(() => _variantError = null);
       });
     }
-    final showInventory = !_isService && !_hasVariants && !usesVariants;
+    final showInventory = !_isService && !_hasVariants;
 
-    final information = _informationCard(categories);
+    final information = _informationCard();
     final price = usesVariants || _hasVariants ? null : _priceCard();
     final managedId = _isService ? null : _current?.id;
-    final inventory = showInventory ? _inventoryCard() : null;
+    final inventory = showInventory
+        ? _inventoryCard(showStock: !usesVariants)
+        : null;
 
     final messages = [
       ?_variantError,
       if (photosPending)
         'El producto se guardó, pero algunas fotos no se subieron.',
-      if (error != null)
+      if (optionsFailed)
+        'El producto se guardó, pero no sus opciones. Inténtalo de nuevo.'
+      else if (error != null)
         apiErrorMessage(
           error,
           _isEdit
@@ -642,7 +639,9 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             padding: pagePadding(context),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
+                constraints: const BoxConstraints(
+                  maxWidth: productFormMaxWidth,
+                ),
                 child: Form(
                   key: _formKey,
                   child: Column(
@@ -660,9 +659,18 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
                         information,
                         ?price,
                         ?inventory,
-                        if (showVariants) const ProductVariantsSection(),
+                        if (showVariants)
+                          ProductVariantsSection(
+                            tracksInventory: _tracksInventory,
+                          ),
                         if (managedId != null)
                           ProductVariantsManager(productId: managedId),
+                        if (_soldByPiece)
+                          ProductModifiersCard(
+                            groupIds: _modifierGroupIds,
+                            onChanged: (ids) =>
+                                setState(() => _modifierGroupIds = ids),
+                          ),
                       ]),
                     ],
                   ),
@@ -671,102 +679,19 @@ class _ProductFormState extends ConsumerState<_ProductForm> {
             ),
           ),
         ),
-        _ActionsFooter(
+        ProductFormFooter(
           messages: messages,
           cancelLabel: _createdId == null ? 'Cancelar' : 'Ir a la lista',
-          saveLabel: _createdId == null ? 'Guardar' : 'Reintentar fotos',
+          saveLabel: optionsFailed && !_isEdit
+              ? 'Reintentar'
+              : _createdId == null
+              ? 'Guardar'
+              : 'Reintentar fotos',
           saving: saving,
           onCancel: () => context.go(_exitRoute(_current?.id)),
           onSave: _save,
         ),
       ],
-    );
-  }
-}
-
-class _ActionsFooter extends StatelessWidget {
-  const _ActionsFooter({
-    required this.messages,
-    required this.cancelLabel,
-    required this.saveLabel,
-    required this.saving,
-    required this.onCancel,
-    required this.onSave,
-  });
-
-  final List<String> messages;
-  final String cancelLabel;
-  final String saveLabel;
-  final bool saving;
-  final VoidCallback onCancel;
-  final VoidCallback onSave;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.casca;
-    final textTheme = Theme.of(context).textTheme;
-    final stacked = MediaQuery.sizeOf(context).width <= mobileBreakpoint;
-    final cancel = CascaButton(
-      label: cancelLabel,
-      variant: CascaButtonVariant.secondary,
-      fullWidth: stacked,
-      onPressed: saving ? null : onCancel,
-    );
-    final save = CascaButton(
-      label: saveLabel,
-      loading: saving,
-      fullWidth: stacked,
-      onPressed: onSave,
-    );
-
-    final horizontal = stacked ? CascaSpacing.space4 : CascaSpacing.space7;
-
-    return Container(
-      key: const Key('product-form-footer'),
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(
-        horizontal,
-        CascaSpacing.space3,
-        horizontal,
-        CascaSpacing.space3 + MediaQuery.paddingOf(context).bottom,
-      ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _contentMaxWidth),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final message in messages)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: CascaSpacing.space2),
-                  child: Text(
-                    message,
-                    textAlign: TextAlign.end,
-                    style: textTheme.bodyMedium?.copyWith(color: colors.danger),
-                  ),
-                ),
-              if (stacked) ...[
-                save,
-                const SizedBox(height: CascaSpacing.space2),
-                cancel,
-              ] else
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    cancel,
-                    const SizedBox(width: CascaSpacing.space3),
-                    save,
-                  ],
-                ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

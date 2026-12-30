@@ -58,6 +58,8 @@ class _Server {
 
   final int status;
   bool failPreview = false;
+  bool requiresOptions = false;
+  bool isCombo = false;
   final requests = <RequestOptions>[];
 
   List<RequestOptions> sent(String method, String suffix) => requests
@@ -93,6 +95,11 @@ class _Server {
               'price': 100,
               'sku': 'ANI-1',
               'allowsDecimalQuantity': false,
+              if (isCombo) 'combo': {'isAvailable': true, 'parts': <Object?>[]},
+              if (requiresOptions)
+                'modifierGroups': [
+                  {'id': 'g1', 'name': 'Grabado', 'minSelections': 1},
+                ],
             },
           ],
         },
@@ -292,6 +299,36 @@ void main() {
       },
     ]);
     expect(find.byType(QuoteDetailPage), findsOneWidget);
+  });
+
+  testWidgets('no cotiza un producto con opciones obligatorias', (
+    tester,
+  ) async {
+    final server = _Server()..requiresOptions = true;
+    await _pump(tester, server, location: AppRoutes.quoteNew);
+
+    await _addProduct(tester);
+
+    expect(
+      find.text(
+        'Este producto tiene opciones obligatorias y no se puede cotizar.',
+      ),
+      findsOneWidget,
+    );
+    expect(server.sent('POST', '/preview'), isEmpty);
+  });
+
+  testWidgets('no cotiza combos', (tester) async {
+    final server = _Server()..isCombo = true;
+    await _pump(tester, server, location: AppRoutes.quoteNew);
+
+    await _addProduct(tester);
+
+    expect(
+      find.text('Los combos todavía no se pueden cotizar.'),
+      findsOneWidget,
+    );
+    expect(server.sent('POST', '/preview'), isEmpty);
   });
 
   testWidgets('si no puede calcular muestra el motivo y no deja guardar', (

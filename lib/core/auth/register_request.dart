@@ -1,4 +1,4 @@
-enum BusinessType { abarrotes, ferreteria, joyeria, otro }
+enum BusinessType { abarrotes, comida, ferreteria, joyeria, otro }
 
 class RegisterRequest {
   const RegisterRequest({

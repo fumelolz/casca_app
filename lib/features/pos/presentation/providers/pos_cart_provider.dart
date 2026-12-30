@@ -7,6 +7,8 @@ import 'package:casca_app/features/pos/data/models/sale_model.dart';
 import 'package:casca_app/features/pos/data/pos_repository.dart';
 import 'package:casca_app/features/pos/data/saved_catalog_repository.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/domain/combo_rules.dart';
+import 'package:casca_app/features/pos/domain/line_options.dart';
 import 'package:casca_app/features/pos/domain/sale_request.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,8 +57,7 @@ class CartState {
   }
 
   SalePreviewLineModel? previewFor(CartLine line) {
-    final index = lines.indexWhere((other) => other.key == line.key);
-    return index == -1 ? null : preview?.items.elementAtOrNull(index);
+    return linePreview(preview, lines, line);
   }
 }
 
@@ -91,6 +92,8 @@ class CartController extends Notifier<CartState> {
     double quantity = 1,
     double? metalPrice,
     double? customPrice,
+    LineOptions options = const LineOptions(),
+    List<ComboSelection> combo = const [],
   ]) {
     if (!isAvailable(item) || !isValidQuantity(item, quantity)) return;
     if ((customPrice ?? 0) < 0) return;
@@ -100,6 +103,8 @@ class CartController extends Notifier<CartState> {
       quantity: quantity,
       customPrice: customPrice,
       metalPrice: metalPrice,
+      options: options,
+      combo: combo,
     );
     final index = state.lines.indexWhere((line) => line.key == added.key);
     if (index == -1) return _put(added, index);
@@ -117,6 +122,42 @@ class CartController extends Notifier<CartState> {
     final index = state.lines.indexWhere((other) => other.key == line.key);
     if (index != -1) _put(state.lines[index].withQuantity(quantity), index);
   }
+
+  void updateOptions(CartLine line, LineOptions options, double quantity) =>
+      _update(line, line.withOptions(options), quantity);
+
+  void updateCombo(
+    CartLine line,
+    PosCatalogItemModel item,
+    List<ComboSelection> combo,
+    double quantity,
+  ) => _update(line, line.withCombo(item, combo), quantity);
+
+  void _update(CartLine line, CartLine next, double quantity) {
+    if (!isValidQuantity(line.item, quantity)) return;
+    if (!state.lines.any((other) => other.key == line.key)) return;
+
+    final lines = replaceLine(state.lines, line, next.withQuantity(quantity));
+    final index = lines.indexWhere((other) => other.key == next.key);
+    final max = ref.read(offlineModeProvider)
+        ? double.infinity
+        : maxLineQuantity(lines, next);
+    final limited = lines[index].quantity > max;
+    if (limited && max <= 0) {
+      lines.removeAt(index);
+    } else if (limited) {
+      lines[index] = lines[index].withQuantity(max);
+    }
+    _setLines(
+      lines,
+      priceListId: state.priceListId,
+      notice: limited ? _stockNotice(line.item, max) : null,
+    );
+  }
+
+  String _stockNotice(PosCatalogItemModel item, double max) => max <= 0
+      ? 'No hay más existencias de ${item.displayName}.'
+      : 'Solo hay ${formatQuantity(max)} disponible(s) de ${item.displayName}.';
 
   double type(CartLine line, double quantity) {
     setQuantity(line, quantity);
@@ -138,7 +179,7 @@ class CartController extends Notifier<CartState> {
   double _maxFor(CartLine line) {
     return ref.read(offlineModeProvider)
         ? double.infinity
-        : maxQuantity(state.lines, line.item, line.key);
+        : maxLineQuantity(state.lines, line);
   }
 
   Future<void> usePublicPrices([CartLine? only]) async {
@@ -156,6 +197,8 @@ class CartController extends Notifier<CartState> {
           ? CartLine(
               item: saved[line.item.sellableItemId] ?? line.item,
               quantity: line.quantity,
+              options: line.options,
+              combo: line.combo,
             )
           : line;
       final index = lines.indexWhere((other) => other.key == next.key);
@@ -210,11 +253,7 @@ class CartController extends Notifier<CartState> {
   void _put(CartLine line, int index) {
     final max = _maxFor(line);
     final limited = line.quantity > max;
-    final notice = !limited
-        ? null
-        : max <= 0
-        ? 'No hay más existencias de ${line.item.displayName}.'
-        : 'Solo hay ${formatQuantity(max)} disponible(s) de ${line.item.displayName}.';
+    final notice = limited ? _stockNotice(line.item, max) : null;
     final allowed = limited ? line.withQuantity(max) : line;
     final unchanged =
         index != -1 && state.lines[index].quantity == allowed.quantity;

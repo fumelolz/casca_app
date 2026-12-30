@@ -22,16 +22,19 @@ SaleFailure saleFailure(Object error, List<CartLine> submitted) {
     return const SaleFailure(message: unconfirmedSaleError);
   }
 
+  final items = looseLines(submitted);
+  final combos = comboLines(submitted);
   final lineErrors = <String, String>{};
   for (final detail in error.details) {
     final match = RegExp(
-      r'^items\[(\d+)\]$',
+      r'^(items|combos)\[(\d+)\]$',
       caseSensitive: false,
     ).firstMatch(detail.field ?? '');
-    final index = int.tryParse(match?.group(1) ?? '');
-    if (index == null || index >= submitted.length) continue;
+    final lines = match?.group(1)?.toLowerCase() == 'combos' ? combos : items;
+    final index = int.tryParse(match?.group(2) ?? '');
+    if (index == null || index >= lines.length) continue;
     lineErrors.update(
-      submitted[index].key,
+      lines[index].key,
       (current) => '$current ${detail.description}',
       ifAbsent: () => detail.description,
     );

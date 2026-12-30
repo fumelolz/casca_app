@@ -1,5 +1,6 @@
 import 'package:casca_app/core/printing/sale_ticket.dart';
 import 'package:casca_app/core/referrers/referrer_models.dart';
+import 'package:casca_app/core/sales/sale_combo.dart';
 
 double _amount(Object? value) => (value as num?)?.toDouble() ?? 0;
 
@@ -76,6 +77,8 @@ class SaleLineModel {
     required this.subtotal,
     required this.total,
     this.returnedQuantity = 0,
+    this.details = '',
+    this.comboId,
   });
 
   factory SaleLineModel.fromJson(Map<String, dynamic> json) {
@@ -88,6 +91,13 @@ class SaleLineModel {
       subtotal: _amount(json['subtotal']),
       total: _amount(json['total']),
       returnedQuantity: _amount(json['returnedQuantity']),
+      details: [
+        for (final modifier in TicketModifier.listFrom(json['modifiers']))
+          modifier.label,
+        if (json['note'] case final String note when note.isNotEmpty)
+          'Nota: $note',
+      ].join(' · '),
+      comboId: json['saleComboId'] as String?,
     );
   }
 
@@ -99,6 +109,8 @@ class SaleLineModel {
   final double subtotal;
   final double total;
   final double returnedQuantity;
+  final String details;
+  final String? comboId;
 
   double get remainingQuantity => quantity - returnedQuantity;
 }
@@ -232,6 +244,7 @@ class SaleDetailModel {
     this.history = const [],
     this.commission,
     this.canAddReferrer = false,
+    this.combos = const [],
   });
 
   factory SaleDetailModel.fromJson(Map<String, dynamic> json) {
@@ -259,6 +272,7 @@ class SaleDetailModel {
       history: _items(json['history'], SaleHistoryEntryModel.fromJson),
       commission: SaleCommissionModel.tryParse(json['commission']),
       canAddReferrer: json['canAddReferrer'] as bool? ?? false,
+      combos: SaleComboModel.listFrom(json),
     );
   }
 
@@ -272,6 +286,7 @@ class SaleDetailModel {
   final String? notes;
   final String? customerName;
   final List<SaleLineModel> items;
+  final List<SaleComboModel> combos;
   final SaleTicket? ticket;
   final String? cancelledBy;
   final DateTime? cancelledAt;

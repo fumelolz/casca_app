@@ -55,12 +55,12 @@ class _SaleReturnModalState extends ConsumerState<SaleReturnModal> {
   bool _returnAll = false;
   bool _restockAll = true;
 
-  List<SaleLineModel> get _lines => [
-    for (final line in widget.sale.items)
-      if (line.remainingQuantity > 0) line,
-  ];
+  late final List<ReturnableLine> _lines = returnableLines(widget.sale);
 
-  int get _totalCents => returnTotalCents(widget.sale, _quantities);
+  Map<String, double> get _itemQuantities =>
+      returnItemQuantities(_lines, _quantities);
+
+  int get _totalCents => returnTotalCents(widget.sale, _itemQuantities);
 
   Map<int, int> get _refundCents => {
     for (final entry in _refunds.entries)
@@ -97,7 +97,7 @@ class _SaleReturnModalState extends ConsumerState<SaleReturnModal> {
       _returnAll = returnAll;
       _quantities.clear();
       if (returnAll) {
-        for (final line in _lines) {
+        for (final ReturnableLine(:line) in _lines) {
           _quantities[line.id] = line.remainingQuantity;
         }
       }
@@ -112,16 +112,17 @@ class _SaleReturnModalState extends ConsumerState<SaleReturnModal> {
 
   Future<void> _confirm() async {
     final refunds = _refundCents;
+    final quantities = _itemQuantities;
 
     final request = SaleReturnRequest(
       reason: _reason.text.trim(),
       lines: [
-        for (final line in _lines)
-          if ((_quantities[line.id] ?? 0) > 0)
+        for (final MapEntry(key: itemId, value: quantity) in quantities.entries)
+          if (quantity > 0)
             SaleReturnLineRequest(
-              saleItemId: line.id,
-              quantity: _quantities[line.id]!,
-              restock: _returnAll ? _restockAll : (_restock[line.id] ?? true),
+              saleItemId: itemId,
+              quantity: quantity,
+              restock: _returnAll ? _restockAll : (_restock[itemId] ?? true),
             ),
       ],
       refunds: [
@@ -204,7 +205,9 @@ class _SaleReturnModalState extends ConsumerState<SaleReturnModal> {
               style: textTheme.bodyMedium,
             ),
             if (_returnAll) ...[
-              _ReturnAllSummary(lines: _lines),
+              _ReturnAllSummary(
+                lines: [for (final returnable in _lines) returnable.line],
+              ),
               CascaField(
                 label: '¿Qué pasa con los productos?',
                 child: _DestinationSelect(
@@ -214,15 +217,16 @@ class _SaleReturnModalState extends ConsumerState<SaleReturnModal> {
                 ),
               ),
             ] else
-              for (final line in _lines)
+              for (final returnable in _lines)
                 _ReturnLineTile(
-                  line: line,
-                  quantity: _quantities[line.id] ?? 0,
-                  restock: _restock[line.id] ?? true,
+                  returnable: returnable,
+                  quantity: _quantities[returnable.line.id] ?? 0,
+                  restock: (itemId) => _restock[itemId] ?? true,
                   enabled: !busy,
-                  onQuantity: (quantity) => _setQuantity(line, quantity),
-                  onRestock: (value) =>
-                      setState(() => _restock[line.id] = value),
+                  onQuantity: (quantity) =>
+                      _setQuantity(returnable.line, quantity),
+                  onRestock: (itemId, value) =>
+                      setState(() => _restock[itemId] = value),
                 ),
             Row(
               children: [
@@ -329,7 +333,7 @@ class _SaleReturnModalState extends ConsumerState<SaleReturnModal> {
 
 class _ReturnLineTile extends StatelessWidget {
   const _ReturnLineTile({
-    required this.line,
+    required this.returnable,
     required this.quantity,
     required this.restock,
     required this.enabled,
@@ -337,17 +341,18 @@ class _ReturnLineTile extends StatelessWidget {
     required this.onRestock,
   });
 
-  final SaleLineModel line;
+  final ReturnableLine returnable;
   final double quantity;
-  final bool restock;
+  final bool Function(String itemId) restock;
   final bool enabled;
   final ValueChanged<double> onQuantity;
-  final ValueChanged<bool> onRestock;
+  final void Function(String itemId, bool restock) onRestock;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
+    final line = returnable.line;
     final decimals = line.quantity != line.quantity.roundToDouble();
     final step = decimals ? 0.5 : 1.0;
 
@@ -371,6 +376,13 @@ class _ReturnLineTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(line.name, style: textTheme.titleSmall),
+                  if (line.details.isNotEmpty)
+                    Text(
+                      line.details,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
                   Text(
                     'Quedan ${formatQuantity(line.remainingQuantity)} de ${formatQuantity(line.quantity)} ${line.unitName}',
                     style: textTheme.bodySmall?.copyWith(
@@ -402,11 +414,16 @@ class _ReturnLineTile extends StatelessWidget {
             ],
           ),
           if (quantity > 0)
-            _DestinationSelect(
-              value: restock,
-              enabled: enabled,
-              onChanged: onRestock,
-            ),
+            for (final item in returnable.items) ...[
+              if (returnable.items.length > 1)
+                Text(item.line.name, style: textTheme.bodySmall),
+              _DestinationSelect(
+                key: ValueKey('destino-${item.line.id}'),
+                value: restock(item.line.id),
+                enabled: enabled,
+                onChanged: (value) => onRestock(item.line.id, value),
+              ),
+            ],
         ],
       ),
     );
@@ -526,6 +543,7 @@ class _ReturnModeOption extends StatelessWidget {
 
 class _DestinationSelect extends StatelessWidget {
   const _DestinationSelect({
+    super.key,
     required this.value,
     required this.enabled,
     required this.onChanged,
@@ -573,7 +591,14 @@ class _ReturnAllSummary extends StatelessWidget {
             Row(
               spacing: CascaSpacing.space3,
               children: [
-                Expanded(child: Text(line.name, style: textTheme.bodyMedium)),
+                Expanded(
+                  child: Text(
+                    line.details.isEmpty
+                        ? line.name
+                        : '${line.name} (${line.details})',
+                    style: textTheme.bodyMedium,
+                  ),
+                ),
                 Text(
                   '${formatQuantity(line.remainingQuantity)} ${line.unitName}',
                   style: textTheme.bodySmall?.copyWith(

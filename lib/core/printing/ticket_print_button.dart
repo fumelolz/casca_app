@@ -30,6 +30,7 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
   bool _saleHandled = false;
 
   String get _drawerId => 'cajon-${widget.sale.saleNumber}';
+  String get _orderId => orderPrintId(widget.sale.saleNumber);
 
   void _print({bool openDrawer = false}) {
     unawaited(
@@ -39,18 +40,29 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
     );
   }
 
+  void _printOrder() {
+    unawaited(
+      ref
+          .read(ticketPrintControllerProvider(_orderId).notifier)
+          .printOrder(widget.sale),
+    );
+  }
+
   void _completeSale(TicketPrinterSettings settings) {
     _saleHandled = true;
     final openDrawer = opensCashDrawer(settings, widget.sale);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (settings.autoPrint) return _print(openDrawer: openDrawer);
-      if (!openDrawer) return;
-      unawaited(
-        ref
-            .read(ticketPrintControllerProvider(_drawerId).notifier)
-            .openCashDrawer(),
-      );
+      if (settings.device != null && settings.autoPrint) {
+        _print(openDrawer: openDrawer);
+      } else if (settings.device != null && openDrawer) {
+        unawaited(
+          ref
+              .read(ticketPrintControllerProvider(_drawerId).notifier)
+              .openCashDrawer(),
+        );
+      }
+      if (settings.printOrder) _printOrder();
     });
   }
 
@@ -62,7 +74,10 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
       ticketPrintControllerProvider(widget.sale.saleNumber),
     );
     final drawer = ref.watch(ticketPrintControllerProvider(_drawerId));
-    if (widget.justSold && configured && !_saleHandled) {
+    final printsOrder = widget.justSold && settings.printOrder;
+    if (widget.justSold &&
+        (configured || settings.printOrder) &&
+        !_saleHandled) {
       _completeSale(settings);
     }
 
@@ -83,6 +98,59 @@ class _TicketPrintButtonState extends ConsumerState<TicketPrintButton> {
             'No se pudo abrir el cajón. ${printerErrorMessage(error)}',
             context.casca.danger,
           ),
+        if (printsOrder)
+          OrderPrintStatus(
+            saleNumber: widget.sale.saleNumber,
+            failureTitle: 'La venta se cobró, pero la comanda no se imprimió.',
+            onRetry: _printOrder,
+          ),
+      ],
+    );
+  }
+}
+
+class OrderPrintStatus extends ConsumerWidget {
+  const OrderPrintStatus({
+    super.key,
+    required this.saleNumber,
+    required this.onRetry,
+    this.failureTitle = 'La comanda no se imprimió.',
+  });
+
+  final String saleNumber;
+  final VoidCallback onRetry;
+  final String failureTitle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.casca;
+    final configured =
+        ref.watch(ticketPrinterSettingsProvider).orderDevice != null;
+    final printing = ref.watch(
+      ticketPrintControllerProvider(orderPrintId(saleNumber)),
+    );
+    final failure = !configured
+        ? 'Elige la impresora de la comanda.'
+        : switch (printing.error) {
+            final error? => printerErrorMessage(error),
+            _ => null,
+          };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (failure != null) ...[
+          _StatusMessage('$failureTitle $failure', colors.danger),
+          if (configured)
+            CascaButton(
+              label: 'Reintentar',
+              variant: CascaButtonVariant.text,
+              loading: printing.isLoading,
+              onPressed: onRetry,
+            ),
+        ] else if (!printing.isLoading && printing.value == true)
+          _StatusMessage('Se envió la comanda a la impresora.', colors.success),
       ],
     );
   }

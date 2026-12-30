@@ -61,10 +61,16 @@ class _PosPriceModalState extends ConsumerState<PosPriceModal> {
               quantity: 1,
               priceListId: _linePriceListId,
               metalPrice: widget.line.metalPrice,
+              options: widget.line.options,
+              combo: widget.line.combo,
             ),
           ], _salePriceListId),
         );
-    return preview.items.first.unitPrice;
+    return roundTo(
+      [...preview.items, ...preview.combos].first.unitPrice -
+          widget.line.extrasTotal,
+      2,
+    );
   }
 
   @override

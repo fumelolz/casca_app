@@ -27,6 +27,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/fake_http_adapter.dart';
+import '../../support/combo_json.dart';
 import '../../support/fake_auth_repository.dart';
 
 class _FakePrinter implements DevicePrinter {
@@ -61,6 +62,7 @@ class _Server {
   bool rejectCancel = false;
   bool debitPayment = false;
   bool canReturn = false;
+  bool combo = false;
   bool returned = false;
   bool canAddReferrer = false;
   bool referred = false;
@@ -79,6 +81,14 @@ class _Server {
         'data': [
           {'id': 'r1', 'name': 'Juan Pérez', 'ratePercent': 15, 'active': true},
         ],
+      }, 200);
+    }
+
+    if (combo && options.path == '/api/v1/sales/v1') {
+      return jsonResponse({
+        'data': returned
+            ? comboSaleJson(returned: 1, returns: [comboReturnJson()])
+            : comboSaleJson(),
       }, 200);
     }
 
@@ -552,6 +562,46 @@ void main() {
       expect((post.data as Map)['externalRefundConfirmed'], isTrue);
     },
   );
+
+  testWidgets('devuelve un combo completo y elige el destino por producto', (
+    tester,
+  ) async {
+    final server = _Server()..combo = true;
+    await _pump(
+      tester,
+      server,
+      location: AppRoutes.saleDetailFor('v1'),
+      width: 360,
+    );
+    expect(find.text('Combo de alitas'), findsOneWidget);
+    expect(find.text('Orden de alitas'), findsNothing);
+
+    await _openMenu(tester);
+    await tester.tap(find.text('Registrar devolución'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Devolución parcial'));
+    await tester.pumpAndSettle();
+    expect(find.text('Quedan 2 de 2 Combo'), findsOneWidget);
+    await tester.enterText(_returnQuantity().last, '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('destino-i-alitas')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dañados, no regresan').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(_input('¿Por qué regresa el producto?'), 'Frío');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CascaButton, 'Continuar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CascaButton, r'Reembolsar $159.00'));
+    await tester.pumpAndSettle();
+
+    final sent = server.requests.singleWhere((r) => r.method == 'POST');
+    expect((sent.data as Map)['lines'], [
+      {'saleItemId': 'i-alitas', 'quantity': 2.0, 'restock': false},
+      {'saleItemId': 'i-coca', 'quantity': 1.0, 'restock': true},
+    ]);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('muestra el historial de la venta', (tester) async {
     await _pump(

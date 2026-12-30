@@ -7,8 +7,10 @@ import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/features/products/data/models/product_detail_model.dart';
 import 'package:casca_app/features/products/data/models/product_variant_model.dart';
 import 'package:casca_app/features/products/domain/product_variant_view_rules.dart';
+import 'package:casca_app/features/products/presentation/providers/combo_providers.dart';
 import 'package:casca_app/features/products/presentation/providers/product_detail_providers.dart';
 import 'package:casca_app/features/products/presentation/providers/product_form_provider.dart';
+import 'package:casca_app/features/products/presentation/widgets/combo_contents_card.dart';
 import 'package:casca_app/features/products/presentation/widgets/inventory_movement_modal.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_archive_modal.dart';
 import 'package:casca_app/features/products/presentation/widgets/product_delete_modal.dart';
@@ -147,7 +149,7 @@ class _ProductDetail extends ConsumerWidget {
     final session = ref.watch(authControllerProvider.select((s) => s.session));
     bool can(String permission) => session?.hasPermission(permission) ?? false;
     final canAdjust = can('inventory.update');
-    final tracksInventory = !product.isService;
+    final tracksInventory = product.tracksInventory;
     final gallery = ref.watch(productGalleryProvider(product.id)).value;
     final images = [?product.image, ...?gallery];
 
@@ -159,10 +161,13 @@ class _ProductDetail extends ConsumerWidget {
               id: 'edit',
               label: 'Editar',
               icon: CascaIcons.pencilSimple,
-              onSelected: () =>
-                  context.go(AppRoutes.productEditFor(product.id)),
+              onSelected: () => context.go(
+                product.isCombo
+                    ? AppRoutes.comboEditFor(product.id)
+                    : AppRoutes.productEditFor(product.id),
+              ),
             ),
-          if (tracksInventory)
+          if (!product.isService)
             CascaActionMenuItem(
               id: 'labels',
               label: 'Imprimir etiquetas',
@@ -212,7 +217,9 @@ class _ProductDetail extends ConsumerWidget {
     ];
 
     final sections = [
-      if (product.hasVariants)
+      if (product.isCombo)
+        ComboContentsCard(comboId: product.id)
+      else if (product.hasVariants)
         ProductVariantsCard(
           product: product,
           onAdjust: tracksInventory && canAdjust
@@ -232,6 +239,7 @@ class _ProductDetail extends ConsumerWidget {
     return CascaRefresh(
       onRefresh: () => Future.wait([
         ref.read(productDetailProvider(product.id).notifier).refresh(),
+        if (product.isCombo) ref.refresh(comboProvider(product.id).future),
         ref.read(productGalleryProvider(product.id).notifier).refresh(),
         if (movements != null)
           ref.read(productMovementsProvider(product.id).notifier).reload(),

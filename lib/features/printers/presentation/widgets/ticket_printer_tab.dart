@@ -13,6 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 const String _testTicketId = 'prueba';
+const String _orderTestId = 'prueba-comanda';
+const double _orderControlWidth = 320;
 const String _drawerTestId = 'prueba-cajon';
 const double _paperControlWidth = 168;
 
@@ -42,22 +44,7 @@ class TicketPrinterTab extends ConsumerWidget {
           onSelect: controller.selectDevice,
           onTest: () => ref.read(test.notifier).printTest(),
           rows: [
-            CascaSettingsRow(
-              title: 'Ancho del papel',
-              description: 'Tamaño del rollo térmico.',
-              trailing: SizedBox(
-                width: _paperControlWidth,
-                child: CascaSegmentedControl<TicketPaper>(
-                  segments: [
-                    for (final paper in TicketPaper.values)
-                      CascaSegment(value: paper, label: '${paper.widthMm} mm'),
-                  ],
-                  value: settings.paper,
-                  onChanged: controller.selectPaper,
-                ),
-              ),
-              stackTrailing: true,
-            ),
+            _PaperRow(value: settings.paper, onChanged: controller.selectPaper),
           ],
         ),
         CascaSettingsGroup(
@@ -85,7 +72,138 @@ class TicketPrinterTab extends ConsumerWidget {
             ),
           ],
         ),
+        const _OrderGroup(),
         const _CashDrawerGroup(),
+      ],
+    );
+  }
+}
+
+class _PaperRow extends StatelessWidget {
+  const _PaperRow({required this.value, required this.onChanged});
+
+  final TicketPaper value;
+  final ValueChanged<TicketPaper> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return CascaSettingsRow(
+      title: 'Ancho del papel',
+      description: 'Tamaño del rollo térmico.',
+      trailing: SizedBox(
+        width: _paperControlWidth,
+        child: CascaSegmentedControl<TicketPaper>(
+          segments: [
+            for (final paper in TicketPaper.values)
+              CascaSegment(value: paper, label: '${paper.widthMm} mm'),
+          ],
+          value: value,
+          onChanged: onChanged,
+        ),
+      ),
+      stackTrailing: true,
+    );
+  }
+}
+
+class _OrderGroup extends ConsumerWidget {
+  const _OrderGroup();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.casca;
+    final style = Theme.of(context).textTheme.bodySmall;
+    final settings = ref.watch(ticketPrinterSettingsProvider);
+    final controller = ref.read(ticketPrinterSettingsProvider.notifier);
+    final test = ticketPrintControllerProvider(_orderTestId);
+    final printing = ref.watch(test);
+    final error = printing.error;
+    final success = !printing.isLoading && printing.value == true
+        ? 'Se envió la comanda a la impresora.'
+        : null;
+    void print() => ref.read(test.notifier).printOrderTest();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CascaSpacing.space5,
+      children: [
+        CascaSettingsGroup(
+          label: 'Comanda',
+          rows: [
+            CascaSettingsRow(
+              title: 'Imprimir comanda',
+              onTap: () => controller.setPrintOrder(!settings.printOrder),
+              description: 'Lo que se prepara, sin precios. Sale al terminar cada venta, después del ticket.',
+              trailing: CascaSwitch(
+                value: settings.printOrder,
+                semanticLabel: 'Imprimir comanda',
+                onChanged: controller.setPrintOrder,
+              ),
+            ),
+            if (settings.printOrder)
+              CascaSettingsRow(
+                title: 'Impresora',
+                trailing: SizedBox(
+                  width: _orderControlWidth,
+                  child: CascaSegmentedControl<bool>(
+                    segments: const [
+                      CascaSegment(
+                        value: false,
+                        label: 'La misma de los tickets',
+                      ),
+                      CascaSegment(value: true, label: 'Otra impresora'),
+                    ],
+                    value: settings.orderUsesOwnPrinter,
+                    onChanged: controller.setOrderUsesOwnPrinter,
+                  ),
+                ),
+                stackTrailing: true,
+              ),
+            if (settings.printOrder && !settings.orderUsesOwnPrinter)
+              CascaSettingsRow(
+                title: 'Prueba',
+                description: settings.device == null
+                    ? 'Primero elige la impresora de tickets.'
+                    : null,
+                footer: error != null
+                    ? Text(
+                        printerErrorMessage(error),
+                        style: style?.copyWith(color: colors.danger),
+                      )
+                    : success != null
+                    ? Text(
+                        success,
+                        style: style?.copyWith(color: colors.success),
+                      )
+                    : null,
+                trailing: CascaButton(
+                  label: 'Imprimir comanda de prueba',
+                  variant: CascaButtonVariant.secondary,
+                  loading: printing.isLoading,
+                  onPressed: settings.device == null ? null : print,
+                ),
+                stackTrailing: true,
+              ),
+          ],
+        ),
+        if (settings.printOrder && settings.orderUsesOwnPrinter)
+          PrinterSection(
+            label: 'Impresora de la comanda',
+            language: 'ESC/POS',
+            testLabel: 'Imprimir comanda de prueba',
+            device: settings.ownOrderDevice,
+            printing: printing.isLoading,
+            error: error,
+            successMessage: success,
+            onSelect: controller.selectOrderDevice,
+            onTest: print,
+            rows: [
+              _PaperRow(
+                value: settings.ownOrderPaper,
+                onChanged: controller.selectOrderPaper,
+              ),
+            ],
+          ),
       ],
     );
   }

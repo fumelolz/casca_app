@@ -165,12 +165,15 @@ String? missingVariantCostMessage(List<ProductVariantDraft> variants) {
   return 'Indica el costo de las variantes con existencia inicial: $labels$rest.';
 }
 
-Map<String, dynamic> toVariantRequest(ProductVariantDraft variant) {
+Map<String, dynamic> toVariantRequest(
+  ProductVariantDraft variant, {
+  bool tracksInventory = true,
+}) {
   return {
     'displayName': variant.label,
     'status': _activeStatus,
     'minimumStock': 0,
-    'initialStock': variant.stock,
+    'initialStock': tracksInventory ? variant.stock : 0,
     'unitCost': variant.cost,
     'options': [
       for (final choice in variant.choices)
@@ -181,7 +184,7 @@ Map<String, dynamic> toVariantRequest(ProductVariantDraft variant) {
         'unitOfMeasure': 0,
         'conversionFactor': 1,
         'price': variant.price,
-        'affectsInventory': true,
+        'affectsInventory': tracksInventory,
         'allowsDecimalQuantity': false,
         'isInventoryBaseUnit': true,
         'barcode': null,

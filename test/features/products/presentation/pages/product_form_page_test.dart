@@ -8,6 +8,7 @@ import 'package:casca_app/core/routing/app_routes.dart';
 import 'package:casca_app/core/auth/auth_repository.dart';
 import 'package:casca_app/features/products/data/category_endpoints.dart';
 import 'package:casca_app/features/products/presentation/widgets/category_form_modal.dart';
+import 'package:casca_app/features/products/presentation/widgets/modifier_group_modal.dart';
 
 import '../../../../support/fake_auth_repository.dart';
 
@@ -17,6 +18,7 @@ import 'package:casca_app/features/products/presentation/pages/product_form_page
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_barcode_scanner.dart';
 import 'package:casca_app/shared/ui/casca_select.dart';
+import 'package:casca_app/shared/ui/casca_switch.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,6 +129,7 @@ Map<String, dynamic> _detail({int productType = 0, bool variants = false}) => {
 };
 
 class _Server {
+  Map<String, dynamic>? newGroup;
   final requests = <RequestOptions>[];
   int saveStatus = 201;
   bool failImages = false;
@@ -152,6 +155,14 @@ class _Server {
           'data': {'id': 'c9', 'name': 'Lácteos'},
         }, 201);
       }
+      if (path == ProductEndpoints.modifierGroups) {
+        newGroup = {...options.data as Map<String, dynamic>, 'id': 'g9'}
+          ..remove('internalName')
+          ..['modifiers'] = [
+            {'id': 'm9', 'name': 'BBQ', 'price': 0},
+          ];
+        return jsonResponse({'data': newGroup}, 201);
+      }
       return jsonResponse({
         'data': {'id': 'p9'},
         if (saveStatus >= 400) 'message': 'Ese código ya existe.',
@@ -171,6 +182,25 @@ class _Server {
           'hasNextPage': false,
           'hasPreviousPage': false,
         },
+      }, 200);
+    }
+    if (path == ProductEndpoints.modifierGroups) {
+      return jsonResponse({
+        'data': [
+          for (final (id, name) in [('g1', 'Término'), ('g2', 'Extras')])
+            {
+              'id': id,
+              'name': name,
+              'minSelections': 0,
+              'maxSelections': null,
+              'isActive': true,
+              'productCount': 0,
+              'modifiers': [
+                {'id': 'm-$id', 'name': 'Uno', 'price': 0, 'isActive': true},
+              ],
+            },
+          ?newGroup,
+        ],
       }, 200);
     }
     if (path == ProductEndpoints.metalPrices) {
@@ -301,6 +331,98 @@ void main() {
     await _tapText(tester, 'Precio fijo');
     expect(find.text('Precio estimado por gramo'), findsNothing);
     expect(_input('Venta'), findsOneWidget);
+  });
+
+  testWidgets('crea un producto preparado al momento con sus opciones', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server);
+    await _fillNewProduct(tester);
+    await _fill(tester, 'Costo', '9');
+    await tester.tap(find.byType(CascaSwitch));
+    await tester.pumpAndSettle();
+    expect(find.text('Stock inicial'), findsNothing);
+    expect(
+      find.text('Para lo que se prepara al momento. Se puede vender siempre.'),
+      findsOneWidget,
+    );
+    for (final group in ['Extras', 'Término']) {
+      await _openSelect(tester, 'Agregar un grupo de opciones');
+      await _tapText(tester, group);
+    }
+    await tester.tap(find.bySemanticsLabel('Subir Término'));
+    await tester.pumpAndSettle();
+    await _tapText(tester, 'Guardar');
+
+    final body = server.sent('POST').first.data as Map<String, dynamic>;
+    final unit = (body['saleUnits'] as List).single as Map;
+    expect(unit['affectsInventory'], isFalse);
+    expect(unit['cost'], 9);
+    expect(body['hasInitialStock'], isFalse);
+    final assigned = server.sent('PUT').single;
+    expect(assigned.path, ProductEndpoints.productModifierGroups('p9'));
+    expect(assigned.data, {
+      'modifierGroupIds': ['g1', 'g2'],
+    });
+    expect(find.text('detalle p9'), findsOneWidget);
+  });
+
+  testWidgets('crea un grupo de opciones sin salir del producto', (
+    tester,
+  ) async {
+    final server = _Server();
+    await _pump(tester, server, permissions: const ['product.create']);
+    await tester.ensureVisible(find.text('Crear grupo'));
+    await _tapText(tester, 'Crear grupo');
+    expect(find.byType(ModifierGroupModal), findsOneWidget);
+    final fields = find.descendant(
+      of: find.byType(ModifierGroupModal),
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), 'Sabor');
+    await tester.enterText(fields.at(1), 'BBQ');
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ModifierGroupModal),
+        matching: find.text('Guardar opciones'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ModifierGroupModal), findsNothing);
+    expect(server.sent('POST').single.path, ProductEndpoints.modifierGroups);
+    expect(find.bySemanticsLabel('Quitar Sabor'), findsOneWidget);
+  });
+
+  testWidgets('por kilo no ofrece opciones', (tester) async {
+    await _pump(tester, _Server());
+    expect(find.text('Opciones y extras'), findsOneWidget);
+    await _tapText(tester, 'Pieza');
+    await _tapText(tester, 'Kilogramo');
+    expect(find.text('Opciones y extras'), findsNothing);
+  });
+
+  testWidgets('empieza a llevar existencias de lo que no las llevaba', (
+    tester,
+  ) async {
+    final detail = _detail();
+    final unit = (detail['saleUnits'] as List).single as Map;
+    detail['saleUnits'] = [
+      {...unit, 'id': 'u1', 'unitOfMeasure': 0, 'affectsInventory': false},
+    ];
+    detail['variants'] = [
+      {'id': 'v0', 'isDefault': true},
+    ];
+    final server = _Server()..detail = detail;
+    await _pump(tester, server, productId: 'p1');
+    await tester.tap(find.byType(CascaSwitch));
+    await tester.pumpAndSettle();
+    await _tapText(tester, 'Guardar');
+
+    final sent = server.sent('PUT').first;
+    expect(sent.path, endsWith('/sale-units/u1'));
+    expect((sent.data as Map)['affectsInventory'], isTrue);
   });
 
   testWidgets('crea una categoría sin salir del producto y la selecciona', (
@@ -581,7 +703,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('al agregar opciones oculta el precio e inventario', (
+    testWidgets('al agregar opciones oculta el precio y el stock', (
       tester,
     ) async {
       await _pump(tester, _Server());
@@ -589,7 +711,7 @@ void main() {
       await addOption(tester, 'Añadir opciones', 'Talla', ['CH', 'M']);
 
       expect(find.text('Precio'), findsOneWidget);
-      expect(find.text('Inventario'), findsNothing);
+      expect(find.text('Stock inicial'), findsNothing);
       expect(find.text('Venta'), findsNothing);
       expect(find.byKey(const Key('variant-price-CH')), findsOneWidget);
       expect(find.byKey(const Key('variant-price-M')), findsOneWidget);

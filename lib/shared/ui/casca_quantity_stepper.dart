@@ -26,7 +26,7 @@ class CascaQuantityStepper extends StatefulWidget {
   final double value;
   final String subject;
   final double Function(double typed) onChanged;
-  final VoidCallback onDecrease;
+  final VoidCallback? onDecrease;
   final VoidCallback? onIncrease;
   final bool decimals;
   final bool removesOnDecrease;

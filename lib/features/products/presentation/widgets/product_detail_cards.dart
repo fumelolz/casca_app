@@ -117,14 +117,16 @@ class _HeroInfo extends StatelessWidget {
           ? 'hasta ${formatMoney(range.max)}'
           : [?silverNote, ?tax].join(' · '),
     );
-    if (product.isService) return [price];
+    if (product.isService || product.isCombo) return [price];
+    if (!product.tracksInventory && !product.hasVariants) return [price];
 
     final stock = totalStock(product);
     if (product.hasVariants) {
       final count = product.variants.length;
       return [
         price,
-        _Stat('Existencias', formatQuantity(stock), caption: 'Unidades'),
+        if (product.tracksInventory)
+          _Stat('Existencias', formatQuantity(stock), caption: 'Unidades'),
         _Stat(
           'Variantes',
           '$count',
@@ -197,6 +199,8 @@ class _HeroInfo extends StatelessWidget {
                 label: 'Servicio',
                 tone: CascaChipTone.info,
               ),
+            if (product.isCombo)
+              const CascaStatusChip(label: 'Combo', tone: CascaChipTone.info),
             if (product.isArchived)
               const CascaStatusChip(
                 label: 'Archivado',

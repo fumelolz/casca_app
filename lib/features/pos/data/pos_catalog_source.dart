@@ -29,7 +29,11 @@ class PosCatalogSource {
         grouped: grouped,
       ),
       (saved) {
-        final items = grouped ? groupSaved(saved) : searchSaved(saved, search);
+        final loose = [
+          for (final item in saved)
+            if (item.combo == null) item,
+        ];
+        final items = grouped ? groupSaved(loose) : searchSaved(loose, search);
         final end = page * posPageSize;
         return PosCatalogPageModel(
           items: items.skip(end - posPageSize).take(posPageSize).toList(),

@@ -41,6 +41,7 @@ class ProductListItemModel {
     this.isArchived = false,
     this.unitOfMeasure,
     this.includedMetal,
+    this.tracksInventory = true,
   });
 
   factory ProductListItemModel.fromJson(Map<String, dynamic> json) {
@@ -63,10 +64,12 @@ class ProductListItemModel {
       isArchived: json['isArchived'] as bool? ?? false,
       unitOfMeasure: json['unitOfMeasure'] as int?,
       includedMetal: json['includedMetal'] as int?,
+      tracksInventory: json['tracksInventory'] as bool? ?? true,
     );
   }
 
   static const int serviceType = 1;
+  static const int comboType = 2;
 
   final String id;
   final String name;
@@ -84,6 +87,9 @@ class ProductListItemModel {
   final ProductImageModel? image;
   final int? unitOfMeasure;
   final int? includedMetal;
+  final bool tracksInventory;
 
   bool get isService => productType == serviceType;
+
+  bool get isCombo => productType == comboType;
 }

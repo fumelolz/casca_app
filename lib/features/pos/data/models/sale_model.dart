@@ -19,6 +19,15 @@ class SalePreviewLineModel {
     this.metalPrice,
   });
 
+  factory SalePreviewLineModel.fromComboJson(Map<String, dynamic> json) {
+    return SalePreviewLineModel(
+      productId: json['productId'] as String,
+      sellableItemId: '',
+      unitPrice: _amount(json['unitPrice']),
+      lineTotal: _amount(json['lineTotal']),
+    );
+  }
+
   factory SalePreviewLineModel.fromJson(Map<String, dynamic> json) {
     return SalePreviewLineModel(
       productId: json['productId'] as String,
@@ -55,6 +64,7 @@ class SalePreviewModel {
     required this.items,
     required this.subtotal,
     required this.finalTotal,
+    this.combos = const [],
     this.discountTotal = 0,
     this.ivaTotal = 0,
     this.iepsTotal = 0,
@@ -67,6 +77,10 @@ class SalePreviewModel {
         for (final item in json['items'] as List<Object?>)
           SalePreviewLineModel.fromJson(item as Map<String, dynamic>),
       ],
+      combos: [
+        for (final combo in json['combos'] as List? ?? const [])
+          SalePreviewLineModel.fromComboJson(combo as Map<String, dynamic>),
+      ],
       subtotal: _amount(json['subtotal']),
       discountTotal: _amount(json['discountTotal']),
       ivaTotal: _amount(json['ivaTotal']),
@@ -77,6 +91,7 @@ class SalePreviewModel {
   }
 
   final List<SalePreviewLineModel> items;
+  final List<SalePreviewLineModel> combos;
   final double subtotal;
   final double discountTotal;
   final double ivaTotal;

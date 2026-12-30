@@ -1,6 +1,30 @@
 import 'package:casca_app/core/referrers/referrer_models.dart';
+import 'package:casca_app/core/sales/sale_combo.dart';
+import 'package:casca_app/shared/formatters/number_formatters.dart';
 
 double _amount(Object? value) => (value as num?)?.toDouble() ?? 0;
+
+class TicketModifier {
+  const TicketModifier({required this.name, this.price = 0, this.quantity = 1});
+
+  static List<TicketModifier> listFrom(Object? value) => [
+    for (final modifier in value as List? ?? const [])
+      if (modifier case {'name': final String name})
+        TicketModifier(
+          name: name,
+          price: _amount(modifier['price']),
+          quantity: (modifier['quantity'] as num?)?.toInt() ?? 1,
+        ),
+  ];
+
+  final String name;
+  final double price;
+  final int quantity;
+
+  String get label => formatCounted(quantity, name);
+
+  double get total => price * quantity;
+}
 
 class TicketItem {
   const TicketItem({
@@ -8,12 +32,27 @@ class TicketItem {
     required this.quantity,
     required this.unitPrice,
     required this.total,
+    this.modifiers = const [],
+    this.note,
   });
+
+  factory TicketItem.fromJson(Map<String, dynamic> json) {
+    return TicketItem(
+      name: json['displayName'] as String? ?? '',
+      quantity: _amount(json['quantity']),
+      unitPrice: _amount(json['unitPrice']),
+      total: _amount(json['total']),
+      modifiers: TicketModifier.listFrom(json['modifiers']),
+      note: json['note'] as String?,
+    );
+  }
 
   final String name;
   final double quantity;
   final double unitPrice;
   final double total;
+  final List<TicketModifier> modifiers;
+  final String? note;
 }
 
 class TicketPayment {
@@ -46,7 +85,8 @@ class SaleTicket {
     this.cancelled = false,
     this.provisional = false,
     this.commission,
-  });
+    List<TicketItem>? orderItems,
+  }) : orderItems = orderItems ?? items;
 
   static SaleTicket? tryParse(Map<String, dynamic> json) {
     final createdAt = DateTime.tryParse(json['createdOnUtc'] as String? ?? '');
@@ -54,18 +94,18 @@ class SaleTicket {
     if (createdAt == null || items == null || items.isEmpty) return null;
     final payments = json['payments'] as List<Object?>? ?? const [];
 
+    final combos = SaleComboModel.listFrom(json);
+    final sold = items.cast<Map<String, dynamic>>();
+
     return SaleTicket(
       saleNumber: '${json['saleNumber']}',
       createdAt: createdAt,
       items: [
-        for (final item in items.cast<Map<String, dynamic>>())
-          TicketItem(
-            name: item['displayName'] as String? ?? '',
-            quantity: _amount(item['quantity']),
-            unitPrice: _amount(item['unitPrice']),
-            total: _amount(item['total']),
-          ),
+        for (final item in sold)
+          if (item['saleComboId'] == null) TicketItem.fromJson(item),
+        for (final combo in combos) combo.ticketItem,
       ],
+      orderItems: [for (final item in sold) TicketItem.fromJson(item)],
       payments: [
         for (final payment in payments.cast<Map<String, dynamic>>())
           TicketPayment(
@@ -90,6 +130,7 @@ class SaleTicket {
   final String saleNumber;
   final DateTime createdAt;
   final List<TicketItem> items;
+  final List<TicketItem> orderItems;
   final List<TicketPayment> payments;
   final double subtotal;
   final double ivaTotal;

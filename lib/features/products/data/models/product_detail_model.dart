@@ -1,3 +1,4 @@
+import 'package:casca_app/features/products/data/models/modifier_group_model.dart';
 import 'package:casca_app/features/products/data/models/product_list_item_model.dart';
 import 'package:casca_app/features/products/data/models/product_variant_model.dart';
 
@@ -29,6 +30,7 @@ class ProductDetailModel {
     this.stock,
     this.baseUnit,
     this.image,
+    this.modifierGroups = const [],
   });
 
   factory ProductDetailModel.fromJson(Map<String, dynamic> json) {
@@ -79,6 +81,10 @@ class ProductDetailModel {
       image: json['image'] == null
           ? null
           : ProductImageModel.fromJson(json['image'] as Map<String, dynamic>),
+      modifierGroups: [
+        for (final group in json['modifierGroups'] as List? ?? const [])
+          ModifierGroupModel.fromJson(group as Map<String, dynamic>),
+      ],
     );
   }
 
@@ -108,10 +114,24 @@ class ProductDetailModel {
   final List<ProductSaleUnitModel> saleUnits;
   final ProductSaleUnitModel? baseUnit;
   final ProductImageModel? image;
+  final List<ModifierGroupModel> modifierGroups;
+
+  bool get tracksInventory {
+    if (isService) return false;
+    final tracked = hasVariants
+        ? [
+            for (final variant in variants)
+              if (variant.saleUnit case final unit?) unit.affectsInventory,
+          ]
+        : [for (final unit in saleUnits) unit.affectsInventory];
+    return tracked.isEmpty || tracked.contains(true);
+  }
 
   bool get hasVariants => variants.isNotEmpty;
 
   bool get isService => productType == ProductListItemModel.serviceType;
+
+  bool get isCombo => productType == ProductListItemModel.comboType;
 }
 
 class ProductSaleUnitModel {

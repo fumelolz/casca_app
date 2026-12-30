@@ -1,6 +1,7 @@
 import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/core/errors/api_error_message.dart';
 import 'package:casca_app/core/layout/page_padding.dart';
+import 'package:casca_app/core/printing/sale_ticket.dart';
 import 'package:casca_app/core/printing/ticket_print_button.dart';
 import 'package:casca_app/core/printing/ticket_print_controller.dart';
 import 'package:casca_app/core/printing/ticket_printer_settings.dart';
@@ -122,10 +123,24 @@ class SaleDetailPage extends ConsumerWidget {
     }
 
     final ticket = sale.ticket;
-    final printer = ref.watch(ticketPrinterSettingsProvider).device;
+    final settings = ref.watch(ticketPrinterSettingsProvider);
+    final printer = settings.device;
     final printing =
         ticket != null &&
         ref.watch(ticketPrintControllerProvider(ticket.saleNumber)).isLoading;
+    void printOrder(SaleTicket ticket) => ref
+        .read(
+          ticketPrintControllerProvider(orderPrintId(ticket.saleNumber))
+              .notifier,
+        )
+        .printOrder(ticket, reprint: true);
+    final printingOrder =
+        ticket != null &&
+        ref
+            .watch(
+              ticketPrintControllerProvider(orderPrintId(ticket.saleNumber)),
+            )
+            .isLoading;
     final menu = [
       if (ticket != null)
         CascaActionMenuItem(
@@ -136,6 +151,14 @@ class SaleDetailPage extends ConsumerWidget {
           onSelected: () => ref
               .read(ticketPrintControllerProvider(ticket.saleNumber).notifier)
               .printSale(ticket, reprint: true),
+        ),
+      if (ticket != null && settings.printOrder)
+        CascaActionMenuItem(
+          id: 'order',
+          label: 'Imprimir comanda',
+          icon: CascaIcons.print,
+          disabled: settings.orderDevice == null || printingOrder,
+          onSelected: () => printOrder(ticket),
         ),
       if (sale.canAddReferrer)
         CascaActionMenuItem(
@@ -212,6 +235,11 @@ class SaleDetailPage extends ConsumerWidget {
                     SaleHeaderCard(sale: sale),
                     if (ticket != null)
                       TicketPrintStatus(ticketId: ticket.saleNumber),
+                    if (ticket != null && settings.printOrder)
+                      OrderPrintStatus(
+                        saleNumber: ticket.saleNumber,
+                        onRetry: () => printOrder(ticket),
+                      ),
                   ],
                 ),
                 SaleItemsCard(sale: sale),

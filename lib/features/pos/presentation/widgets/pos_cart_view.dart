@@ -6,11 +6,18 @@ import 'package:casca_app/core/cash_registers/current_shift_providers.dart';
 import 'package:casca_app/features/pos/data/models/sale_model.dart';
 import 'package:casca_app/core/sync/offline_mode.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
+import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
+import 'package:casca_app/features/pos/data/pos_catalog_source.dart';
+import 'package:casca_app/core/sales/sale_combo.dart';
+import 'package:casca_app/features/pos/domain/combo_rules.dart';
+import 'package:casca_app/features/pos/domain/line_options.dart';
 import 'package:casca_app/features/pos/domain/offline_sale_rules.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_cart_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_customer_provider.dart';
 import 'package:casca_app/features/pos/presentation/providers/pos_price_list_provider.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_customer_field.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_combo_panel.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_options_panel.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_list_field.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_price_modal.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_referrer_field.dart';
@@ -18,6 +25,7 @@ import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_action_menu.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
+import 'package:casca_app/shared/ui/casca_link.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_pressable.dart';
 import 'package:casca_app/shared/ui/casca_quantity_stepper.dart';
@@ -125,6 +133,55 @@ class _CartLineTile extends ConsumerWidget {
     if (pricing != null) controller.setLinePricing(line, pricing);
   }
 
+  Future<PosCatalogItemModel> _latestCombo(WidgetRef ref) async {
+    try {
+      final latest = await ref
+          .read(posCatalogSourceProvider)
+          .findByCode(
+            line.item.sku,
+            priceListId: ref.read(cartProvider).priceListId,
+          );
+      return latest.combo != null && latest.productId == line.item.productId
+          ? latest
+          : line.item;
+    } catch (_) {
+      return line.item;
+    }
+  }
+
+  Future<void> _editCombo(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(cartProvider.notifier);
+    final unitPrice = preview?.unitPrice ?? line.unitPrice;
+    final item = await _latestCombo(ref);
+    if (!context.mounted) return;
+    final chosen = await showPosCombo(
+      context,
+      item: item,
+      unitPrice: roundTo(unitPrice - line.extrasTotal, 2),
+      quantity: line.quantity,
+      selections: line.combo,
+      isEdit: true,
+    );
+    if (chosen == null) return;
+    controller.updateCombo(line, item, chosen.selections, chosen.quantity);
+  }
+
+  Future<void> _editOptions(BuildContext context, WidgetRef ref) async {
+    if (line.isCombo) return _editCombo(context, ref);
+    final controller = ref.read(cartProvider.notifier);
+    final unitPrice = preview?.unitPrice ?? line.unitPrice;
+    final chosen = await showPosOptions(
+      context,
+      item: line.item,
+      unitPrice: roundTo(unitPrice - line.options.total, 2),
+      quantity: line.quantity,
+      options: line.options,
+      isEdit: true,
+    );
+    if (chosen == null) return;
+    controller.updateOptions(line, chosen.options, chosen.quantity);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.casca;
@@ -150,7 +207,9 @@ class _CartLineTile extends ConsumerWidget {
     final unitPrice = preview?.unitPrice ?? line.unitPrice;
     final byGram = line.item.unitOfMeasure == 3;
     final metalPrice = preview?.metalPrice;
-    final atStockLimit = line.item.stockLimits && !controller.canIncrease(line);
+    final atStockLimit =
+        (line.isCombo || line.item.stockLimits) &&
+        !controller.canIncrease(line);
 
     final price = Text.rich(
       TextSpan(
@@ -233,6 +292,12 @@ class _CartLineTile extends ConsumerWidget {
                               style: muted,
                             ),
                           for (final tax in _taxes()) Text(tax, style: muted),
+                          _LineOptionsLink(
+                            line: line,
+                            onTap: offline
+                                ? null
+                                : () => _editOptions(context, ref),
+                          ),
                         ],
                       ),
                     ),
@@ -255,6 +320,19 @@ class _CartLineTile extends ConsumerWidget {
                                 icon: CascaIcons.tags,
                                 onSelected: () =>
                                     controller.usePublicPrices(line),
+                              ),
+                            if (offline &&
+                                !line.isCombo &&
+                                !line.options.isEmpty)
+                              CascaActionMenuItem(
+                                id: 'clear-options',
+                                label: 'Quitar opciones y nota',
+                                icon: CascaIcons.xmark,
+                                onSelected: () => controller.updateOptions(
+                                  line,
+                                  const LineOptions(),
+                                  line.quantity,
+                                ),
                               ),
                             CascaActionMenuItem(
                               id: 'remove',
@@ -314,10 +392,72 @@ class _CartLineTile extends ConsumerWidget {
                     error,
                     style: textTheme.bodySmall?.copyWith(color: colors.danger),
                   ),
+                if (error != null && line.isCombo && !offline)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: CascaLink(
+                      label: 'Revisar combo',
+                      onTap: () => _editCombo(context, ref),
+                    ),
+                  ),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LineOptionsLink extends StatelessWidget {
+  const _LineOptionsLink({required this.line, required this.onTap});
+
+  final CartLine line;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tap = onTap;
+    final options = line.options;
+    final empty = options.isEmpty && !line.isCombo;
+    if (empty && tap == null) return const SizedBox.shrink();
+
+    final label = line.isCombo
+        ? [
+            for (final (:text, :price) in comboPieceDetails(
+              selectionPieces(line.combo),
+            ))
+              price > 0 ? '$text +${formatShortMoney(price)}' : text,
+          ].join('\n')
+        : empty
+        ? line.item.modifierGroups.isEmpty
+              ? 'Agregar nota'
+              : 'Agregar opciones, nota'
+        : [
+            if (options.modifiers.isNotEmpty)
+              options.modifiers.map((modifier) => modifier.label).join(', '),
+            if (options.note case final note?) 'Nota: $note',
+          ].join('\n');
+    final text = Text(
+      label,
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: context.casca.textSecondary),
+    );
+    if (tap == null) return text;
+
+    return Semantics(
+      button: true,
+      label: empty
+          ? '$label a ${line.item.displayName}'
+          : line.isCombo
+          ? 'Editar lo elegido en ${line.item.displayName}'
+          : 'Cambiar opciones de ${line.item.displayName}',
+      value: empty ? null : label,
+      onTap: tap,
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: CascaPressable(onTap: tap, child: text),
       ),
     );
   }

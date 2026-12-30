@@ -16,6 +16,11 @@ const businessTypeOptions = [
     icon: CascaIcons.basketShopping,
   ),
   CascaSelectOption(
+    value: BusinessType.comida,
+    label: 'Comida y bebidas',
+    icon: CascaIcons.store,
+  ),
+  CascaSelectOption(
     value: BusinessType.ferreteria,
     label: 'Ferretería',
     icon: CascaIcons.screwdriverWrench,

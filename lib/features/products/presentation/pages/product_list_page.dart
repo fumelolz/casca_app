@@ -50,7 +50,9 @@ final _columns = <CascaTableColumn<ProductListItemModel>>[
     flex: 2,
     align: CascaTableAlign.end,
     cellBuilder: (context, product) => _AmountText(
-      product.hasVariants
+      product.isCombo
+          ? _emptyValue
+          : product.hasVariants
           ? 'Varía'
           : '${formatMoney(product.averageCost)}${_priceNote(product)}',
     ),
@@ -68,7 +70,8 @@ final _columns = <CascaTableColumn<ProductListItemModel>>[
     width: _stockColumnWidth,
     sortable: true,
     showOnCompact: true,
-    cellBuilder: (context, product) => product.isService
+    cellBuilder: (context, product) =>
+        product.isService || product.isCombo || !product.tracksInventory
         ? const _AmountText(_emptyValue)
         : StockLevelIndicator(
             stock: product.stock,
@@ -131,9 +134,20 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                 title: 'Productos',
                 subtitle: 'Consulta los productos y su inventario.',
                 action: canCreate
-                    ? CascaButton(
-                        label: 'Agregar producto',
-                        onPressed: () => context.go(AppRoutes.productNew),
+                    ? Wrap(
+                        spacing: CascaSpacing.space3,
+                        runSpacing: CascaSpacing.space2,
+                        children: [
+                          CascaButton(
+                            label: 'Nuevo combo',
+                            variant: CascaButtonVariant.secondary,
+                            onPressed: () => context.go(AppRoutes.comboNew),
+                          ),
+                          CascaButton(
+                            label: 'Agregar producto',
+                            onPressed: () => context.go(AppRoutes.productNew),
+                          ),
+                        ],
                       )
                     : null,
               ),
@@ -165,8 +179,11 @@ class _ProductListPageState extends ConsumerState<ProductListPage> {
                     CascaTableRowAction(
                       label: 'Editar',
                       icon: CascaIcons.pencilSimple,
-                      onSelected: (product) =>
-                          context.go(AppRoutes.productEditFor(product.id)),
+                      onSelected: (product) => context.go(
+                        product.isCombo
+                            ? AppRoutes.comboEditFor(product.id)
+                            : AppRoutes.productEditFor(product.id),
+                      ),
                     ),
                 ],
                 selectedKeys: _selected,
@@ -250,7 +267,9 @@ class _NameCell extends StatelessWidget {
           Expanded(
             child: CascaTableTwoLineCell(
               title: product.name,
-              subtitle: product.hasVariants
+              subtitle: product.isCombo
+                  ? 'Combo · ${product.sku}'
+                  : product.hasVariants
                   ? '${product.sku} · $variants'
                   : product.sku,
             ),
@@ -286,12 +305,13 @@ class _MarginCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (product.isCombo) return const _AmountText(_emptyValue);
     if (product.hasVariants) return const _AmountText('Varía');
 
     final margin = profitMargin(
       product.price,
       product.averageCost,
-      allowZeroCost: product.isService,
+      allowZeroCost: product.isService || !product.tracksInventory,
     );
     if (margin == null) return const _AmountText(_emptyValue);
 

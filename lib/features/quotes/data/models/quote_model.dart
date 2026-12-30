@@ -190,6 +190,8 @@ class QuoteProductModel {
     required this.allowsDecimalQuantity,
     this.productVariantId,
     this.thumbnailPaths = const [],
+    this.requiresOptions = false,
+    this.isCombo = false,
   });
 
   factory QuoteProductModel.fromJson(Map<String, dynamic> json) {
@@ -206,6 +208,10 @@ class QuoteProductModel {
         for (final key in ['webpThumbnailUrl', 'thumbnailUrl', 'webpUrl'])
           if (image?[key] case final String path when path.isNotEmpty) path,
       ],
+      requiresOptions: (json['modifierGroups'] as List? ?? const []).any(
+        (group) => ((group as Map)['minSelections'] as num? ?? 0) > 0,
+      ),
+      isCombo: json['combo'] != null,
     );
   }
 
@@ -217,6 +223,8 @@ class QuoteProductModel {
   final String sku;
   final bool allowsDecimalQuantity;
   final List<String> thumbnailPaths;
+  final bool requiresOptions;
+  final bool isCombo;
 
   String get key => '$productId:${productVariantId ?? ''}:$sellableItemId';
 }

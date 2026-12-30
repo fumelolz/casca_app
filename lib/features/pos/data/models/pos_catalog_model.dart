@@ -32,6 +32,8 @@ class PosCatalogItemModel {
     this.options = const [],
     this.includedMetal,
     this.metalPrice,
+    this.modifierGroups = const [],
+    this.combo,
   });
 
   factory PosCatalogItemModel.fromJson(
@@ -81,6 +83,14 @@ class PosCatalogItemModel {
       ],
       includedMetal: json['includedMetal'] as int?,
       metalPrice: (json['metalPrice'] as num?)?.toDouble(),
+      modifierGroups: [
+        for (final group in json['modifierGroups'] as List? ?? const [])
+          PosModifierGroupModel.fromJson(group as Map<String, dynamic>),
+      ],
+      combo: switch (json['combo']) {
+        final Map<String, dynamic> combo => PosComboModel.fromJson(combo),
+        _ => null,
+      },
     );
   }
 
@@ -116,6 +126,8 @@ class PosCatalogItemModel {
   final List<PosVariantOption> options;
   final int? includedMetal;
   final double? metalPrice;
+  final List<PosModifierGroupModel> modifierGroups;
+  final PosComboModel? combo;
 
   bool get includesMetal => includedMetal != null;
 
@@ -166,6 +178,8 @@ class PosCatalogItemModel {
       options: options,
       includedMetal: includedMetal,
       metalPrice: metalPrice,
+      modifierGroups: modifierGroups,
+      combo: combo,
     );
   }
 }
@@ -191,6 +205,135 @@ class PosCatalogPageModel {
 
   final List<PosCatalogItemModel> items;
   final bool hasNextPage;
+}
+
+class PosComboModel {
+  const PosComboModel({required this.parts, this.isAvailable = true});
+
+  factory PosComboModel.fromJson(Map<String, dynamic> json) {
+    return PosComboModel(
+      isAvailable: json['isAvailable'] as bool? ?? true,
+      parts: [
+        for (final part in json['parts'] as List? ?? const [])
+          PosComboPartModel.fromJson(part as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final bool isAvailable;
+  final List<PosComboPartModel> parts;
+}
+
+class PosComboPartModel {
+  const PosComboPartModel({
+    required this.id,
+    required this.name,
+    required this.choices,
+    this.quantity = 1,
+    this.isRequired = true,
+  });
+
+  factory PosComboPartModel.fromJson(Map<String, dynamic> json) {
+    return PosComboPartModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+      isRequired: json['isRequired'] as bool? ?? true,
+      choices: [
+        for (final choice in json['choices'] as List? ?? const [])
+          PosComboChoiceModel.fromJson(choice as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final String id;
+  final String name;
+  final int quantity;
+  final bool isRequired;
+  final List<PosComboChoiceModel> choices;
+}
+
+class PosComboChoiceModel {
+  const PosComboChoiceModel({
+    required this.sellableItemId,
+    required this.name,
+    this.extraPrice = 0,
+    this.availableQuantity,
+    this.modifierGroups = const [],
+  });
+
+  factory PosComboChoiceModel.fromJson(Map<String, dynamic> json) {
+    return PosComboChoiceModel(
+      sellableItemId: json['sellableItemId'] as String,
+      name: json['name'] as String,
+      extraPrice: (json['extraPrice'] as num?)?.toDouble() ?? 0,
+      availableQuantity: (json['availableQuantity'] as num?)?.toDouble(),
+      modifierGroups: [
+        for (final group in json['modifierGroups'] as List? ?? const [])
+          PosModifierGroupModel.fromJson(group as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final String sellableItemId;
+  final String name;
+  final double extraPrice;
+  final double? availableQuantity;
+  final List<PosModifierGroupModel> modifierGroups;
+
+  bool get isSoldOut => (availableQuantity ?? 1) <= 0;
+}
+
+class PosModifierGroupModel {
+  const PosModifierGroupModel({
+    required this.id,
+    required this.name,
+    required this.modifiers,
+    this.minSelections = 0,
+    this.maxSelections,
+    this.allowRepeat = false,
+  });
+
+  factory PosModifierGroupModel.fromJson(Map<String, dynamic> json) {
+    return PosModifierGroupModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      minSelections: json['minSelections'] as int? ?? 0,
+      maxSelections: json['maxSelections'] as int?,
+      allowRepeat: json['allowRepeat'] as bool? ?? false,
+      modifiers: [
+        for (final modifier in json['modifiers'] as List? ?? const [])
+          PosModifierModel.fromJson(modifier as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  final String id;
+  final String name;
+  final int minSelections;
+  final int? maxSelections;
+  final bool allowRepeat;
+  final List<PosModifierModel> modifiers;
+}
+
+class PosModifierModel {
+  const PosModifierModel({
+    required this.id,
+    required this.name,
+    this.price = 0,
+  });
+
+  factory PosModifierModel.fromJson(Map<String, dynamic> json) {
+    return PosModifierModel(
+      id: json['id'] as String,
+      name: json['name'] as String,
+      price: (json['price'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  final String id;
+  final String name;
+  final double price;
 }
 
 class PosVariantOption {
