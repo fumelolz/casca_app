@@ -47,7 +47,18 @@ void main() {
     expect(missingChoice(combo, complete()), isNull);
     expect(partTitle(drink), 'Bebida · Elige 1');
     expect(partTitle(dessert), endsWith('Opcional'));
-    expect(includedLabel(combo), 'Incluye 2 × ${wings.choices.single.name}');
+    expect(fixedPartName(wings), '2 × ${wings.choices.single.name}');
+    expect(chosenSummary(dessert, pieces), (summary: '', extra: 0.0));
+    expect(
+      chosenSummary(
+        dessert,
+        togglePiece(dessert, dessert.choices.single, pieces),
+      ),
+      (
+        summary: dessert.choices.single.name,
+        extra: dessert.choices.single.extraPrice,
+      ),
+    );
   });
 
   test(

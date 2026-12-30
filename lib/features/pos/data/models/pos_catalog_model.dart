@@ -1,3 +1,11 @@
+List<String> _imagePaths(Object? image, List<String> keys) => [
+  if (image case final Map<String, dynamic> image)
+    for (final key in keys)
+      if (image[key] case final String path when path.isNotEmpty) path,
+];
+
+const _thumbnailKeys = ['webpThumbnailUrl', 'thumbnailUrl', 'webpUrl'];
+
 class PosCatalogItemModel {
   const PosCatalogItemModel({
     required this.id,
@@ -41,12 +49,6 @@ class PosCatalogItemModel {
     bool fromPriceList = false,
     bool stockIsReference = false,
   }) {
-    final image = json['image'] as Map<String, dynamic>?;
-    List<String> paths(List<String> keys) => [
-      for (final key in keys)
-        if (image?[key] case final String path when path.isNotEmpty) path,
-    ];
-
     return PosCatalogItemModel(
       id: json['id'] as String,
       productId: json['productId'] as String,
@@ -61,8 +63,12 @@ class PosCatalogItemModel {
       conversionFactor: (json['conversionFactor'] as num).toDouble(),
       allowsDecimalQuantity: json['allowsDecimalQuantity'] as bool,
       affectsInventory: json['affectsInventory'] as bool,
-      imagePaths: paths(['webpMediumUrl', 'webpUrl', 'originalUrl']),
-      thumbnailPaths: paths(['webpThumbnailUrl', 'thumbnailUrl', 'webpUrl']),
+      imagePaths: _imagePaths(json['image'], const [
+        'webpMediumUrl',
+        'webpUrl',
+        'originalUrl',
+      ]),
+      thumbnailPaths: _imagePaths(json['image'], _thumbnailKeys),
       fromPriceList: fromPriceList,
       groupName: json['groupName'] as String?,
       presentationName: json['presentationName'] as String?,
@@ -259,6 +265,7 @@ class PosComboChoiceModel {
     required this.name,
     this.extraPrice = 0,
     this.availableQuantity,
+    this.thumbnailPaths = const [],
     this.modifierGroups = const [],
   });
 
@@ -268,6 +275,7 @@ class PosComboChoiceModel {
       name: json['name'] as String,
       extraPrice: (json['extraPrice'] as num?)?.toDouble() ?? 0,
       availableQuantity: (json['availableQuantity'] as num?)?.toDouble(),
+      thumbnailPaths: _imagePaths(json['image'], _thumbnailKeys),
       modifierGroups: [
         for (final group in json['modifierGroups'] as List? ?? const [])
           PosModifierGroupModel.fromJson(group as Map<String, dynamic>),
@@ -279,6 +287,7 @@ class PosComboChoiceModel {
   final String name;
   final double extraPrice;
   final double? availableQuantity;
+  final List<String> thumbnailPaths;
   final List<PosModifierGroupModel> modifierGroups;
 
   bool get isSoldOut => (availableQuantity ?? 1) <= 0;

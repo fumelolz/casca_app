@@ -116,6 +116,35 @@ void main() {
     });
   }
 
+  testWidgets('lo opcional empieza cerrado y resume lo elegido', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: CascaTheme.light,
+        home: Scaffold(
+          body: PosComboPanel(
+            item: PosCatalogItemModel.fromJson(wingsComboJson()),
+            unitPrice: 159,
+          ),
+        ),
+      ),
+    );
+    expect(find.text('2 × Orden de alitas'), findsOneWidget);
+    expect(find.text('Flan'), findsNothing);
+
+    await tap(tester, find.text('Postre'));
+    await tap(tester, find.text('Flan'));
+    await tap(tester, find.text('Postre'));
+    expect(find.text('Flan'), findsOneWidget);
+    expect(find.text(r'+$30'), findsOneWidget);
+    expect(find.text(r'Agregar · $189'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sin internet no muestra los combos', (tester) async {
     final server = OfflineServer()
       ..products = [wingsComboJson(), productJson('agua', 'Agua')];
@@ -168,6 +197,9 @@ void main() {
     expect(find.text('Clara'), findsNothing);
 
     await tap(tester, find.text('Cerveza'));
+    expect(find.text('Clara'), findsNothing);
+    await tap(tester, find.text('Tipo'));
+    await tap(tester, find.text('Con'));
     double top(String text) => tester.getTopLeft(find.text(text)).dy;
     expect(top('Clara'), top('Oscura'));
     expect(top('Hielo'), top('Sal'));

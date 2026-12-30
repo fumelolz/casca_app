@@ -5,6 +5,7 @@ import 'package:casca_app/core/sales/sale_combo.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/line_options.dart';
 import 'package:casca_app/features/products/domain/modifier_group_rules.dart';
+import 'package:casca_app/shared/formatters/number_formatters.dart';
 
 const double maxCombos = 999;
 
@@ -83,17 +84,34 @@ String partTitle(PosComboPartModel part) {
   return repeatsProduct ? hint : '${part.name} · $hint';
 }
 
-String includedLabel(PosComboModel combo) {
+String fixedPartName(PosComboPartModel part) {
+  final name = part.choices.single.name;
+  return part.quantity > 1 ? '${part.quantity} × $name' : name;
+}
+
+({String summary, double extra}) chosenSummary(
+  PosComboPartModel part,
+  List<ComboPiece> pieces,
+) {
   final names = [
-    for (final part in combo.parts)
-      if (isFixedPart(part))
-        [
-          if (part.quantity > 1) '${part.quantity} ×',
-          part.choices.single.name,
-          if (part.choices.single.isSoldOut) '(agotado)',
-        ].join(' '),
+    for (final choice in part.choices)
+      if (piecesOf(pieces, part.id, choice.sellableItemId).length
+          case final count when count > 0)
+        formatCounted(count, choice.name),
   ];
-  return names.isEmpty ? '' : 'Incluye ${names.join(', ')}';
+  final extra = piecesOf(pieces, part.id).fold(
+    0.0,
+    (total, piece) =>
+        total +
+        piece.choice.extraPrice +
+        LineOptions(
+          modifiers: selectedModifiers(
+            piece.choice.modifierGroups,
+            piece.modifiers,
+          ),
+        ).total,
+  );
+  return (summary: names.join(', '), extra: extra);
 }
 
 List<ComboPiece> piecesOf(

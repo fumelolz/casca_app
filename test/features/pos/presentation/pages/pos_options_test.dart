@@ -136,14 +136,18 @@ void main() {
     expect(find.byType(PosOptionsPanel), findsOneWidget);
     expect(tester.getTopRight(find.byType(PosOptionsPanel)).dx, 1200);
     expect(find.text('Término · Elige 1'), findsOneWidget);
-    expect(find.text('+\$15'), findsOneWidget);
+    expect(find.text('Queso'), findsNothing);
 
     await tap(tester, find.text('Agregar · \$80'));
     expect(find.text('Elige una opción de Término'), findsOneWidget);
 
     await tap(tester, find.text('Medio'));
     expect(find.text('Elige una opción de Término'), findsNothing);
+    await tap(tester, find.text('Extras'));
     await tap(tester, find.text('Queso'));
+    await tap(tester, find.text('Extras'));
+    expect(find.text('Queso'), findsOneWidget);
+    expect(find.text('+\$15'), findsOneWidget);
     await tap(tester, find.text('Agregar nota'));
     await tester.enterText(
       find.descendant(
@@ -168,6 +172,7 @@ void main() {
     expect(find.text('Cobrar \$190.00'), findsOneWidget);
 
     await tap(tester, find.text('Medio, Queso\nNota: Sin cebolla'));
+    await tap(tester, find.text('Extras'));
     await tap(tester, find.text('Tocino'));
     await tap(tester, find.text('Guardar · \$230'));
     expect(container.read(cartProvider).lines.single.unitPrice, 115);

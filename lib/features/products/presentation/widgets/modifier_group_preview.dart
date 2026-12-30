@@ -2,7 +2,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/line_options.dart';
-import 'package:casca_app/features/pos/presentation/widgets/pos_option_rows.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_optional_section.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_card.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,11 +67,11 @@ class _ModifierGroupPreviewState extends State<ModifierGroupPreview> {
               ),
             )
           else
-            PosModifierGroupField(
-              group: group,
+            PosModifierGroups(
+              groups: [group],
               selected: _selected,
-              error: null,
-              onChanged: (selected) => setState(() => _selected = selected),
+              startOpen: true,
+              onChanged: (_, selected) => setState(() => _selected = selected),
             ),
           Divider(height: 1, color: colors.border),
           amountRow('Total', _samplePrice + extras.total),

@@ -7,13 +7,18 @@ import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/features/pos/domain/combo_rules.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_option_rows.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_optional_section.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_options_panel.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_panel_product.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_photo.dart';
+import 'package:casca_app/features/products/domain/modifier_group_rules.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
 import 'package:casca_app/shared/ui/casca_modal.dart';
 import 'package:casca_app/shared/ui/casca_quantity_stepper.dart';
 import 'package:material_ui/material_ui.dart';
+
+const double _photoSize = 48;
 
 class ConfirmedCombo {
   const ConfirmedCombo(this.selections, this.quantity);
@@ -66,6 +71,7 @@ class PosComboPanel extends StatefulWidget {
 
 class _PosComboPanelState extends State<PosComboPanel> {
   final Map<String, GlobalKey> _keys = {};
+  final Set<String> _open = {};
   late List<ComboPiece> _pieces = initialPieces(_combo, widget.selections);
   late final _note = TextEditingController(text: comboNote(widget.selections));
   late bool _noteOpen = _note.text.isNotEmpty;
@@ -109,16 +115,20 @@ class _PosComboPanelState extends State<PosComboPanel> {
   void _confirm() {
     final missing = missingChoice(_combo, _pieces);
     if (missing != null) {
-      setState(() => _missing = missing);
+      setState(() {
+        _missing = missing;
+        _open.add(missing.comboPartId);
+      });
       final target = missing.groupId == null
           ? missing.comboPartId
           : '${missing.pieceKey}-${missing.groupId}';
-      final context = _keys[target]?.currentContext;
-      if (context != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final context = _keys[target]?.currentContext;
+        if (context == null) return;
         unawaited(
           Scrollable.ensureVisible(context, duration: optionsScrollDuration),
         );
-      }
+      });
       return;
     }
     Navigator.of(context).pop(
@@ -164,15 +174,14 @@ class _PosComboPanelState extends State<PosComboPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: CascaSpacing.space5,
         children: [
-          PosPanelProduct(
-            item: item,
-            price: widget.unitPrice,
-            included: includedLabel(_combo),
-          ),
+          PosPanelProduct(item: item, price: widget.unitPrice),
           for (final part in _combo.parts)
-            if (!isFixedPart(part) ||
-                part.choices.single.modifierGroups.isNotEmpty)
-              _part(part),
+            if (!part.isRequired)
+              _optionalPart(part)
+            else ...[
+              Divider(height: 1, color: context.casca.border),
+              if (isFixedPart(part)) _fixedPart(part) else _part(part),
+            ],
           PosNoteField(
             controller: _note,
             open: _noteOpen,
@@ -183,8 +192,69 @@ class _PosComboPanelState extends State<PosComboPanel> {
     );
   }
 
+  Widget _fixedPart(PosComboPartModel part) {
+    final textTheme = Theme.of(context).textTheme;
+    final choice = part.choices.single;
+
+    return Column(
+      key: _keyFor(part.id),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: CascaSpacing.space3,
+      children: [
+        Row(
+          spacing: CascaSpacing.space3,
+          children: [
+            if (choice.thumbnailPaths.isNotEmpty)
+              PosPhoto(paths: choice.thumbnailPaths, size: _photoSize),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(fixedPartName(part), style: textTheme.titleSmall),
+                  Text(
+                    choice.isSoldOut ? 'Agotado' : 'Incluido en el combo',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: context.casca.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        ..._details(part, choice),
+      ],
+    );
+  }
+
+  Widget _optionalPart(PosComboPartModel part) {
+    final (:summary, :extra) = chosenSummary(part, _pieces);
+
+    return PosOptionalBox(
+      key: _keyFor(part.id),
+      sections: [
+        PosOptionalSection(
+          name: part.name,
+          hint: selectionLabel(0, part.quantity),
+          summary: summary,
+          extra: extra,
+          open: _open.contains(part.id),
+          onToggle: () => setState(
+            () => _open.contains(part.id)
+                ? _open.remove(part.id)
+                : _open.add(part.id),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: CascaSpacing.space2,
+            children: _choices(part),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _part(PosComboPartModel part) {
-    final colors = context.casca;
     final textTheme = Theme.of(context).textTheme;
     final missing = _missing;
 
@@ -193,10 +263,7 @@ class _PosComboPanelState extends State<PosComboPanel> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CascaSpacing.space2,
       children: [
-        if (!isFixedPart(part))
-          Text(partTitle(part), style: textTheme.titleSmall)
-        else if (part.quantity == 1)
-          Text(part.choices.single.name, style: textTheme.titleSmall),
+        Text(partTitle(part), style: textTheme.titleSmall),
         if (missing != null &&
             missing.comboPartId == part.id &&
             missing.pieceKey == null)
@@ -204,20 +271,20 @@ class _PosComboPanelState extends State<PosComboPanel> {
             liveRegion: true,
             child: Text(
               missing.message,
-              style: textTheme.bodySmall?.copyWith(color: colors.danger),
+              style: textTheme.bodySmall?.copyWith(color: context.casca.danger),
             ),
           ),
-        for (final choice in part.choices) ...[
-          if (isFixedPart(part))
-            ..._details(part, choice)
-          else if (choice.modifierGroups.isEmpty)
-            _choice(part, choice)
-          else
-            _nestedChoice(part, choice),
-        ],
+        ..._choices(part),
       ],
     );
   }
+
+  List<Widget> _choices(PosComboPartModel part) => [
+    for (final choice in part.choices)
+      choice.modifierGroups.isEmpty
+          ? _choice(part, choice)
+          : _nestedChoice(part, choice),
+  ];
 
   Widget _nestedChoice(PosComboPartModel part, PosComboChoiceModel choice) {
     final colors = context.casca;
@@ -260,6 +327,7 @@ class _PosComboPanelState extends State<PosComboPanel> {
     if (part.quantity > 1) {
       return PosCountedOptionRow(
         name: choice.name,
+        thumbnailPaths: choice.thumbnailPaths,
         note: note,
         flat: flat,
         freeLabel: 'Incluido',
@@ -275,6 +343,8 @@ class _PosComboPanelState extends State<PosComboPanel> {
     }
     return PosOptionRow(
       name: choice.name,
+      thumbnailPaths: choice.thumbnailPaths,
+      markAtEnd: true,
       price: choice.extraPrice,
       note: note,
       freeLabel: 'Incluido',
@@ -297,9 +367,7 @@ class _PosComboPanelState extends State<PosComboPanel> {
         Padding(
           key: ValueKey('combo-piece-${piece.key}'),
           padding: EdgeInsets.only(
-            bottom: isFixedPart(part)
-                ? CascaSpacing.space2
-                : CascaSpacing.space3,
+            bottom: isFixedPart(part) ? 0 : CascaSpacing.space3,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -310,19 +378,19 @@ class _PosComboPanelState extends State<PosComboPanel> {
                   '${choice.name} ${index + 1}',
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
-              for (final group in choice.modifierGroups)
-                PosModifierGroupField(
-                  key: _keyFor('${piece.key}-${group.id}'),
-                  group: group,
-                  compact: true,
-                  selected: piece.modifiers,
-                  error:
-                      missing?.pieceKey == piece.key &&
-                          missing?.groupId == group.id
-                      ? missing?.message
-                      : null,
-                  onChanged: (selected) => _setModifiers(part, piece, selected),
-                ),
+              PosModifierGroups(
+                groups: choice.modifierGroups,
+                compact: true,
+                spacing: CascaSpacing.space3,
+                selected: piece.modifiers,
+                keyFor: (group) => _keyFor('${piece.key}-${group.id}'),
+                missingId: missing?.pieceKey == piece.key
+                    ? missing?.groupId
+                    : null,
+                error: missing?.message,
+                onChanged: (_, selected) =>
+                    _setModifiers(part, piece, selected),
+              ),
             ],
           ),
         ),

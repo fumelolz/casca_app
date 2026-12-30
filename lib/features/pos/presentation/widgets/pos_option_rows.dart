@@ -4,6 +4,7 @@ import 'package:casca_app/app/theme/casca_spacing.dart';
 import 'package:casca_app/app/theme/casca_theme.dart';
 import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/line_options.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_photo.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_field.dart';
 import 'package:casca_app/shared/ui/casca_icon.dart';
@@ -15,6 +16,7 @@ import 'package:material_ui/material_ui.dart';
 
 const double _optionHeight = 48;
 const double _inlineHeight = 44;
+const double _photoSize = 40;
 const double _markSize = 18;
 const double _markStroke = 1.5;
 
@@ -85,7 +87,8 @@ class PosModifierGroupField extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: CascaSpacing.space2,
       children: [
-        Text(groupTitle(group), style: textTheme.titleSmall),
+        if (!isOptional(group))
+          Text(groupTitle(group), style: textTheme.titleSmall),
         if (error != null)
           Semantics(
             liveRegion: true,
@@ -273,6 +276,7 @@ class _OptionCard extends StatelessWidget {
     required this.chosen,
     this.leading,
     this.trailing,
+    this.thumbnailPaths = const [],
     this.enabled = true,
     this.flat = false,
   });
@@ -282,6 +286,7 @@ class _OptionCard extends StatelessWidget {
   final bool chosen;
   final Widget? leading;
   final Widget? trailing;
+  final List<String> thumbnailPaths;
   final bool enabled;
   final bool flat;
 
@@ -301,6 +306,8 @@ class _OptionCard extends StatelessWidget {
         spacing: CascaSpacing.space3,
         children: [
           ?leading,
+          if (thumbnailPaths.isNotEmpty)
+            PosPhoto(paths: thumbnailPaths, size: _photoSize),
           Expanded(
             child: Text(
               name,
@@ -339,6 +346,7 @@ class PosCountedOptionRow extends StatelessWidget {
     required this.quantity,
     required this.canAdd,
     required this.onChanged,
+    this.thumbnailPaths = const [],
     this.note,
     this.freeLabel = '',
     this.flat = false,
@@ -349,6 +357,7 @@ class PosCountedOptionRow extends StatelessWidget {
   final int quantity;
   final bool canAdd;
   final int Function(int quantity) onChanged;
+  final List<String> thumbnailPaths;
   final String? note;
   final String freeLabel;
   final bool flat;
@@ -359,6 +368,7 @@ class PosCountedOptionRow extends StatelessWidget {
       name: name,
       detail: _detail(price, note, freeLabel),
       chosen: quantity > 0,
+      thumbnailPaths: thumbnailPaths,
       enabled: note == null,
       flat: flat,
       trailing: CascaQuantityStepper(
@@ -380,6 +390,8 @@ class PosOptionRow extends StatelessWidget {
     required this.checked,
     required this.onlyOne,
     required this.onTap,
+    this.thumbnailPaths = const [],
+    this.markAtEnd = false,
     this.note,
     this.freeLabel = '',
     this.flat = false,
@@ -390,6 +402,8 @@ class PosOptionRow extends StatelessWidget {
   final bool checked;
   final bool onlyOne;
   final VoidCallback? onTap;
+  final List<String> thumbnailPaths;
+  final bool markAtEnd;
   final String? note;
   final String freeLabel;
   final bool flat;
@@ -397,6 +411,7 @@ class PosOptionRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final detail = _detail(price, note, freeLabel);
+    final mark = PosChoiceMark(onlyOne: onlyOne, checked: checked);
 
     return Semantics(
       checked: checked,
@@ -413,7 +428,9 @@ class PosOptionRow extends StatelessWidget {
           chosen: checked,
           enabled: onTap != null,
           flat: flat,
-          leading: PosChoiceMark(onlyOne: onlyOne, checked: checked),
+          thumbnailPaths: thumbnailPaths,
+          leading: markAtEnd ? null : mark,
+          trailing: markAtEnd ? mark : null,
         ),
       ),
     );

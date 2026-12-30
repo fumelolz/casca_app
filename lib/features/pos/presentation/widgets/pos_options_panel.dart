@@ -6,6 +6,7 @@ import 'package:casca_app/features/pos/data/models/pos_catalog_model.dart';
 import 'package:casca_app/features/pos/domain/cart_rules.dart';
 import 'package:casca_app/features/pos/domain/line_options.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_option_rows.dart';
+import 'package:casca_app/features/pos/presentation/widgets/pos_optional_section.dart';
 import 'package:casca_app/features/pos/presentation/widgets/pos_panel_product.dart';
 import 'package:casca_app/shared/formatters/number_formatters.dart';
 import 'package:casca_app/shared/ui/casca_button.dart';
@@ -168,15 +169,17 @@ class _PosOptionsPanelState extends State<PosOptionsPanel> {
         spacing: CascaSpacing.space5,
         children: [
           PosPanelProduct(item: item, price: widget.unitPrice),
-          for (final group in _groups)
-            PosModifierGroupField(
-              key: _groupKeys[group.id],
-              group: group,
+          if (_groups.isNotEmpty)
+            PosModifierGroups(
+              groups: _groups,
               selected: _selected,
-              error: _missing?.id == group.id
-                  ? missingGroupMessage(group)
-                  : null,
-              onChanged: (selected) => _select(group, selected),
+              keyFor: (group) => _groupKeys[group.id]!,
+              missingId: _missing?.id,
+              error: switch (_missing) {
+                final group? => missingGroupMessage(group),
+                null => null,
+              },
+              onChanged: _select,
             ),
           PosNoteField(
             controller: _note,

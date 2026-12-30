@@ -64,6 +64,23 @@ String? normalizeNote(String note) {
 String groupTitle(PosModifierGroupModel group) =>
     '${group.name} · ${selectionLabel(group.minSelections, group.maxSelections)}';
 
+bool isOptional(PosModifierGroupModel group) => group.minSelections == 0;
+
+List<List<PosModifierGroupModel>> groupSections(
+  List<PosModifierGroupModel> groups,
+) {
+  final sections = <List<PosModifierGroupModel>>[];
+  for (final group in groups) {
+    final last = sections.lastOrNull;
+    if (last != null && isOptional(group) && isOptional(last.first)) {
+      last.add(group);
+    } else {
+      sections.add([group]);
+    }
+  }
+  return sections;
+}
+
 const int _maxInlineOptions = 4;
 const double _inlineWidth = 320;
 const double _inlineGap = 8;
