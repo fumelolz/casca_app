@@ -203,6 +203,30 @@ void main() {
     await _close(tester, container);
   });
 
+  testWidgets('sin opciones la nota se agrega desde el menú', (tester) async {
+    final container = await _open(tester, server);
+    await tap(tester, _card('agua'));
+    expect(find.text('Agregar nota'), findsNothing);
+
+    await tap(tester, find.bySemanticsLabel('Acciones de Agua'));
+    await tap(tester, find.text('Agregar nota'));
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(PosOptionsPanel),
+        matching: find.descendant(
+          of: find.byType(CascaInput),
+          matching: find.byType(TextField),
+        ),
+      ),
+      'Bien fría',
+    );
+    await tap(tester, find.textContaining('Guardar'));
+
+    expect(container.read(cartProvider).lines.single.options.note, 'Bien fría');
+    expect(find.text('Nota: Bien fría'), findsOneWidget);
+    await _close(tester, container);
+  });
+
   testWidgets('en teléfono el panel sube desde abajo sin desbordar', (
     tester,
   ) async {

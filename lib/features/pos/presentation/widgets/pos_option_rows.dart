@@ -39,7 +39,7 @@ class PosNoteField extends StatelessWidget {
         label: 'Nota',
         child: CascaInput(
           controller: controller,
-          hintText: 'Por ejemplo: sin cebolla',
+          hintText: 'Escribe un detalle de este producto',
           maxLength: noteMaxLength,
           lines: 2,
         ),

@@ -207,6 +207,10 @@ class _CartLineTile extends ConsumerWidget {
     final unitPrice = preview?.unitPrice ?? line.unitPrice;
     final byGram = line.item.unitOfMeasure == 3;
     final metalPrice = preview?.metalPrice;
+    final canOnlyAddNote =
+        !line.isCombo &&
+        line.options.isEmpty &&
+        line.item.modifierGroups.isEmpty;
     final atStockLimit =
         (line.isCombo || line.item.stockLimits) &&
         !controller.canIncrease(line);
@@ -292,12 +296,13 @@ class _CartLineTile extends ConsumerWidget {
                               style: muted,
                             ),
                           for (final tax in _taxes()) Text(tax, style: muted),
-                          _LineOptionsLink(
-                            line: line,
-                            onTap: offline
-                                ? null
-                                : () => _editOptions(context, ref),
-                          ),
+                          if (!canOnlyAddNote)
+                            _LineOptionsLink(
+                              line: line,
+                              onTap: offline
+                                  ? null
+                                  : () => _editOptions(context, ref),
+                            ),
                         ],
                       ),
                     ),
@@ -306,6 +311,13 @@ class _CartLineTile extends ConsumerWidget {
                       sections: [
                         CascaActionMenuSection(
                           items: [
+                            if (canOnlyAddNote && !offline)
+                              CascaActionMenuItem(
+                                id: 'note',
+                                label: 'Agregar nota',
+                                icon: CascaIcons.clipboardList,
+                                onSelected: () => _editOptions(context, ref),
+                              ),
                             if (canEditPrice)
                               CascaActionMenuItem(
                                 id: 'price',
@@ -430,9 +442,7 @@ class _LineOptionsLink extends StatelessWidget {
               price > 0 ? '$text +${formatShortMoney(price)}' : text,
           ].join('\n')
         : empty
-        ? line.item.modifierGroups.isEmpty
-              ? 'Agregar nota'
-              : 'Agregar opciones, nota'
+        ? 'Agregar opciones, nota'
         : [
             if (options.modifiers.isNotEmpty)
               options.modifiers.map((modifier) => modifier.label).join(', '),
